@@ -138,16 +138,48 @@
   }
 }
 
-@media (max-width: 450px) {
+// Tablets and phones: hide the photo panel (as on the login page) so the
+// form gets the full width
+@media (max-width: 62em) {
   .login {
-    height: 100svh;
+    min-height: 100svh;
 
     .login__frame {
       display: none;
     }
 
     .login__paper {
+      width: 100%;
+      padding: 72px 24px 48px;
+    }
+  }
+}
+
+@media (max-width: 450px) {
+  .login {
+    height: 100svh;
+
+    .login__paper {
       width: 100vw;
+    }
+  }
+}
+
+// Admin login: the illustration panel hides below 992px and the form
+// fills the screen
+@media (max-width: 62em) {
+  .admin__login {
+    min-height: 100svh;
+
+    .login__frame {
+      display: none;
+    }
+
+    .login__paper {
+      width: 100%;
+      max-width: 494px;
+      margin: 0 auto;
+      padding: 48px 24px;
     }
   }
 }

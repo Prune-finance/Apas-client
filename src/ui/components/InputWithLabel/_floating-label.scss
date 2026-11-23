@@ -16,6 +16,8 @@
     transform: translateY(0);
     pointer-events: none;
     transition: transform 180ms ease, color 180ms ease;
+    // empty field: the label stands in for the placeholder, so it matches
+    // the typed text (14px)
     font-size: 14px !important;
     font-weight: 400;
     color: var(--prune-text-gray-400);

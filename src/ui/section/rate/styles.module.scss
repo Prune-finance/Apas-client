@@ -588,12 +588,6 @@
 // ─── Audit log page (Figma 15681:373066) ───
 .auditPage { display: flex; flex-direction: column; gap: 48px; padding: 0 20px; color: #344054; }
 .auditBody { display: flex; flex-direction: column; gap: 24px; }
-.exportBtn {
-  background: #f2f4f7 !important;
-  color: #344054 !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-}
 .auditSection { width: 24px !important; }
 
 .auditTableWrap { border-radius: 16px; overflow: hidden; overflow-x: auto; }
@@ -839,13 +833,31 @@
 }
 .drawerBefore { color: #db340b; }
 .drawerAfter { font-weight: 700; color: #12b76a; }
-.chain { display: flex; flex-direction: column; }
-.chainStep { display: flex; gap: 12px; }
-.chainRail { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
-.chainLine { display: flex; height: 28px; margin-bottom: 2px; }
-.chainText { display: flex; flex-direction: column; gap: 5px; padding-top: 5px; line-height: 1; }
-.chainTitle { font-size: 14px; color: #344054; }
-.chainSub { font-size: 12px; color: #667085; }
+// Approval chain: avatar rail on the left, the title centred on the 40px
+// avatar, wrapped notes readable, and room between steps
+.chain { display: flex; flex-direction: column; margin-top: 4px; }
+.chainStep { display: flex; align-items: stretch; gap: 16px; }
+.chainRail { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 40px; }
+// a CSS line that stretches to the next avatar, however long the note wraps
+.chainLine {
+  flex: 1;
+  width: 1px;
+  min-height: 20px;
+  margin: 6px 0;
+  background: #eaecf0;
+  img { display: none; }
+}
+.chainText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 10px; // (40px avatar - 20px title line) / 2
+  padding-bottom: 24px;
+}
+.chainStep:last-child .chainText { padding-bottom: 0; }
+.chainTitle { font-size: 14px; line-height: 20px; color: #344054; }
+.chainSub { font-size: 12px; line-height: 1.5; color: #667085; overflow-wrap: anywhere; }
 .sourceGrid {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -889,7 +901,7 @@
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1;
   color: #344054;
@@ -924,12 +936,13 @@
   padding: 23px 55px 7px 15px !important;
   border: 0 !important;
   background: transparent !important;
-  font-size: 16px !important;
+  font-size: 14px !important; // same as the shared inputs
   font-weight: 500;
   line-height: 16px;
   color: #344054;
 
-  &[data-placeholder] { color: #98a2b3; }
+  // placeholder ("On approval"): regular weight, like other placeholders
+  &[data-placeholder] { color: #98a2b3; font-weight: 400; }
   .dateField:focus-within &, .dateField[data-error] & { height: 44px !important; min-height: 44px; padding: 22px 54px 6px 14px !important; }
 }
 .dateFieldSection { justify-content: flex-start; padding-left: 11px; }

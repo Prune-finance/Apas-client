@@ -50,7 +50,7 @@ export default function UserForgotPassword() {
 
   return (
     <div className={styles.container}>
-      <Paper w={476} className={styles.paper}>
+      <Paper w="100%" maw={476} className={styles.paper}>
         <Image width={29} height={29} src={PruneIcon} alt="prune icon" />
         <Text c="var(--prune-text-gray-900)" fz={24} fw={600} mt={27} mb={0}>
           Forgot Password

@@ -65,7 +65,7 @@ async function Login() {
         bg="#fff"
         style={{ overflowY: "auto" }}
       >
-        <Group gap={2} pos="absolute" top={36} right={43} justify="flex-end">
+        <Group gap={2} pos="absolute" top={{ base: 16, sm: 36 }} right={{ base: 24, sm: 43 }} justify="flex-end">
           <Text fz={14} c="var(--prune-text-gray-600)">Having Issues?</Text>
           <PrimaryBtn
             text="Contact Us"

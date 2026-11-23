@@ -41,9 +41,16 @@ export interface RoleFormValues {
   selected: string[];
 }
 
+// role descriptions are capped at 100 characters
+const DESCRIPTION_MAX = 100;
+
 const roleSchema = z.object({
   title: z.string().trim().min(1, "Role name is required"),
-  description: z.string().trim().optional(),
+  description: z
+    .string()
+    .trim()
+    .max(DESCRIPTION_MAX, `Description can be at most ${DESCRIPTION_MAX} characters`)
+    .optional(),
   selected: z.array(z.string()).min(1, "Select at least one privilege"),
 });
 
@@ -151,7 +158,11 @@ export default function RoleForm({
           size="md"
           autosize
           minRows={2}
+          maxLength={DESCRIPTION_MAX}
           {...form.getInputProps("description")}
+          description={`${form.values.description?.length ?? 0}/${DESCRIPTION_MAX}`}
+          inputWrapperOrder={["label", "input", "description", "error"]}
+          styles={{ description: { textAlign: "right", marginTop: 4 } }}
         />
       </Stack>
 

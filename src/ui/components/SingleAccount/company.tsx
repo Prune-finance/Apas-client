@@ -649,7 +649,7 @@ const Company = forwardRef<HTMLDivElement, CompanyProps>(function Company(
               {loading ? (
                 <Skeleton h={50} w={"100%"} />
               ) : (
-                <Flex gap={20}>
+                <Flex gap={20} wrap="wrap">
                   <Select
                     searchable
                     label={
@@ -1052,8 +1052,7 @@ const Company = forwardRef<HTMLDivElement, CompanyProps>(function Company(
                   w="100%"
                   px={20}
                   py={8}
-                  my={32}
-                >
+                  my={32} wrap="wrap">
                   <Badge
                     fz={14}
                     px={0}

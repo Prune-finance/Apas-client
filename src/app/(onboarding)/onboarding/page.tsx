@@ -126,6 +126,7 @@ export interface OnboardingProfile {
   } | null;
 }
 import { IconExclamationMark } from "@tabler/icons-react";
+import classes from "./styles.module.scss";
 
 function parseDDMMYYYY(dateStr: string | null | undefined): Date | null {
   if (!dateStr) return null;
@@ -304,12 +305,12 @@ function OnboardingPage() {
     ) ?? false;
 
   return (
-    <Box style={{ height: "calc(100vh - 112px)", overflow: "hidden" }}>
-      <Flex gap={24} align="stretch" style={{ height: "100%" }}>
+    <Box className={classes.onboardingFrame}>
+      <Flex gap={24} align="stretch" className={classes.onboardingRow}>
         <Navbar active={active} />
 
-        <Box flex={1} style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
-          <CustomPaper px={24} py={32} style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
+        <Box flex={1} className={classes.onboardingMain}>
+          <CustomPaper px={{ base: 16, sm: 24 }} py={32} className={classes.onboardingContent}>
             {profileLoading ? (
               <Flex justify="center" align="center" h={300}>
                 <Loader color="rgba(151, 173, 5)" size="lg" type="dots" />

@@ -157,7 +157,7 @@ export default function Account() {
           },
         ]}
       />
-      <Paper p={28} mt={20} mih="calc(100vh - 150px)">
+      <Paper p={{ base: 16, sm: 28 }} mt={20} mih="calc(100vh - 150px)">
         <IssuedAccountHead
           loading={loading}
           account={account}

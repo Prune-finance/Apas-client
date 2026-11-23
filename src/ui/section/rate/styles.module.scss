@@ -1114,3 +1114,39 @@
 }
 .flagLabel { font-size: 14px; font-weight: 500; line-height: 1.2; color: #344054; }
 .flagDescription { font-size: 12px; line-height: 1.5; color: #667085; }
+
+// ─── Small screens (desktop layout unchanged) ───
+@media (max-width: 48em) {
+  .pairPage,
+  .auditPage { padding: 0; gap: 32px; }
+
+  // pair title and its actions wrap; long titles may break
+  .pairHeader { flex-wrap: wrap; }
+  .pairTitleRow { flex-wrap: wrap; }
+  .pairTitle { white-space: normal; }
+
+  // tabs scroll sideways in one line
+  .tabList { overflow-x: auto; scrollbar-width: none; }
+  .tab { flex: 1 0 auto; padding-inline: 12px; }
+  .tabLabel { white-space: nowrap; }
+
+  // live rate figures wrap instead of running off screen
+  .liveFigures { flex-wrap: wrap; row-gap: 12px; }
+  .figureWide { width: auto; }
+
+  .chartHead { flex-wrap: wrap; }
+  .pendingBannerHeading { white-space: normal; }
+  .inverseValue { white-space: normal; overflow-wrap: anywhere; }
+
+  // review drawer: current and proposed cards stack
+  .compareRow { flex-direction: column; align-items: stretch; }
+  .compareRow > img { align-self: center; transform: rotate(90deg); }
+  .reviewTitleRow { padding: 20px 56px 12px 16px; }
+  .reviewSection,
+  .fieldBlock { padding: 0 16px; }
+  .reviewFooter { height: auto; padding: 12px 16px; gap: 12px; flex-wrap: wrap; }
+
+  // add pair modal: currency pickers fill the width
+  .currencyField { width: 100%; }
+  .currencyDropdown { width: calc(100vw - 48px) !important; max-width: 282px; }
+}

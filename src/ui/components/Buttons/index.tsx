@@ -2,7 +2,6 @@
 
 import { Button, ButtonProps, Group, Indicator, UnstyledButton } from "@mantine/core";
 import {
-  Icon,
   IconArrowLeft,
   IconCircleChevronLeft,
   IconPlus,
@@ -64,7 +63,7 @@ export const BackBtn = ({ link, text = "Back", ...props }: Props) => {
 };
 
 interface PrimaryBtnProps extends Props {
-  icon?: ForwardRefExoticComponent<IconProps & RefAttributes<Icon>>;
+  icon?: ForwardRefExoticComponent<IconProps & RefAttributes<SVGSVGElement>>;
   action?: () => void;
   showIcon?: boolean;
   onClick?: React.MouseEventHandler<HTMLButtonElement | HTMLAnchorElement>;
@@ -122,7 +121,7 @@ export const PrimaryBtn = ({
 };
 
 interface PrimaryBtnProps extends Props {
-  icon?: ForwardRefExoticComponent<IconProps & RefAttributes<Icon>>;
+  icon?: ForwardRefExoticComponent<IconProps & RefAttributes<SVGSVGElement>>;
   action?: () => void;
   showIcon?: boolean;
   type?: "button" | "reset" | "submit";

@@ -293,7 +293,7 @@ export const Transactions = ({
     <>
       <InfoCards title="Overview" details={overviewDetails} />
 
-      <Group mt={32} justify="space-between">
+      <Group mt={32} justify="space-between" wrap="wrap">
         <SearchInput
           // search={search} setSearch={setSearch}
           value={search}

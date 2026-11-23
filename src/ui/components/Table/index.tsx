@@ -21,8 +21,9 @@ interface Props extends TableProps {
 }
 
 export function TableComponent({ loading, rows, head, noBg, columnWidths, ...props }: Props) {
+  // below 720px wide the table scrolls sideways instead of squeezing columns
   return (
-    <TableScrollContainer minWidth={500} mt={props.mt}>
+    <TableScrollContainer minWidth={720} mt={props.mt}>
       <Table
         className={styles.table}
         verticalSpacing="md"

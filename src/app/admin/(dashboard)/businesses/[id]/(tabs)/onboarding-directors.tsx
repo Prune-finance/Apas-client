@@ -53,7 +53,7 @@ export default function OnboardingDirectors({ detail, applicationReference, appl
 
             <Grid className={styles.grid__container}>
               {dir.firstName && (
-                <GridCol span={4} className={styles.grid}>
+                <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                   <TextInput
                     readOnly
                     classNames={{ input: styles.input, label: styles.label }}
@@ -63,7 +63,7 @@ export default function OnboardingDirectors({ detail, applicationReference, appl
                 </GridCol>
               )}
               {dir.lastName && (
-                <GridCol span={4} className={styles.grid}>
+                <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                   <TextInput
                     readOnly
                     classNames={{ input: styles.input, label: styles.label }}
@@ -73,7 +73,7 @@ export default function OnboardingDirectors({ detail, applicationReference, appl
                 </GridCol>
               )}
               {dir.email && (
-                <GridCol span={4} className={styles.grid}>
+                <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                   <TextInput
                     readOnly
                     classNames={{ input: styles.input, label: styles.label }}
@@ -83,7 +83,7 @@ export default function OnboardingDirectors({ detail, applicationReference, appl
                 </GridCol>
               )}
               {phone && (
-                <GridCol span={4} className={styles.grid}>
+                <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                   <TextInput
                     readOnly
                     classNames={{ input: styles.input, label: styles.label }}
@@ -93,7 +93,7 @@ export default function OnboardingDirectors({ detail, applicationReference, appl
                 </GridCol>
               )}
               {dir.dateOfBirth && (
-                <GridCol span={4} className={styles.grid}>
+                <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                   <TextInput
                     readOnly
                     classNames={{ input: styles.input, label: styles.label }}
@@ -103,7 +103,7 @@ export default function OnboardingDirectors({ detail, applicationReference, appl
                 </GridCol>
               )}
               {dir.identityType && (
-                <GridCol span={4} className={styles.grid}>
+                <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                   <TextInput
                     readOnly
                     classNames={{ input: styles.input, label: styles.label }}
@@ -113,7 +113,7 @@ export default function OnboardingDirectors({ detail, applicationReference, appl
                 </GridCol>
               )}
               {dir.proofOfAddressType && (
-                <GridCol span={4} className={styles.grid}>
+                <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                   <TextInput
                     readOnly
                     classNames={{ input: styles.input, label: styles.label }}

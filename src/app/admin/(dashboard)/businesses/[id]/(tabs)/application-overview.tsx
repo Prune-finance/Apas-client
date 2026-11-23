@@ -123,7 +123,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
             Business Information
           </Text>
           <Grid className={styles.grid__container}>
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly={!editing}
                 classNames={{ input: styles.input, label: styles.label }}
@@ -131,7 +131,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
                 {...bizForm.getInputProps("businessName")}
               />
             </GridCol>
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly={!editing}
                 classNames={{ input: styles.input, label: styles.label }}
@@ -139,7 +139,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
                 {...bizForm.getInputProps("tradingName")}
               />
             </GridCol>
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly={!editing}
                 classNames={{ input: styles.input, label: styles.label }}
@@ -147,7 +147,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
                 {...bizForm.getInputProps("businessIndustry")}
               />
             </GridCol>
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly={!editing}
                 classNames={{ input: styles.input, label: styles.label }}
@@ -155,7 +155,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
                 {...bizForm.getInputProps("countryCode")}
               />
             </GridCol>
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly={!editing}
                 classNames={{ input: styles.input, label: styles.label }}
@@ -163,7 +163,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
                 {...bizForm.getInputProps("businessAddress")}
               />
             </GridCol>
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly={!editing}
                 classNames={{ input: styles.input, label: styles.label }}
@@ -171,7 +171,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
                 {...bizForm.getInputProps("businessEmail")}
               />
             </GridCol>
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly
                 classNames={{ input: styles.input, label: styles.label }}
@@ -180,7 +180,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
               />
             </GridCol>
             {(biz?.businessWebsite || editing) && (
-              <GridCol span={4} className={styles.grid}>
+              <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                 <TextInput
                   readOnly={!editing}
                   classNames={{ input: styles.input, label: styles.label }}
@@ -189,7 +189,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
                 />
               </GridCol>
             )}
-            <GridCol span={8} className={styles.grid}>
+            <GridCol span={{ base: 12, md: 8 }} className={styles.grid}>
               <Textarea
                 readOnly={!editing}
                 classNames={{ input: styles.input, label: styles.label }}
@@ -210,7 +210,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
               Contact Person
             </Text>
             <Grid className={styles.grid__container}>
-              <GridCol span={4} className={styles.grid}>
+              <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                 <TextInput
                   readOnly={!editing}
                   classNames={{ input: styles.input, label: styles.label }}
@@ -218,7 +218,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
                   {...contactForm.getInputProps("firstName")}
                 />
               </GridCol>
-              <GridCol span={4} className={styles.grid}>
+              <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                 <TextInput
                   readOnly={!editing}
                   classNames={{ input: styles.input, label: styles.label }}
@@ -226,7 +226,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
                   {...contactForm.getInputProps("lastName")}
                 />
               </GridCol>
-              <GridCol span={4} className={styles.grid}>
+              <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                 <TextInput
                   readOnly={!editing}
                   classNames={{ input: styles.input, label: styles.label }}
@@ -234,7 +234,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
                   {...contactForm.getInputProps("email")}
                 />
               </GridCol>
-              <GridCol span={4} className={styles.grid}>
+              <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                 <TextInput
                   readOnly
                   classNames={{ input: styles.input, label: styles.label }}
@@ -243,7 +243,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
                 />
               </GridCol>
               {contact.identityType && (
-                <GridCol span={4} className={styles.grid}>
+                <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                   <TextInput
                     readOnly
                     classNames={{ input: styles.input, label: styles.label }}
@@ -253,7 +253,7 @@ const ApplicationOverview = forwardRef<ApplicationOverviewHandle, Props>(
                 </GridCol>
               )}
               {contact.proofOfAddressType && (
-                <GridCol span={4} className={styles.grid}>
+                <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                   <TextInput
                     readOnly
                     classNames={{ input: styles.input, label: styles.label }}

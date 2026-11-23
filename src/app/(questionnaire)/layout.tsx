@@ -14,7 +14,7 @@ export default function QuestionnaireLayout({
 
   return (
     <AppShell
-      navbar={{ width: 364, breakpoint: "sm", collapsed: { mobile: !opened } }}
+      navbar={{ width: 364, breakpoint: "md", collapsed: { mobile: !opened } }}
       bg="#fff"
     >
       <AppShell.Navbar withBorder={false}>

@@ -7,7 +7,7 @@ import {
 } from "@mantine/core";
 import classes from "./CheckboxCard.module.css";
 import { ForwardRefExoticComponent, RefAttributes } from "react";
-import { Icon, IconProps } from "@tabler/icons-react";
+import { IconProps } from "@tabler/icons-react";
 import { useQuestionnaireFormContext } from "@/lib/store/questionnaire";
 
 interface CurrencyOption { value: string; label: string }
@@ -18,7 +18,7 @@ interface ServiceCategory {
   title: string;
   description: string;
   accounts: CurrencyOption[];
-  icon: ForwardRefExoticComponent<IconProps & RefAttributes<Icon>>;
+  icon: ForwardRefExoticComponent<IconProps & RefAttributes<SVGSVGElement>>;
 }
 
 export default function CheckboxCard({

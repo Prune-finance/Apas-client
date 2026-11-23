@@ -8,6 +8,7 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { AdminPageGuard } from "@/lib/hooks/privileges";
 import { refreshAdminMe } from "@/lib/hooks/adminRoles";
 
@@ -21,7 +22,13 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [opened, { toggle }] = useDisclosure();
+  const [opened, { toggle, close }] = useDisclosure();
+  const pathname = usePathname();
+
+  // on phones the menu slides over the page; close it once a link is picked
+  useEffect(() => {
+    close();
+  }, [pathname, close]);
 
   // keep the stored /admin/me (role + privileges) current, not just as it
   // was at login
@@ -43,7 +50,7 @@ export default function RootLayout({
       className={styles.admin__shell}
     >
       <AppShellHeader withBorder={false} className={styles.admin__header}>
-        <Header />
+        <Header navOpened={opened} onToggleNav={toggle} />
       </AppShellHeader>
 
       <AppShellNavbar p="md" className={styles.admin__navbar}>

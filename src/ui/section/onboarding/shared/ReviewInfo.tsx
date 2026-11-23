@@ -156,9 +156,9 @@ export const ReviewInfo = ({ form, active, setActive }: ReviewInfoProps) => {
       </Box>
 
       {/* Navigation */}
-      <Flex align="center" justify="space-between" w="100%">
+      <Flex align="center" justify="space-between" w="100%" wrap="wrap" gap={12}>
         <Box />
-        <Flex gap={20} align="center">
+        <Flex gap={20} align="center" wrap="wrap">
           <Button
             radius={9999}
             px={18}

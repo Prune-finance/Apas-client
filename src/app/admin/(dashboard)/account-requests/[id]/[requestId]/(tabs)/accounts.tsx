@@ -29,7 +29,7 @@ export default function Account({ request }: { request: RequestData | null }) {
   return (
     <div className={styles.business__tab}>
       <div className={styles.top__container}>
-        <Flex justify="space-between" align="center">
+        <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
           <Text fz={12} fw={600} tt="uppercase">
             Account Information
           </Text>
@@ -38,7 +38,7 @@ export default function Account({ request }: { request: RequestData | null }) {
         <Grid mt={20} className={styles.grid__container}>
           {request?.accountType === "USER" && (
             <>
-              <GridCol span={4} className={styles.grid}>
+              <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                 <TextInput
                   readOnly
                   classNames={{
@@ -50,7 +50,7 @@ export default function Account({ request }: { request: RequestData | null }) {
                 />
               </GridCol>
 
-              <GridCol span={4} className={styles.grid}>
+              <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
                 <TextInput
                   readOnly
                   classNames={{
@@ -65,7 +65,7 @@ export default function Account({ request }: { request: RequestData | null }) {
           )}
 
           {request?.accountType === "CORPORATE" && (
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly
                 classNames={{
@@ -78,7 +78,7 @@ export default function Account({ request }: { request: RequestData | null }) {
             </GridCol>
           )}
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <TextInput
               readOnly
               classNames={{
@@ -90,7 +90,7 @@ export default function Account({ request }: { request: RequestData | null }) {
             />
           </GridCol>
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <TextInput
               readOnly
               classNames={{
@@ -102,7 +102,7 @@ export default function Account({ request }: { request: RequestData | null }) {
             />
           </GridCol>
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <TextInput
               readOnly
               classNames={{

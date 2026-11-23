@@ -8,7 +8,7 @@ import {
   IconArrowsRightLeft,
 } from "@tabler/icons-react";
 import { ForwardRefExoticComponent, RefAttributes } from "react";
-import { Icon, IconProps } from "@tabler/icons-react";
+import { IconProps } from "@tabler/icons-react";
 import CheckboxCard from "@/ui/components/CheckboxCard";
 import { useQuestionnaireFormContext } from "@/lib/store/questionnaire";
 import createAxiosInstance from "@/lib/axios";
@@ -22,10 +22,10 @@ interface ServiceItem {
   label: string;
   description: string;
   accounts: RefOption[];
-  icon: ForwardRefExoticComponent<IconProps & RefAttributes<Icon>>;
+  icon: ForwardRefExoticComponent<IconProps & RefAttributes<SVGSVGElement>>;
 }
 
-const SERVICE_META: Record<string, { description: string; icon: ForwardRefExoticComponent<IconProps & RefAttributes<Icon>> }> = {
+const SERVICE_META: Record<string, { description: string; icon: ForwardRefExoticComponent<IconProps & RefAttributes<SVGSVGElement>> }> = {
   OPERATIONS_ACCOUNT: {
     description: "Prune Payments payout service gives the business access to payouts.",
     icon: IconDatabase,

@@ -20,7 +20,7 @@ export const DefaultDocuments = ({ account, isDefault }: Props) => {
     <Box>
       {account?.type === "USER" && !isAccountDocumentsEmpty && (
         <Paper>
-          <SimpleGrid cols={3}>
+          <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }}>
             <TextInputWithFile
               url={account.accountDocuments.idFileURL}
               placeholder={account.accountDocuments.idType}
@@ -56,7 +56,7 @@ export const DefaultDocuments = ({ account, isDefault }: Props) => {
                   <Text fz={12} fw={500} c="dimmed" mb={20}>
                     Director {index + 1}
                   </Text>
-                  <SimpleGrid cols={3}>
+                  <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }}>
                     <TextInputWithFile
                       url={director.identityFileUrl}
                       placeholder={splitCamelCase(director.identityType ?? "")}
@@ -95,7 +95,7 @@ export const DefaultDocuments = ({ account, isDefault }: Props) => {
                   <Text fz={12} fw={500} c="dimmed" mb={20}>
                     Shareholder {index + 1}
                   </Text>
-                  <SimpleGrid cols={3}>
+                  <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }}>
                     <TextInputWithFile
                       url={director.identityFileUrl}
                       placeholder={splitCamelCase(director.identityType ?? "")}

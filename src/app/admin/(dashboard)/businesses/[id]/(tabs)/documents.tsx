@@ -150,7 +150,7 @@ export default function Documents({
         </Flex>
 
         <Grid mt={20} className={styles.grid__container}>
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <DocumentTextInput
               title="CAC"
               label="Certificate of Incorporation Document"
@@ -161,7 +161,7 @@ export default function Documents({
             />
           </GridCol>
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <DocumentTextInput
               title="Memart"
               label="Memart"
@@ -172,7 +172,7 @@ export default function Documents({
             />
           </GridCol>
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <DocumentTextInput
               title="Company POA"
               label="Corporate Proof of Address (Electricity or Water Bill)"
@@ -183,7 +183,7 @@ export default function Documents({
             />
           </GridCol>
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <DocumentTextInput
               title="Shareholders"
               label="Shareholders POA"
@@ -194,7 +194,7 @@ export default function Documents({
             />
           </GridCol>
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <DocumentTextInput
               title="Directors"
               label="Directors POA"
@@ -205,7 +205,7 @@ export default function Documents({
             />
           </GridCol>
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <DocumentTextInput
               title="License"
               label="Operational License (Optional)"
@@ -216,7 +216,7 @@ export default function Documents({
             />
           </GridCol>
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <DocumentTextInput
               title="AML"
               label="AML Compliance Framework"
@@ -278,7 +278,7 @@ export default function Documents({
               .filter((obj) => Object.keys(obj).length > 0)
               .map((value, index) => {
                 return (
-                  <GridCol span={4} className={styles.grid} key={index}>
+                  <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid} key={index}>
                     <OtherDocumentTextInput
                       title={`${value.title}`}
                       label={value.title}

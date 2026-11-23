@@ -230,8 +230,8 @@ export default function EditBusiness() {
         ]}
       />
 
-      <Paper py={32} px={28} mt={20}>
-        <Flex align="center" justify="space-between">
+      <Paper py={32} px={{ base: 16, sm: 28 }} mt={20}>
+        <Flex align="center" justify="space-between" wrap="wrap" gap={12}>
           <BackBtn link={`/admin/businesses/${params.id}`} />
           {active > 0 && (
             <Tooltip

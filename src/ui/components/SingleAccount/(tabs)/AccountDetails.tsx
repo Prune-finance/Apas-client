@@ -96,8 +96,8 @@ export default function AccountDetails({ account, loading, currency = "EUR" }: P
 
       <Paper withBorder p={16} mt={12} style={{ border: "1px solid #f5f5f5" }}>
         <Grid>
-          <GridCol span={9}>
-            <SimpleGrid cols={3} verticalSpacing={28}>
+          <GridCol span={{ base: 12, lg: 9 }}>
+            <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }} verticalSpacing={28}>
               {Object.entries(accountDetails).map(([key, value]) => (
                 <Stack gap={2} key={key}>
                   <Text fz={12} fw={400} c="var(--prune-text-gray-400)">

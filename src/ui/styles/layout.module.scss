@@ -38,3 +38,11 @@
   background-color: #fff;
   border-right: 1px solid #eae8f1;
 }
+
+// Phones: the menu slides over the page, so no navbar offset and less padding
+@media (max-width: 48em) {
+  .admin__shell .main {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

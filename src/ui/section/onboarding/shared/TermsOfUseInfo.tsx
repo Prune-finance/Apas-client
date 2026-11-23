@@ -73,7 +73,7 @@ export const TermsOfUseInfo = ({
         to you within the mobile application or on our website.
       </Text>
 
-      <Flex align="center" justify="flex-end" w="100%" mt={20}>
+      <Flex align="center" justify="flex-end" w="100%" mt={20} wrap="wrap" gap={12}>
         <Flex align="center" gap={20}>
           <Button
             radius={9999}

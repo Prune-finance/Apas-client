@@ -95,3 +95,23 @@
     }
   }
 }
+
+// Small screens: let the chart header wrap
+@media (max-width: 36em) {
+  .main .grid__cards .chart__container .container__text {
+    margin-bottom: 16px;
+    gap: 8px;
+  }
+}
+
+// Overview stat cards (InfoCards): two per row on phones instead of squeezing
+@media (max-width: 48em) {
+  .info__cards__row {
+    flex-wrap: wrap;
+
+    > * {
+      flex: 1 1 50% !important;
+      min-width: 0;
+    }
+  }
+}

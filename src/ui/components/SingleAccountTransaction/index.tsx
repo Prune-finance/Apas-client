@@ -138,7 +138,7 @@ export default function SingleAccountTransaction({
         />
       </InfoCards>
 
-      <Flex justify="space-between" align="center" mt={38}>
+      <Flex justify="space-between" align="center" mt={38} wrap="wrap" gap={12}>
         <TextInput
           placeholder="Search here..."
           leftSectionPointerEvents="none"
@@ -348,7 +348,7 @@ const TRXDrawer = ({ opened, close, data }: TRXDrawerProps) => {
       withCloseButton={false}
       padding={0}
     >
-      <Flex justify="space-between" align="center" px={24} py={16}>
+      <Flex justify="space-between" align="center" px={24} py={16} wrap="wrap" gap={12}>
         <Text fz={20} fw={600}>
           Transactions Details
         </Text>
@@ -380,7 +380,7 @@ const TRXDrawer = ({ opened, close, data }: TRXDrawerProps) => {
         </Text>
         <Stack gap={12} mt={24}>
           {senderDetails.map((detail) => (
-            <Group key={detail.title} justify="space-between">
+            <Group key={detail.title} justify="space-between" wrap="wrap">
               <Text c="var(--prune-text-gray-400)" fz={14} fw={400}>
                 {detail.title}:
               </Text>
@@ -399,7 +399,7 @@ const TRXDrawer = ({ opened, close, data }: TRXDrawerProps) => {
 
         <Stack gap={12} mt={24}>
           {otherDetails.map((detail) => (
-            <Group key={detail.title} justify="space-between">
+            <Group key={detail.title} justify="space-between" wrap="wrap">
               <Text c="var(--prune-text-gray-400)" fz={14} fw={400}>
                 {detail.title}:
               </Text>

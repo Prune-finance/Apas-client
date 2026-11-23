@@ -37,7 +37,7 @@ function CEOInfoCard({ setActive, form }: CEOInfoCard) {
 
   return (
     <Box p={24} bg="#F2F4F7" mt={24} style={{ borderRadius: 8 }}>
-      <Flex align="center" justify="space-between" w="100%">
+      <Flex align="center" justify="space-between" w="100%" wrap="wrap" gap={12}>
         <Text c="var(--prune-text-gray-700)" fz={16} fw={700}>
           CEO
         </Text>
@@ -75,7 +75,7 @@ function CEOInfoCard({ setActive, form }: CEOInfoCard) {
           Uploaded Documents
         </Text>
 
-        <Flex gap={24} w="100%" mt={16}>
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }} mt={16}>
           <DocumentPreview
             label="Identity Document"
             title={ceoIdType || ""}

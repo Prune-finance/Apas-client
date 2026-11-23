@@ -234,3 +234,17 @@
     }
   }
 }
+
+// Small screens: tabs scroll sideways in one line instead of wrapping
+@media (max-width: 48em) {
+  .tabs .tabs__list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    .tab {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+  }
+}

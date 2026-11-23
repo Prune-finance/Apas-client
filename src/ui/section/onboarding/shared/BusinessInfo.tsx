@@ -143,7 +143,7 @@ export const BusinessInfo = ({ setActive, active, form, refData, adminReference,
       </Text>
 
       <Stack mt={30} gap={24}>
-        <Flex gap={24} w="100%">
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }}>
           <TextInputWithInsideLabel
             label="Business Name"
             w="100%"
@@ -164,7 +164,7 @@ export const BusinessInfo = ({ setActive, active, form, refData, adminReference,
           />
         </Flex>
 
-        <Flex gap={24} w="100%">
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }}>
           <SelectInputWithInsideLabel
             label="Business Type"
             data={refData.businessTypes}
@@ -186,7 +186,7 @@ export const BusinessInfo = ({ setActive, active, form, refData, adminReference,
           />
         </Flex>
 
-        <Flex gap={24} w="100%">
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }}>
           <SelectInputWithInsideLabel
             label="Country"
             w="100%"
@@ -207,7 +207,7 @@ export const BusinessInfo = ({ setActive, active, form, refData, adminReference,
           />
         </Flex>
 
-        <Flex gap={24} w="100%">
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }}>
           <TextInputWithInsideLabel
             label="Email"
             w="100%"
@@ -230,7 +230,7 @@ export const BusinessInfo = ({ setActive, active, form, refData, adminReference,
           </Box>
         </Flex>
 
-        <Flex gap={24} w="50%">
+        <Flex gap={24} w={{ base: "100%", sm: "50%" }}>
           <TextInputWithInsideLabel
             label="Business Website (Optional)"
             w="100%"
@@ -240,7 +240,7 @@ export const BusinessInfo = ({ setActive, active, form, refData, adminReference,
           />
         </Flex>
 
-        <Flex gap={24} w="100%" mb={48}>
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }} mb={48}>
           <TextareaWithInsideLabel
             label="Company's Description"
             w="100%"
@@ -261,7 +261,7 @@ export const BusinessInfo = ({ setActive, active, form, refData, adminReference,
       </Text>
 
       <Stack mt={30} gap={24}>
-        <Flex gap={24} w="100%">
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }}>
           <TextInputWithInsideLabel
             label="First Name"
             w="100%"
@@ -280,7 +280,7 @@ export const BusinessInfo = ({ setActive, active, form, refData, adminReference,
           />
         </Flex>
 
-        <Flex gap={24} w="100%">
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }}>
           <TextInputWithInsideLabel
             label="Email"
             w="100%"
@@ -303,7 +303,7 @@ export const BusinessInfo = ({ setActive, active, form, refData, adminReference,
           </Box>
         </Flex>
 
-        <Flex gap={24} w="100%">
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }}>
           <SelectInputWithInsideLabel
             withAsterisk={false}
             label="Identity Type"
@@ -326,7 +326,7 @@ export const BusinessInfo = ({ setActive, active, form, refData, adminReference,
           />
         </Flex>
 
-        <Flex gap={24} w="100%">
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }}>
           {form.values.contactPersonIdType && (
             <>
               <OnBoardingDocumentBox

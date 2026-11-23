@@ -22,7 +22,7 @@ export default function TransactionStatistics({
 }: Props) {
   return (
     <Paper style={{ border: "1px solid #f5f5f5" }} p={20} pl={40}>
-      <Flex justify="space-between" align="center" mb={15}>
+      <Flex justify="space-between" align="center" mb={15} wrap="wrap" gap={12}>
         <Text fz={16} fw={600} c="var(--prune-text-gray-800)">
           Transaction Statistics
         </Text>

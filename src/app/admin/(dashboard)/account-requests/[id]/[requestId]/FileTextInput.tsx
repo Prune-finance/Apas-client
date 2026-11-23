@@ -238,7 +238,7 @@ export const FileRows = ({
 
   return (
     <Fragment>
-      <Group justify="space-between" px={20}>
+      <Group justify="space-between" px={20} wrap="wrap">
         <Text fz={12} c="var(--prune-text-gray-600)" fw={400} flex={1}>
           {label}
         </Text>

@@ -244,7 +244,7 @@ export default function AllAccounts() {
         })}
       </div>
 
-      <Group justify="space-between" align="center" mt={24}>
+      <Group justify="space-between" align="center" mt={24} wrap="wrap">
         <SearchInput search={search} setSearch={setSearch} />
         <Group gap={12}>
           <Can do="accounts.export">

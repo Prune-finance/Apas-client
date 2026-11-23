@@ -43,15 +43,14 @@ export default function Documents({
           align="center"
           bg="#F9F9F9"
           p={20}
-          mt={28}
-        >
+          mt={28} wrap="wrap" gap={12}>
           <Text fz={12} fw={800} tt="uppercase" c="var(--prune-text-gray-800)">
             Documents
           </Text>
         </Flex>
         <Stack mt={20} className={styles.grid__container}>
           {request?.accountType === "USER" && (
-            // <GridCol span={4} className={styles.grid}>
+            // <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <FileRows
               label="Identity Type"
               placeholder={camelCaseToTitleCase(request.documentData.idType)}
@@ -65,7 +64,7 @@ export default function Documents({
           )}
 
           {request?.accountType === "USER" && (
-            // <GridCol span={4} className={styles.grid}>
+            // <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <FileRows
               label="Proof of Address"
               placeholder={camelCaseToTitleCase(request.documentData.poaType)}
@@ -80,7 +79,7 @@ export default function Documents({
 
           {request?.accountType === "CORPORATE" && (
             <>
-              {/* <GridCol span={4} className={styles.grid}> */}
+              {/* <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}> */}
               <FileRows
                 label="Certificate of Incorporation"
                 placeholder={`Certificate of Incorporation`}
@@ -92,7 +91,7 @@ export default function Documents({
               />
               {/* </GridCol> */}
 
-              {/* <GridCol span={4} className={styles.grid}> */}
+              {/* <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}> */}
               <FileRows
                 label="Mermat"
                 placeholder={`Mermat`}

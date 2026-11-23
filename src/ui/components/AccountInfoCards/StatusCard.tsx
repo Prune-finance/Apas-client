@@ -21,7 +21,7 @@ export default function StatusCard({
   return (
     <AccountCustomCard>
       <Stack gap={16}>
-        <Flex justify="space-between" align="center">
+        <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
           <Text fz={12} fw={400} c="var(--prune-text-gray-400)">
             {title}
           </Text>
@@ -39,7 +39,7 @@ export default function StatusCard({
           />
         </Flex>
 
-        <Flex align="center" justify="space-between">
+        <Flex align="center" justify="space-between" wrap="wrap" gap={12}>
           <Text fz={24} fw={600} c="var(--prune-text-gray-700)">
             {total}
           </Text>

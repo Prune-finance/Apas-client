@@ -202,7 +202,7 @@ const BasicInformation = ({ business, form, handleBusinessUpdate }: IProps) => {
       </Flex>
 
       <Grid mt={20} className={styles.grid__container}>
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly={!editingTop}
             classNames={{
@@ -215,7 +215,7 @@ const BasicInformation = ({ business, form, handleBusinessUpdate }: IProps) => {
           />
         </GridCol>
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly={!editingTop}
             classNames={{
@@ -228,7 +228,7 @@ const BasicInformation = ({ business, form, handleBusinessUpdate }: IProps) => {
           />
         </GridCol>
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly={!editingTop}
             classNames={{
@@ -241,7 +241,7 @@ const BasicInformation = ({ business, form, handleBusinessUpdate }: IProps) => {
           />
         </GridCol>
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly={!editingTop}
             classNames={{
@@ -254,7 +254,7 @@ const BasicInformation = ({ business, form, handleBusinessUpdate }: IProps) => {
           />
         </GridCol>
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly={!editingTop}
             classNames={{
@@ -267,7 +267,7 @@ const BasicInformation = ({ business, form, handleBusinessUpdate }: IProps) => {
           />
         </GridCol>
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly={!editingTop}
             classNames={{
@@ -280,7 +280,7 @@ const BasicInformation = ({ business, form, handleBusinessUpdate }: IProps) => {
           />
         </GridCol>
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <Select
             readOnly={!editingTop}
             classNames={{
@@ -434,7 +434,7 @@ const ContactInfo = ({
       </Flex>
 
       <Grid mt={20} className={styles.grid__container}>
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly={!editingBottom}
             classNames={{
@@ -446,7 +446,7 @@ const ContactInfo = ({
             {...form.getInputProps("contactFirstName")}
           />
         </GridCol>
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly={!editingBottom}
             classNames={{
@@ -459,7 +459,7 @@ const ContactInfo = ({
           />
         </GridCol>
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly={!editingBottom}
             classNames={{
@@ -472,7 +472,7 @@ const ContactInfo = ({
           />
         </GridCol>
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly={!editingBottom}
             classNames={{
@@ -485,7 +485,7 @@ const ContactInfo = ({
           />
         </GridCol>
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <ContactDocumentTextInput
             editing={editingBottom}
             form={form}
@@ -498,7 +498,7 @@ const ContactInfo = ({
         </GridCol>
 
         {form.values.contactIdType !== "Passport" && (
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <ContactDocumentTextInput
               editing={editingBottom}
               form={form}
@@ -511,7 +511,7 @@ const ContactInfo = ({
           </GridCol>
         )}
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <ContactDocumentTextInput
             editing={editingBottom}
             form={form}
@@ -524,7 +524,7 @@ const ContactInfo = ({
         </GridCol>
 
         {business.contactSignup && (
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <TextInput
               readOnly
               classNames={{
@@ -658,7 +658,7 @@ const Services = ({
 
       <Grid mt={20} className={styles.grid__container}>
         {services.map((service) => (
-          <GridCol span={4} className={styles.grid} key={service.id}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid} key={service.id}>
             <Checkbox
               label={service.title}
               checked={
@@ -687,7 +687,7 @@ const Services = ({
             />
           </GridCol>
         ))}
-        {/* <GridCol span={4} className={styles.grid}>
+        {/* <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <Checkbox
             label={"Account Service"}
             // checked={true}

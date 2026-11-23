@@ -3,6 +3,7 @@ import { IconPointFilled } from "@tabler/icons-react";
 import React from "react";
 import { PiSparkleFill } from "react-icons/pi";
 import { CustomPaper } from "./CustomPaper";
+import classes from "./onboarding/styles.module.scss";
 
 interface NavbarProps {
   active: number;
@@ -17,7 +18,7 @@ const tips = [
 
 export default function Navbar({ active }: NavbarProps) {
   return (
-    <CustomPaper w={288} p={24} style={{ height: "100%", overflowY: "auto", flexShrink: 0 }}>
+    <CustomPaper w={{ base: "100%", md: 288 }} p={24} className={classes.stepsPanel}>
       <Timeline
         active={active}
         bulletSize={24}

@@ -271,9 +271,9 @@ export default function Home() {
 
       <div className={styles.grid__cards}>
         <Grid>
-          <GridCol span={9}>
+          <GridCol span={{ base: 12, lg: 9 }}>
             <Grid>
-              <GridCol span={{ lg: 4, md: 6 }}>
+              <GridCol span={{ base: 12, sm: 4 }}>
                 <CardOne
                   loading={loading}
                   title="Total Business"
@@ -296,7 +296,7 @@ export default function Home() {
                 />
               </GridCol>
 
-              <GridCol span={{ lg: 4, md: 6 }}>
+              <GridCol span={{ base: 12, sm: 4 }}>
                 <Link href="/admin/account-requests?status=Active">
                   <CardOne
                     loading={requestsLoading}
@@ -312,7 +312,7 @@ export default function Home() {
                 </Link>
               </GridCol>
 
-              <GridCol span={{ lg: 4, md: 6 }}>
+              <GridCol span={{ base: 12, sm: 4 }}>
                 <Link href="/admin/account-requests?status=PENDING">
                   <CardOne
                     loading={requestsLoading}
@@ -328,7 +328,7 @@ export default function Home() {
                 </Link>
               </GridCol>
 
-              <GridCol span={{ lg: 12, md: 9 }}>
+              <GridCol span={12}>
                 <Grid className={styles.grid__cards__two}>
                   <GridCol
                     className={styles.grid__cards__charts}
@@ -374,7 +374,7 @@ export default function Home() {
 
                     <Grid mt={15}>
                       <GridCol
-                        span={{ base: 12, xs: 12, sm: 12, md: 5, lg: 6 }}
+                        span={{ base: 12, md: 6 }}
                       >
                         <DebitRequestCard
                           title="Debit Requests"
@@ -390,7 +390,7 @@ export default function Home() {
                       </GridCol>
 
                       <GridCol
-                        span={{ base: 12, xs: 12, sm: 12, md: 7, lg: 6 }}
+                        span={{ base: 12, md: 6 }}
                         mih={340}
                       >
                         <CardFour
@@ -406,7 +406,7 @@ export default function Home() {
             </Grid>
           </GridCol>
 
-          <GridCol span={3}>
+          <GridCol span={{ base: 12, lg: 3 }}>
             <Grid>
               {/* Grid for Account Status */}
 
@@ -417,7 +417,7 @@ export default function Home() {
               >
                 <Grid className={styles.grid__cards__grid}>
                   <GridCol
-                    span={{ lg: 12, md: 3.5 }}
+                    span={{ base: 12, xs: 6, md: 3, lg: 12 }}
                     className={styles.grid__card}
                     mih={200}
                   >
@@ -433,7 +433,7 @@ export default function Home() {
                   </GridCol>
 
                   <GridCol
-                    span={{ lg: 12, md: 3.5 }}
+                    span={{ base: 12, xs: 6, md: 3, lg: 12 }}
                     className={styles.grid__card}
                   >
                     <CardThree
@@ -448,7 +448,7 @@ export default function Home() {
                   </GridCol>
 
                   <GridCol
-                    span={{ lg: 12, md: 3.5 }}
+                    span={{ base: 12, xs: 6, md: 3, lg: 12 }}
                     className={styles.grid__card}
                     mih={200}
                   >
@@ -464,7 +464,7 @@ export default function Home() {
                   </GridCol>
 
                   <GridCol
-                    span={{ lg: 12, md: 3.5 }}
+                    span={{ base: 12, xs: 6, md: 3, lg: 12 }}
                     className={styles.grid__card}
                     mih={200}
                   >
@@ -486,7 +486,7 @@ export default function Home() {
 
         {/* Business  Account transactions & PAYOUTs Transactions */}
         <Grid mt={15}>
-          <GridCol span={{ base: 12, xs: 12, sm: 12, md: 7, lg: 6 }} mih={345}>
+          <GridCol span={{ base: 12, lg: 6 }} mih={345}>
             <div
               className={styles.payout__table}
               style={{ border: "1px solid #f2f4f7" }}
@@ -554,7 +554,7 @@ export default function Home() {
             </div>
           </GridCol>
 
-          <GridCol span={{ base: 12, xs: 12, sm: 12, md: 7, lg: 6 }} mih={345}>
+          <GridCol span={{ base: 12, lg: 6 }} mih={345}>
             <div
               className={styles.payout__table}
               style={{ border: "1px solid #f2f4f7" }}

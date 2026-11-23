@@ -44,7 +44,7 @@ export const ReviewInfo = ({ setActive, active, form, title, readOnly }: ReviewI
       </TabsComponent>
 
       {active === 5 && !readOnly && (
-        <Flex align="center" justify="flex-end" w="100%" mt={20}>
+        <Flex align="center" justify="flex-end" w="100%" mt={20} wrap="wrap" gap={12}>
           <Flex align="center" justify="center" gap={20}>
             <SecondaryBtn
               text="Previous"

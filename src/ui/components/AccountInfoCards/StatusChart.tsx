@@ -37,7 +37,7 @@ export default function StatusChart({
           accountType={accountType}
         />
 
-        <Group justify="space-between">
+        <Group justify="space-between" wrap="wrap">
           <Text fz={24} fw={600} c="var(--prune-text-gray-700)">
             {total}
           </Text>

@@ -123,7 +123,7 @@ export const AccountTransactionDrawer = ({}: Props) => {
 
         <Stack gap={28}>
           {Object.entries(beneficiaryDetails).map(([key, value], index) => (
-            <Group key={index} justify="space-between">
+            <Group key={index} justify="space-between" wrap="wrap">
               <Text fz={14} c="var(--prune-text-gray-400)" fw={400}>
                 {`${key}:`}
               </Text>
@@ -143,7 +143,7 @@ export const AccountTransactionDrawer = ({}: Props) => {
 
         <Stack gap={28}>
           {Object.entries(intermediaryDetails).map(([key, value], index) => (
-            <Group key={index} justify="space-between">
+            <Group key={index} justify="space-between" wrap="wrap">
               <Text fz={14} c="var(--prune-text-gray-400)" fw={400}>
                 {`${key}:`}
               </Text>
@@ -163,7 +163,7 @@ export const AccountTransactionDrawer = ({}: Props) => {
 
         <Stack gap={28} mb={20}>
           {Object.entries(otherDetails).map(([key, value], index) => (
-            <Group key={index} justify="space-between">
+            <Group key={index} justify="space-between" wrap="wrap">
               <Text fz={14} c="var(--prune-text-gray-400)" fw={400}>
                 {`${key}:`}
               </Text>

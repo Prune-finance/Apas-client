@@ -16,7 +16,7 @@ export default function OnboardingLayout({
     <AppShell
       navbar={{
         width: 364,
-        breakpoint: "sm",
+        breakpoint: "md",
         collapsed: { mobile: !opened },
       }}
       bg="#fff"

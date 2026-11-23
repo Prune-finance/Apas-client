@@ -81,3 +81,26 @@
 .dropdown {
   width: 25vw !important;
 }
+
+// Small screens: the 7 steps scroll sideways in one line
+@media (max-width: 62em) {
+  .steps {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scrollbar-width: thin;
+  }
+
+  .step {
+    flex-shrink: 0;
+  }
+
+  .separator {
+    min-width: 24px;
+  }
+
+  .dropdown {
+    width: auto !important;
+    min-width: 240px;
+  }
+}

@@ -48,7 +48,7 @@ export const Transactions = ({ transactions, loading, payout }: Props) => {
     <>
       <InfoCards title="Overview" details={overviewDetails} />
 
-      <Group mt={32} justify="space-between">
+      <Group mt={32} justify="space-between" wrap="wrap">
         <SearchInput />
 
         <Group gap={12}>

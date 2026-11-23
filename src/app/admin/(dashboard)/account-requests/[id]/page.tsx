@@ -146,7 +146,7 @@ function BusinessAccountRequests() {
         ]}
       />
 
-      <Paper p={28} className={styles.grid__container}>
+      <Paper p={{ base: 16, sm: 28 }} className={styles.grid__container}>
         {/* <Button
           fz={14}
           c="var(--prune-text-gray-500)"

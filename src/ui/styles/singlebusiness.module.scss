@@ -392,3 +392,33 @@
     }
   }
 }
+
+// Small screens: header title and actions wrap, tabs scroll sideways,
+// and the page uses less padding
+@media (max-width: 48em) {
+  .main .page__container {
+    padding: 16px 0;
+    background-color: transparent;
+
+    .container__header {
+      flex-wrap: wrap;
+      gap: 12px;
+
+      .header__right {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+    }
+
+    .container__body .tabs .tabs__list {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      .tab {
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+    }
+  }
+}

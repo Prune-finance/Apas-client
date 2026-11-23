@@ -13,3 +13,53 @@
     font-size: 12px;
   }
 }
+
+// Onboarding page frame: steps panel beside the form on desktop,
+// stacked above it on tablets and phones (page scrolls normally there)
+.onboardingFrame {
+  height: calc(100vh - 112px);
+  overflow: hidden;
+}
+
+.onboardingRow {
+  height: 100%;
+}
+
+.onboardingMain {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.onboardingContent {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.stepsPanel {
+  height: 100%;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+@media (max-width: 62em) {
+  .onboardingFrame {
+    height: auto;
+    overflow: visible;
+  }
+
+  .onboardingRow {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .onboardingContent {
+    overflow-y: visible;
+  }
+
+  .stepsPanel {
+    height: auto;
+  }
+}

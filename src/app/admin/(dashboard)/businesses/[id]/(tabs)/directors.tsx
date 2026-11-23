@@ -431,7 +431,7 @@ const DirectorsForm = ({
       </Flex>
 
       <Grid mt={20} className={styles.grid__container}>
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly={!editing}
             classNames={{
@@ -444,7 +444,7 @@ const DirectorsForm = ({
           />
         </GridCol>
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly={!editing}
             classNames={{
@@ -457,7 +457,7 @@ const DirectorsForm = ({
           />
         </GridCol>
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <DocumentTextInput
             editing={editing}
             form={form}
@@ -470,7 +470,7 @@ const DirectorsForm = ({
         </GridCol>
 
         {form.values.identityType !== "Passport" && (
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <DocumentTextInput
               editing={editing}
               form={form}
@@ -483,7 +483,7 @@ const DirectorsForm = ({
           </GridCol>
         )}
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <DocumentTextInput
             editing={editing}
             form={form}

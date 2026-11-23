@@ -32,7 +32,7 @@ function Page() {
         >
           FAQ
         </Badge>
-        <Text fz={48} fw={600} c="#344054">
+        <Text fz={{ base: 32, sm: 48 }} fw={600} c="#344054" ta="center">
           Still Have Any Questions?
         </Text>
 
@@ -41,14 +41,14 @@ function Page() {
           can.
         </Text>
 
-        <Flex align="center" justify="center" gap={8}>
+        <Flex align="center" justify="center" gap={8} wrap="wrap">
           <SearchInput size="lg" search={search} setSearch={setSearch} />
           <PrimaryBtn text="Search" w={177} h={48} fz={14} fw={600} />
         </Flex>
       </Flex>
 
       <Box mt={96}>
-        <Text fz={36} fw={600} c="#344054" mb={16}>
+        <Text fz={{ base: 28, sm: 36 }} fw={600} c="#344054" mb={16}>
           Frequently Asked Questions
         </Text>
 
@@ -57,9 +57,9 @@ function Page() {
         </Text>
 
         <Container size={900}>
-          <Grid align="center" justify="center" mt={96} gutter={32}>
+          <Grid align="center" justify="center" mt={{ base: 48, sm: 96 }} gutter={32}>
             {data?.map((d, i) => (
-              <GridCol span={6} key={i}>
+              <GridCol span={{ base: 12, sm: 6 }} key={i}>
                 <Image
                   src={ContactFAQIcon.src}
                   alt="icon"
@@ -68,7 +68,7 @@ function Page() {
                   mb={20}
                 />
 
-                <Box w={384}>
+                <Box maw={384}>
                   <Text fz={20} fw={600} c="#344054" mb={8}>
                     {d?.title}
                   </Text>
@@ -82,7 +82,7 @@ function Page() {
           </Grid>
         </Container>
 
-        <Box bg="#FCFCFD" p={40} mt={64} mb={96}>
+        <Box bg="#FCFCFD" p={{ base: 24, sm: 40 }} mt={64} mb={96}>
           <Flex align="center" justify="center" direction="column">
             <AvatarStack images={imagesArray} maxVisible={5} />
 

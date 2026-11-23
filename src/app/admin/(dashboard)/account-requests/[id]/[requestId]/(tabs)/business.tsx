@@ -10,14 +10,14 @@ export default function Business({ request }: { request: RequestData | null }) {
   return (
     <div className={styles.business__tab}>
       <div className={styles.top__container}>
-        <Flex justify="space-between" align="center">
+        <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
           <Text fz={12} fw={600} tt="uppercase">
             Business Information
           </Text>
         </Flex>
 
         <Grid mt={20} className={styles.grid__container}>
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <TextInput
               readOnly
               classNames={{
@@ -29,7 +29,7 @@ export default function Business({ request }: { request: RequestData | null }) {
             />
           </GridCol>
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <TextInput
               readOnly
               classNames={{
@@ -41,7 +41,7 @@ export default function Business({ request }: { request: RequestData | null }) {
             />
           </GridCol>
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <TextInput
               readOnly
               classNames={{
@@ -53,7 +53,7 @@ export default function Business({ request }: { request: RequestData | null }) {
             />
           </GridCol>
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <TextInput
               readOnly
               classNames={{
@@ -65,7 +65,7 @@ export default function Business({ request }: { request: RequestData | null }) {
             />
           </GridCol>
 
-          <GridCol span={4} className={styles.grid}>
+          <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
             <TextInput
               readOnly
               classNames={{

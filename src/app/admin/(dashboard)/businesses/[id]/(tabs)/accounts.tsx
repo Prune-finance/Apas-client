@@ -293,7 +293,7 @@ export default function Accounts({
   return (
     <TabsComponent tabs={tabs} mt={24}>
       <TabsPanel value={tabs[0].value} mt={24}>
-        <SimpleGrid cols={3}>
+        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
           {/* <AccountCard
             currency="EUR"
             bic="ARPYGB21XXX"

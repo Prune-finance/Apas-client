@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Burger,
   Divider,
   TextInput,
   Text,
@@ -49,7 +50,13 @@ import NoticeBanner from "../NoticeBanner";
 import { switzer } from "@/ui/fonts";
 
 import { Can } from "@/lib/hooks/privileges";
-export default function Header() {
+export default function Header({
+  navOpened = false,
+  onToggleNav,
+}: {
+  navOpened?: boolean;
+  onToggleNav?: () => void;
+} = {}) {
   const { user, setUser } = User();
   const [opened, setOpened] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -133,6 +140,16 @@ export default function Header() {
   const searchIcon = <IconSearch style={{ width: 20, height: 20 }} />;
   return (
     <header className={styles.header}>
+      {onToggleNav && (
+        <Burger
+          opened={navOpened}
+          onClick={onToggleNav}
+          hiddenFrom="sm"
+          size="sm"
+          aria-label="Toggle menu"
+        />
+      )}
+
       <div className={`${styles.search} ${styles.admin__search} ${switzer.className}`}>
         <TextInput
           placeholder="Search here for businesses, payments, accounts, etc"
@@ -153,7 +170,12 @@ export default function Header() {
         tt="capitalize"
         label={`${(stage ?? "test").toLowerCase()} Mode`}
         styles={{
-          label: { fontSize: 14, fontWeight: 500, color: "var(--prune-primary-700)" },
+          label: {
+            fontSize: 14,
+            fontWeight: 500,
+            color: "var(--prune-primary-700)",
+            whiteSpace: "nowrap",
+          },
           thumb: { borderColor: "var(--prune-primary-700)" },
         }}
         onChange={(event) => {
@@ -174,7 +196,9 @@ export default function Header() {
             position="bottom"
             withArrow
             shadow="md"
-            styles={{ dropdown: { padding: 0 } }}
+            styles={{
+              dropdown: { padding: 0, maxWidth: "calc(100vw - 32px)" },
+            }}
             opened={opened}
             onChange={setOpened}
           >

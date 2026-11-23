@@ -559,7 +559,7 @@ export default function Questionnaire() {
         px={{ base: 24, sm: 48, lg: 120 }}
         mt={40}
       >
-        <Flex align="center" justify="space-between" mb={32}>
+        <Flex align="center" justify="space-between" mb={32} wrap="wrap" gap={12}>
           {STEP_TITLES[active] && (
             <Text fz={24} fw={700} c="var(--prune-text-gray-700)" style={{ fontFamily: "'EksellDisplay', serif" }}>
               {STEP_TITLES[active]}

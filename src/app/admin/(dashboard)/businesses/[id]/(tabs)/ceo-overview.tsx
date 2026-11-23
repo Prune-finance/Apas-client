@@ -48,7 +48,7 @@ export default function CeoOverview({ detail, revalidate }: CeoOverviewProps) {
         </Text>
         <Grid className={styles.grid__container}>
           {ceo.firstName && (
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly
                 classNames={{ input: styles.input, label: styles.label }}
@@ -58,7 +58,7 @@ export default function CeoOverview({ detail, revalidate }: CeoOverviewProps) {
             </GridCol>
           )}
           {ceo.lastName && (
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly
                 classNames={{ input: styles.input, label: styles.label }}
@@ -68,7 +68,7 @@ export default function CeoOverview({ detail, revalidate }: CeoOverviewProps) {
             </GridCol>
           )}
           {ceo.email && (
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly
                 classNames={{ input: styles.input, label: styles.label }}
@@ -78,7 +78,7 @@ export default function CeoOverview({ detail, revalidate }: CeoOverviewProps) {
             </GridCol>
           )}
           {phone && (
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly
                 classNames={{ input: styles.input, label: styles.label }}
@@ -88,7 +88,7 @@ export default function CeoOverview({ detail, revalidate }: CeoOverviewProps) {
             </GridCol>
           )}
           {ceo.dateOfBirth && (
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly
                 classNames={{ input: styles.input, label: styles.label }}
@@ -107,7 +107,7 @@ export default function CeoOverview({ detail, revalidate }: CeoOverviewProps) {
         </Text>
         <Grid className={styles.grid__container}>
           {ceo.identityType && (
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly
                 classNames={{ input: styles.input, label: styles.label }}
@@ -117,7 +117,7 @@ export default function CeoOverview({ detail, revalidate }: CeoOverviewProps) {
             </GridCol>
           )}
           {ceo.proofOfAddressType && (
-            <GridCol span={4} className={styles.grid}>
+            <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
               <TextInput
                 readOnly
                 classNames={{ input: styles.input, label: styles.label }}

@@ -145,7 +145,7 @@ export const CEOInfo = ({ setActive, active, form, refData, adminReference, noFl
 
   return (
     <Box>
-      <Flex align="center" justify="space-between" w="100%">
+      <Flex align="center" justify="space-between" w="100%" wrap="wrap" gap={12}>
         <Text c="var(--prune-text-gray-700)" fz={16} fw={700} style={eksellStyle}>
           CEO Details
         </Text>
@@ -153,7 +153,7 @@ export const CEOInfo = ({ setActive, active, form, refData, adminReference, noFl
       </Flex>
 
       <Stack mt={30} gap={24}>
-        <Flex gap={24} w="100%">
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }}>
           <TextInputWithInsideLabel
             label="First Name"
             w="100%"
@@ -172,7 +172,7 @@ export const CEOInfo = ({ setActive, active, form, refData, adminReference, noFl
           />
         </Flex>
 
-        <Flex gap={24} w="100%">
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }}>
           <TextInputWithInsideLabel
             label="Email"
             w="100%"
@@ -200,7 +200,7 @@ export const CEOInfo = ({ setActive, active, form, refData, adminReference, noFl
           />
         </Flex>
 
-        <Flex gap={24} w="100%">
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }}>
           <SelectInputWithInsideLabel
             label="Identity Type"
             w="100%"
@@ -217,7 +217,7 @@ export const CEOInfo = ({ setActive, active, form, refData, adminReference, noFl
           />
         </Flex>
 
-        <Flex gap={24} w="100%">
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }}>
           {form.values.ceoIdType && (
             <>
               <OnBoardingDocumentBox
@@ -256,7 +256,7 @@ export const CEOInfo = ({ setActive, active, form, refData, adminReference, noFl
         </Flex>
       </Stack>
 
-      <Flex align="center" justify="space-between" w="100%" mt={20}>
+      <Flex align="center" justify="space-between" w="100%" mt={20} wrap="wrap" gap={12}>
         <Button
           radius={9999}
           px={18}
@@ -269,7 +269,7 @@ export const CEOInfo = ({ setActive, active, form, refData, adminReference, noFl
         >
           Clear Form
         </Button>
-        <Flex gap={20} align="center">
+        <Flex gap={20} align="center" wrap="wrap">
           <Button
             radius={9999}
             px={18}

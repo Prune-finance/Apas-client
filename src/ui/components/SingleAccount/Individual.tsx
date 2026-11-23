@@ -824,7 +824,7 @@ const Individual = forwardRef<HTMLDivElement, IndividualProps>(
                   {loading ? (
                     <Skeleton h={50} w={"100%"} />
                   ) : (
-                    <Flex gap={20}>
+                    <Flex gap={20} wrap="wrap">
                       <Select
                         searchable
                         label={
@@ -950,8 +950,7 @@ const Individual = forwardRef<HTMLDivElement, IndividualProps>(
                           px={20}
                           py={8}
                           my={switchCurrency === "USD" ? 0 : 32}
-                          mt={20}
-                        >
+                          mt={20} wrap="wrap">
                           <Badge
                             fz={14}
                             px={0}
@@ -1240,8 +1239,7 @@ const Individual = forwardRef<HTMLDivElement, IndividualProps>(
                         w="100%"
                         px={20}
                         py={8}
-                        my={switchCurrency === "EUR" ? 0 : 32}
-                      >
+                        my={switchCurrency === "EUR" ? 0 : 32} wrap="wrap">
                         <Badge
                           fz={14}
                           px={0}

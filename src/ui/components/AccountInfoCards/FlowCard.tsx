@@ -23,7 +23,7 @@ export default function FlowCard({
           {title}
         </Text>
 
-        <Group justify="space-between">
+        <Group justify="space-between" wrap="wrap">
           <Text fz={24} fw={600} c="var(--prune-text-gray-700)">
             {formatNumber(total, true, currency)}
           </Text>

@@ -11,6 +11,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { AdminPageGuard } from "@/lib/hooks/privileges";
 import { refreshAdminMe } from "@/lib/hooks/adminRoles";
+import { ADMIN_ACCESS_CHANGED_EVENT } from "@/lib/axios";
 
 import Header from "@/ui/components/Header";
 import Navbar from "@/ui/components/Navbar";
@@ -34,6 +35,19 @@ export default function RootLayout({
   // was at login
   useEffect(() => {
     refreshAdminMe();
+  }, []);
+
+  // a 403 "You don't have the privilege" means access was removed: refetch
+  // /admin/me (at most every few seconds) so the action disappears
+  useEffect(() => {
+    let last = 0;
+    const onChanged = () => {
+      if (Date.now() - last < 3000) return;
+      last = Date.now();
+      refreshAdminMe();
+    };
+    window.addEventListener(ADMIN_ACCESS_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(ADMIN_ACCESS_CHANGED_EVENT, onChanged);
   }, []);
 
   return (

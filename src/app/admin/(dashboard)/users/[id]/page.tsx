@@ -12,6 +12,7 @@ import {
   GridCol,
   Group,
   Paper,
+  TabsPanel,
   SimpleGrid,
   Skeleton,
   Stack,
@@ -26,14 +27,29 @@ import { activeBadgeColor } from "@/lib/utils";
 import { useSingleAdmin } from "@/lib/hooks/admins";
 import { BackBtn } from "@/ui/components/Buttons";
 import { BadgeComponent } from "@/ui/components/Badge";
+import TabsComponent from "@/ui/components/Tabs";
+import AdminAccessPanel from "@/ui/section/roles/AdminAccessPanel";
+import { useAdminAccess } from "@/lib/hooks/privileges";
 
 dayjs.extend(advancedFormat);
+
+const DETAIL_TABS = [
+  { value: "details", title: "Details" },
+  { value: "access", title: "Access" },
+];
 
 export default function SingleUser() {
   const params = useParams<{ id: string }>();
   const { back } = useRouter();
 
   const { user, loading, revalidate } = useSingleAdmin(params.id);
+  const { can, currentAdminId } = useAdminAccess();
+
+  // "Access" shows roles, special access and the final privileges; changing
+  // it needs admins.assign-roles, and nobody changes their own access
+  const showAccess = can("admins.view");
+  const canEditAccess =
+    can("admins.assign-roles") && params.id !== currentAdminId;
 
   const details = [
     { label: "Email", placeholder: user?.email },
@@ -101,25 +117,35 @@ export default function SingleUser() {
 
         <Divider my={24} />
 
-        <Text fz={16} fw={600} mb={20}>
-          Basic Details
-        </Text>
+        <TabsComponent tabs={showAccess ? DETAIL_TABS : DETAIL_TABS.slice(0, 1)}>
+          <TabsPanel value="details">
+            <Text fz={16} fw={600} mb={20} mt={24}>
+              Basic Details
+            </Text>
 
-        <Grid mt={20} className={styles.grid__container}>
-          {details.map((detail) => (
-            <GridCol key={detail.label} span={4} className={styles.grid}>
-              <TextInput
-                readOnly
-                classNames={{
-                  input: styles.input,
-                  label: styles.label,
-                }}
-                label={detail.label}
-                placeholder={detail.placeholder}
-              />
-            </GridCol>
-          ))}
-        </Grid>
+            <Grid mt={20} className={styles.grid__container}>
+              {details.map((detail) => (
+                <GridCol key={detail.label} span={4} className={styles.grid}>
+                  <TextInput
+                    readOnly
+                    classNames={{
+                      input: styles.input,
+                      label: styles.label,
+                    }}
+                    label={detail.label}
+                    placeholder={detail.placeholder}
+                  />
+                </GridCol>
+              ))}
+            </Grid>
+          </TabsPanel>
+
+          {showAccess && (
+            <TabsPanel value="access">
+              <AdminAccessPanel adminId={params.id} canEdit={canEditAccess} />
+            </TabsPanel>
+          )}
+        </TabsComponent>
 
         {/* <Text fz={16} fw={500} mb={20} mt={40}>
           Permissions:

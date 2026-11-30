@@ -8,6 +8,8 @@ export const BASEURL = {
   payouts: process.env.NEXT_PUBLIC_PAYOUT_URL,
 };
 
+export const ADMIN_ACCESS_CHANGED_EVENT = "admin-access-changed";
+
 const createAxiosInstance = (baseURL: keyof typeof BASEURL) => {
   const axiosInstance = axios.create({
     baseURL: BASEURL[baseURL],
@@ -31,6 +33,24 @@ const createAxiosInstance = (baseURL: keyof typeof BASEURL) => {
       return config;
     },
     (error) => {
+      return Promise.reject(error);
+    }
+  );
+
+  // 403 "You don't have the privilege ..." means this admin's access changed:
+  // tell the admin layout to refetch /admin/me so the hidden actions update
+  axiosInstance.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      const message = error?.response?.data?.message;
+      if (
+        error?.response?.status === 403 &&
+        typeof message === "string" &&
+        /privilege/i.test(message) &&
+        typeof window !== "undefined"
+      ) {
+        window.dispatchEvent(new Event(ADMIN_ACCESS_CHANGED_EVENT));
+      }
       return Promise.reject(error);
     }
   );

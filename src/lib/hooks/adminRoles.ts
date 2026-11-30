@@ -95,6 +95,22 @@ export function useAdminRole(id: string) {
   return { role: data, loading, revalidate: queryFn };
 }
 
+/** A privilege given to (granted) or taken from (revoked) one admin. */
+export interface PrivilegeOverride {
+  id: string; // privilege id
+  title: string;
+  action: string;
+  permission: { id: string; title: string };
+  /** false = its permission is switched off, so the override does nothing */
+  active: boolean;
+  setById: string;
+  updatedAt: string;
+}
+
+/**
+ * GET /admin/roles/admins/:adminId (also the response of the overrides PATCH).
+ * `privileges` is the final list of actions: roles + granted - revoked.
+ */
 export interface AdminAccess {
   id: string;
   email: string;
@@ -103,18 +119,19 @@ export interface AdminAccess {
   role: string;
   status: string;
   roles: AdminRole[];
+  overrides?: { granted: PrivilegeOverride[]; revoked: PrivilegeOverride[] };
   privileges: string[];
 }
 
 export function useAdminAccessById(adminId: string | undefined) {
-  const { data, loading } = useAxios<AdminAccess>({
+  const { data, loading, queryFn } = useAxios<AdminAccess>({
     baseURL: "auth",
     endpoint: `/admin/roles/admins/${adminId}`,
     dependencies: [adminId],
     enabled: !adminId,
   });
 
-  return { access: data, loading };
+  return { access: data, loading, revalidate: queryFn };
 }
 
 export function useAdminPermissions() {
@@ -137,7 +154,23 @@ export const adminRolesApi = {
   deactivate: (id: string) => axios.patch(`/admin/roles/${id}/deactivate`),
   assignToAdmin: (adminId: string, roleIds: string[]) =>
     axios.patch(`/admin/roles/admins/${adminId}`, { roles: roleIds }),
+  /**
+   * Special access for one admin (not allowed for a Super Admin). Values are
+   * privilege ids; each list sent replaces the stored one, so always send
+   * both. A privilege can't be in both lists.
+   */
+  setPrivilegeOverrides: (
+    adminId: string,
+    body: { granted: string[]; revoked: string[] }
+  ) =>
+    axios.patch<{ data: AdminAccess }>(
+      `/admin/roles/admins/${adminId}/privileges`,
+      body
+    ),
 };
+
+export const isSuperAdminRole = (role: string | null | undefined) =>
+  role?.toLowerCase().replace(/[^a-z]/g, "") === "superadmin";
 
 /**
  * What can be ticked for a permission: its privileges, or the permission

@@ -187,13 +187,23 @@ export default function RoleDrawer({
           bg="#fff"
           style={{ borderTop: "1px solid #F2F4F7" }}
         >
-          {canToggle && (
-            <SecondaryBtn
-              text={active ? "Deactivate" : "Activate"}
-              icon={active ? IconUserX : IconUserCheck}
-              action={() => onToggleStatus(role)}
-            />
-          )}
+          {canToggle &&
+            (active ? (
+              // destructive: red, like the other reject/deactivate actions
+              <PrimaryBtn
+                text="Deactivate"
+                icon={IconUserX}
+                color="#D92D20"
+                c="#fff"
+                action={() => onToggleStatus(role)}
+              />
+            ) : (
+              <SecondaryBtn
+                text="Activate"
+                icon={IconUserCheck}
+                action={() => onToggleStatus(role)}
+              />
+            ))}
           {canEdit && (
             <PrimaryBtn
               text="Edit Role"

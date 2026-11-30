@@ -87,6 +87,7 @@ export default function RoleStatusModal({
           text={deactivating ? "Yes, Deactivate" : "Yes, Activate"}
           action={onConfirm}
           loading={processing}
+          {...(deactivating && { color: "#D92D20", c: "#fff" })}
         />
       </Flex>
     </Modal>

@@ -151,6 +151,8 @@ export default function RolesTable({
               )}
               {can("roles.toggle-status") && (
                 <MenuItem
+                  // deactivating is destructive: shown in red
+                  color={active ? "#D92D20" : undefined}
                   leftSection={
                     active ? (
                       <IconUserX size={14} />
@@ -160,7 +162,9 @@ export default function RolesTable({
                   }
                   onClick={() => onToggleStatus(role)}
                 >
-                  <Text fz={12}>{active ? "Deactivate" : "Activate"}</Text>
+                  <Text fz={12} c={active ? "#D92D20" : undefined}>
+                    {active ? "Deactivate" : "Activate"}
+                  </Text>
                 </MenuItem>
               )}
             </MenuDropdown>

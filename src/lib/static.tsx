@@ -133,6 +133,11 @@ export const UserMainLinks = [
     icon: <IconHome2 size={16} />,
   },
   {
+    text: "Send Money",
+    link: "/send-money",
+    icon: <IconArrowUpRight size={16} />,
+  },
+  {
     text: "Accounts",
     link: "/accounts",
     icon: <IconUsers size={16} />,

@@ -48,7 +48,7 @@ import dayjs from "dayjs";
 import { DynamicSkeleton, DynamicSkeleton2 } from "@/lib/static";
 import { filteredSearch } from "@/lib/search";
 import { approvedBadgeColor, getInitials, getUserType } from "@/lib/utils";
-import EmptyImage from "@/assets/empty.png";
+import EmptyImage from "@/assets/img/empty.png";
 import { TableComponent } from "@/ui/components/Table";
 import { approveRequest, rejectRequest } from "@/lib/actions/account-requests";
 import useNotification from "@/lib/hooks/notification";
@@ -146,7 +146,7 @@ function BusinessAccountRequests() {
         ]}
       />
 
-      <Paper p={28} className={styles.grid__container}>
+      <Paper p={{ base: 16, sm: 28 }} className={styles.grid__container}>
         {/* <Button
           fz={14}
           c="var(--prune-text-gray-500)"

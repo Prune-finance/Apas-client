@@ -1,6 +1,6 @@
 "use client";
 
-import Navbar from "@/app/(pre-onboarding)/Navbar";
+import Navbar from "@/app/(questionnaire)/Navbar";
 import { AppShell, Box, Center, Container } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 
@@ -16,7 +16,7 @@ export default function OnboardingLayout({
     <AppShell
       navbar={{
         width: 364,
-        breakpoint: "sm",
+        breakpoint: "md",
         collapsed: { mobile: !opened },
       }}
       bg="#fff"

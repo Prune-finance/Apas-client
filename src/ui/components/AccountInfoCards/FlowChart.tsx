@@ -37,7 +37,7 @@ export default function FlowChart({
           isFlowChart
         />
 
-        <Group justify="space-between">
+        <Group justify="space-between" wrap="wrap">
           <Stack gap={8}>
             <Text fz={24} c="var(--prune-text-gray-700)" fw={600}>
               {formatNumber(balance, true, currency)}

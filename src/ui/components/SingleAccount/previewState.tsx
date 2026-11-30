@@ -184,7 +184,7 @@ function PreviewState({
           w="100%"
           style={{ borderBottom: "1px solid #f9f9f9" }}
         >
-          <Flex px={30} align="center" justify="space-between" w="100%" py={10}>
+          <Flex px={30} align="center" justify="space-between" w="100%" py={10} wrap="wrap" gap={12}>
             <Text fz={24} fw={600} c="#1d2939">
               Preview Details
             </Text>
@@ -233,7 +233,7 @@ function PreviewState({
                 Beneficiary Details
               </Text>
               {Object.entries(beneficiaryDetails).map(([key, value]: [string, any]) => (
-                <Group justify="space-between" key={key}>
+                <Group justify="space-between" key={key} wrap="wrap">
                   <Text fz={12} c="var(--prune-text-gray-500)" tt="capitalize">
                     {key}:
                   </Text>
@@ -258,7 +258,7 @@ function PreviewState({
                   </Text>
 
                   {Object.entries(selfDebtorDetails).map(([key, value]) => (
-                    <Group justify="space-between" key={key}>
+                    <Group justify="space-between" key={key} wrap="wrap">
                       <Text
                         fz={12}
                         c="var(--prune-text-gray-500)"
@@ -283,7 +283,7 @@ function PreviewState({
           ) : (
             <Stack gap={24}>
               {Object.entries(companyRequestFormDetails).map(([key, value]: [string, any]) => (
-                <Group justify="space-between" key={key}>
+                <Group justify="space-between" key={key} wrap="wrap">
                   <Text fz={12} c="var(--prune-text-gray-500)" tt="capitalize">
                     {key}:
                   </Text>
@@ -308,7 +308,7 @@ function PreviewState({
                   </Text>
 
                   {Object.entries(selfDebtorDetails).map(([key, value]) => (
-                    <Group justify="space-between" key={key}>
+                    <Group justify="space-between" key={key} wrap="wrap">
                       <Text
                         fz={12}
                         c="var(--prune-text-gray-500)"

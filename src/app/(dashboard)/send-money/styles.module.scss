@@ -1,0 +1,1484 @@
+// Send Money (Figma 16007:180702)
+
+// The page sits on the grey canvas; the cards are white
+:global(.mantine-AppShell-main):has(.page) {
+  background-color: #f9f9f9;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 56px - 2 * var(--mantine-spacing-xl));
+
+  h1, h2, h3, p { margin: 0; }
+}
+
+// ─── Top container: breadcrumb, title, progress (16007:180798) ───
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 0;
+}
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.crumb {
+  display: flex;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1;
+  color: #667085;
+}
+.title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #344054;
+}
+
+// Step Group Horizontal (16007:180806)
+.steps {
+  display: flex;
+  align-items: flex-start;
+}
+.step {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.stepTrack {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.stepLine {
+  flex: 1 0 0;
+  height: 2px;
+  background: #eaecf0;
+
+  &[data-done] { background: #97ad05; }
+}
+.stepDot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding-bottom: 2px;
+  border: 1px solid #eaecf0;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.084px;
+  color: #98a2b3;
+
+  &[data-state="current"] {
+    border-color: #97ad05;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(117, 134, 4, 0.16);
+    color: #97ad05;
+  }
+
+  &[data-state="done"] {
+    border-color: #97ad05;
+    background: #97ad05;
+    color: #fff;
+  }
+}
+.stepLabel {
+  width: 100%;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: #344054;
+  text-align: center;
+}
+
+// ─── Main content row (16007:180807) ───
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+  padding-bottom: 32px;
+}
+.leftCol {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 16px;
+  background: #fff;
+}
+
+// Amount cards with the swap button between them
+.amounts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.amountCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  width: 266.586px;
+  height: 76px;
+  padding: 0 16px 0 11px;
+
+  // the notched card shape from the design
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: url("/images/send-money/card-send.svg") center / 100% 100% no-repeat;
+  }
+
+  > * { position: relative; z-index: 1; }
+}
+.amountCardSend {
+  margin-right: -18px;
+}
+.amountCardReceive {
+  justify-content: space-between;
+  margin-left: -18px;
+  padding: 0 11px 0 26px;
+
+  // notch on the left: the same shape turned round
+  &::before {
+    background-image: url("/images/send-money/card-receive.svg");
+    transform: rotate(180deg);
+  }
+}
+.amountText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.amountLabel {
+  font-size: 12px;
+  line-height: 1;
+  color: #667085;
+}
+.amountInput {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  font-size: 18px !important;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #101828;
+}
+.amountValue {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #101828;
+}
+
+// NGN ▾ pill
+.currencyPill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: #667085;
+  cursor: pointer;
+}
+
+// ⇄ swap
+.swap {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 48.6px;
+  height: 34px;
+  border-radius: 9999px;
+  background: #c1dd06;
+  cursor: pointer;
+}
+
+// Exchange rate · Transfer fee · Total debit
+.quote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid #eaecf0;
+  border-radius: 8px;
+  background: #fcfcfd;
+}
+.quoteItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1;
+}
+.quoteLabel {
+  font-size: 12px;
+  color: #667085;
+}
+.quoteValue {
+  font-size: 14px;
+  font-weight: 700;
+  color: #344054;
+  white-space: nowrap;
+}
+
+// Beneficiary details
+.cardRoomy {
+  gap: 24px;
+}
+.cardHead {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cardHeadRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cardTitle {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  color: #344054;
+}
+.divider {
+  height: 1px;
+  background: #f2f4f7;
+}
+.linkBtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px 8px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: #758604;
+  cursor: pointer;
+}
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fieldRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.narration {
+  min-height: 78px !important;
+  padding: 15px !important;
+  border: 1px solid #f2f4f7 !important;
+  border-radius: 8px !important;
+  background: #f9f9f9 !important;
+  font-size: 16px !important;
+  line-height: 1.5;
+  color: #344054;
+}
+.addressRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.badge {
+  padding: 4px 8px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.badgeOptional {
+  background: #eaecf0;
+  color: #667085;
+}
+.badgeRequired {
+  background: #fff9e6;
+  color: #b26205;
+}
+
+// More payment details (List - Has Padding)
+.moreCard {
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: #fff;
+
+  // open: room around the header row and the sections below it
+  &[data-open] {
+    gap: 32px;
+    padding: 24px;
+
+    .moreRow { padding: 0; }
+  }
+}
+.moreRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  cursor: pointer;
+}
+.moreBody {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.moreText {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0;
+  line-height: 1;
+}
+.moreTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: #344054;
+}
+.moreSub {
+  font-size: 12px;
+  color: #667085;
+}
+
+// Document details (right column)
+.docCard {
+  flex-shrink: 0;
+  gap: 24px;
+  width: 364px;
+}
+.docHead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.docTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.docHint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #667085;
+}
+.dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 94px;
+  padding: 0 12px;
+  border: 1px dashed #eaecf0 !important;
+  border-radius: 4px !important;
+  background: #fcfcfd !important;
+  cursor: pointer;
+}
+.dropInner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  pointer-events: none;
+}
+.dropText {
+  font-size: 10px;
+  font-weight: 500;
+  color: #344054;
+
+  span {
+    color: #758604;
+    text-decoration: underline;
+  }
+}
+.dropFormats {
+  font-size: 8px;
+  font-weight: 500;
+  color: #667085;
+}
+
+// ─── Footer with the buttons (16007:181034) ───
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+  padding: 20px 21px;
+  border-top: 1px solid #f2f4f7;
+  background: #f9f9f9;
+  box-shadow: 0 0 0.5px rgba(20, 20, 20, 0.12), 0 8px 8px rgba(20, 20, 20, 0.04);
+}
+.footerLeft {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.pillBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 10px 18px;
+  border-radius: 9999px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  cursor: pointer;
+
+  &:disabled { cursor: not-allowed; }
+}
+.cancelBtn {
+  min-width: 123px;
+  border: 1px solid #eaecf0;
+  background: #f2f4f7;
+  color: #344054;
+}
+.laterBtn {
+  border: 1px solid #f2f4f7;
+  background: #f2f4f7;
+  color: #344054;
+
+  &:disabled {
+    background: #eaecf0;
+    color: #98a2b3;
+  }
+}
+
+
+// ─── Document details: error, files, type chips (16022:193369 · 16022:192795) ───
+.docCard[data-error] {
+  border: 2px solid #ff9175;
+  padding: 23px; // keeps the content where it was despite the thicker border
+}
+.docError {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 4px 8px;
+  border-radius: 9999px;
+  background: #fff3f0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: #db340b;
+}
+.dropzone[data-error] {
+  border-color: #ff9175 !important;
+  background: #fff3f0 !important;
+}
+.docItem {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #eaecf0;
+  border-radius: 16px;
+  background: #fcfcfd;
+}
+.fileMain {
+  display: flex;
+  flex: 1 0 0;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+// PDF page with its red label (Figma Group 1597881227)
+.fileIcon {
+  position: relative;
+  flex-shrink: 0;
+  width: 29px;
+  height: 28.5px;
+}
+.filePage {
+  position: absolute;
+  top: -0.75px;
+  left: 8.25px;
+  display: flex;
+}
+.fileBadge {
+  position: absolute;
+  top: 15.5px;
+  left: 0;
+  display: flex;
+}
+.fileExt {
+  position: absolute;
+  top: 17.5px;
+  left: 0;
+  width: 26px;
+  font-family: var(--font-inter, Inter, sans-serif);
+  font-size: 8px;
+  font-weight: 700;
+  line-height: normal;
+  color: #fff;
+  text-align: center;
+}
+.fileText {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  line-height: 1;
+}
+.fileName {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  color: #344054;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fileMeta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #344054;
+  white-space: nowrap;
+}
+.fileAction {
+  display: flex;
+  flex-shrink: 0;
+}
+.docTypes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.docTypesLabel {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: #344054;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid #f2fbb2;
+  border-radius: 9999px;
+  font-size: 14px;
+  line-height: 1;
+  color: #344054;
+
+  &[data-selected] {
+    padding-left: 12px;
+    border-color: #c1dd06;
+    background: #c1dd06;
+    font-weight: 700;
+  }
+}
+
+// ─── Bank found from the SWIFT/BIC (16007:181884) ───
+.resolvedBank {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 24px;
+  border: 1px solid #97ad05;
+  border-radius: 8px;
+  background: #fbfee6;
+}
+.resolvedIcon {
+  display: flex;
+  flex-shrink: 0;
+  padding: 8px;
+  border: 1px solid #eaecf0;
+  border-radius: 9999px;
+  background: #fff;
+}
+.resolvedText {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.resolvedName {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  color: #344054;
+}
+.resolvedAddress {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #344054;
+}
+.resolvedMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #344054;
+}
+.railBadge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 9999px;
+  background: #fff;
+  font-weight: 700;
+  line-height: 1;
+  color: #758604;
+}
+
+// ─── Address and More payment details sections ───
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.subSection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.subHead {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.subTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.subTitle {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: #344054;
+}
+.infoNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid #0a69fa;
+  border-radius: 8px;
+  background: #f2f7ff;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #0a69fa;
+
+  img { flex-shrink: 0; }
+}
+
+// ─── Choose bank to deposit to (16007:183726) ───
+.bankModal {
+  background: #f9f9f9 !important;
+  box-shadow: 0 0 1px rgba(20, 20, 20, 0.12), 0 1px 8px rgba(20, 20, 20, 0.08) !important;
+}
+.bankBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px !important;
+
+  h2, p { margin: 0; }
+}
+.bankHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.bankHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bankTitle {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #344054;
+}
+.bankSub {
+  font-size: 13.5px;
+  color: #667085;
+}
+.bankClose {
+  display: flex;
+  margin-top: 8px;
+}
+.bankList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.bankOption {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #fff;
+
+  &[data-selected] {
+    border-color: #97ad05;
+    background: #fbfee6;
+  }
+}
+.bankLogo {
+  display: flex;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+
+  img { width: 40px; height: 40px; }
+}
+.bankText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 1px 0;
+  line-height: 1;
+}
+.bankName {
+  font-size: 14px;
+  color: #344054;
+}
+.bankFee {
+  font-size: 12px;
+  color: #667085;
+}
+.radioOff {
+  width: 24px;
+  height: 24px;
+  border: 1px solid #eaecf0;
+  border-radius: 32px;
+}
+.bankDivider {
+  height: 1px;
+  margin: 0 -24px;
+  background: #eaecf0;
+}
+.bankFooter {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 24px;
+}
+.pillBtnLg {
+  height: 48px;
+}
+.payBtn {
+  padding: 16px 32px;
+  border: 0;
+  border-radius: 9999px;
+  background: #c1dd06;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: #344054;
+  cursor: pointer;
+}
+
+@media (max-width: 40em) {
+  .fieldGrid { grid-template-columns: minmax(0, 1fr); }
+  .resolvedBank { padding: 12px; }
+  .moreCard[data-open] { padding: 16px; }
+  .bankFooter { flex-wrap: wrap; }
+}
+
+
+// ─── Review and Pay (16007:181134 · 16022:194805) ───
+.crumbCurrent { color: #758604; }
+.rightCol {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  flex-shrink: 0;
+  width: 377px;
+}
+.expiryCard {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  border-radius: 16px;
+  background: #fbfee6;
+}
+.timer {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+
+  img { position: absolute; inset: -3.5px; }
+}
+.timerText {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  color: #344054;
+}
+.expiryText {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1;
+}
+.expiryCard[data-urgent] {
+  background: #fff3f0;
+
+  .timerText { color: #db340b; }
+}
+// expired: no card colour, grey ring, red caption
+.expiryCard[data-expired] {
+  background: transparent;
+
+  .timerText { color: #667085; }
+  .expiryLabel { color: #db340b; }
+}
+
+// One-time account card: faded out with a centred "Generate new virtual account" when expired
+.accountCard {
+  position: relative;
+
+  &[data-expired] .accountDetails { opacity: 0.054; }
+}
+.regenerateBtn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 268px;
+  max-width: calc(100% - 32px);
+  height: 40px;
+  border: 0;
+  border-radius: 9999px;
+  background: #c1dd06;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+  color: #101828;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.expiryLabel { font-size: 14px; color: #667085; }
+.expiryTitle { font-size: 18px; font-weight: 700; color: #344054; }
+
+.payCard {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border-radius: 16px;
+  background: #003324;
+
+  // the swirl pattern, faint over the dark green
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 1003px;
+    height: 606px;
+    background: url("/images/send-money/pay-pattern.svg") center / 100% 100% no-repeat;
+    opacity: 0.09;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  > * { position: relative; }
+}
+.payRow {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.payText {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 0;
+  color: #fff;
+}
+.payLabel { font-size: 14px; font-weight: 500; line-height: 1; }
+.payAmount { font-size: 32px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+
+.copyBtn {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 9999px;
+  background: #f2f4f7;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  color: #344054;
+  cursor: pointer;
+
+  &:disabled { color: #98a2b3; cursor: not-allowed; }
+}
+.copyRow {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.copyText {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 0;
+  line-height: 1;
+}
+.copyLabel { font-size: 12px; color: #667085; }
+.copyValue { font-size: 16px; font-weight: 700; color: #344054; overflow-wrap: anywhere; }
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+
+  img { flex-shrink: 0; }
+
+  &[data-tone="info"] { border-color: #0a69fa; background: #f2f7ff; color: #0a69fa; }
+  &[data-tone="warning"] { border-color: #ffd84d; background: #fff9e6; color: #b26205; }
+  &[data-tone="danger"] { border-color: #db340b; background: #ffcec2; color: #db340b; }
+}
+.noticeText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+.noticeTitle { font-weight: 700; line-height: 1; }
+.badgeDot::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border-radius: 9999px;
+  background: currentColor;
+  vertical-align: middle;
+}
+.fileActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+}
+
+// Payment summary
+.summaryCard {
+  padding: 16px 24px;
+}
+.editBtn {
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  color: #758604;
+  cursor: pointer;
+}
+.beneficiaryRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid #f2f4f7;
+  border-bottom: 1px solid #f2f4f7;
+}
+.initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: url("/images/send-money/avatar-bg.svg") center / cover;
+  font-size: 14px;
+  font-weight: 700;
+  color: #344054;
+}
+.beneficiaryText {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 1px 0;
+  line-height: 1;
+}
+.beneficiaryName { font-size: 14px; font-weight: 700; color: #344054; }
+.beneficiarySub { font-size: 12px; color: #667085; }
+.summaryList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.summaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1;
+
+  &[data-strong] {
+    .summaryLabel { font-weight: 600; color: #344054; }
+    .summaryValue { font-size: 18px; font-weight: 700; }
+  }
+}
+.summaryLabel { color: #667085; }
+.summaryValue {
+  font-weight: 600;
+  line-height: 1.2;
+  color: #344054;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+// Additional details
+.detailBlock {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 12px 0;
+}
+.detailIcon {
+  display: flex;
+  flex-shrink: 0;
+  padding: 8px;
+  border-radius: 9999px;
+  background: #f2f4f7;
+}
+.detailBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.detailHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.detailPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 1px 0;
+  line-height: 1;
+}
+.captionLabel { font-size: 12px; color: #667085; }
+.captionValue { font-size: 14px; font-weight: 700; color: #344054; overflow-wrap: anywhere; }
+
+@media (max-width: 75em) {
+  .rightCol { width: 100%; }
+}
+@media (max-width: 40em) {
+  .expiryCard { gap: 16px; padding: 16px; }
+  .expiryTitle { font-size: 16px; }
+  .payCard { padding: 16px; }
+  .payAmount { font-size: 26px; }
+  .summaryCard { padding: 16px; }
+}
+
+
+// ─── Payment status (16007:183837 · 184939 · 187695 · 186586) ───
+.statusPage {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-bottom: 32px;
+}
+.statusHero {
+  align-items: center;
+  text-align: center;
+}
+.statusIcon {
+  display: flex;
+
+  &[data-spin] img { animation: statusSpin 1.2s linear infinite; }
+}
+@keyframes statusSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .statusIcon[data-spin] img { animation: none; }
+}
+.statusHeading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.statusTitle {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #344054;
+}
+.statusMessage {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #667085;
+}
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+
+  &::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: currentColor;
+  }
+
+  &[data-tone="info"] { background: #f2f7ff; color: #0a69fa; }
+  &[data-tone="warning"] { background: #fff9e6; color: #b26205; }
+  &[data-tone="success"] { background: #e8faf0; color: #12b76a; }
+}
+.statusRef {
+  font-size: 14px;
+  line-height: 1;
+  color: #344054;
+}
+.statusAlert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  max-width: 686px;
+  padding: 12px 16px;
+  border: 1px solid #db340b;
+  border-radius: 8px;
+  background: #fff3f0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #db340b;
+  text-align: left;
+
+  img { flex-shrink: 0; }
+}
+.statusCardTight {
+  padding: 16px 24px;
+}
+.statusAmounts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.statusField {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0;
+  line-height: 1;
+}
+.statusFieldValue {
+  font-size: 14px;
+  font-weight: 700;
+  color: #344054;
+  overflow-wrap: anywhere;
+
+  &[data-danger] { color: #db340b; }
+}
+.statusAmounts .statusFieldValue { font-size: 18px; }
+.reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #344054;
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  li::before { content: "• "; }
+}
+.reasonsTitle {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+.replaceBtn {
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: #596603;
+  cursor: pointer;
+}
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+.statusLeft {
+  display: flex;
+  flex: 1 1 400px;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.statusFacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  padding: 0 24px;
+}
+.statusTimelineCard {
+  flex: 0 0 339px;
+  padding: 24px;
+}
+
+// Status timeline (Step Group Vertical)
+.timeline {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.timelineItem {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+}
+.timelineRail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  align-self: stretch;
+}
+.timelineLine {
+  flex: 1 0 0;
+  width: 2px;
+  background: #eaecf0;
+
+  &[data-done] { background: #12b76a; }
+  &[data-hidden] { background: transparent; }
+}
+.timelineDot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 1234px;
+
+  &[data-state="done"] { background: #12b76a; }
+  &[data-state="current"] {
+    border: 1px solid #97ad05;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(117, 134, 4, 0.16);
+  }
+  &[data-state="upcoming"] {
+    border: 1px solid #eaecf0;
+    background: #fcfcfd;
+  }
+}
+.timelineText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.timelineTitle {
+  font-weight: 700;
+  line-height: 1;
+  color: #344054;
+
+  .timelineItem[data-state="upcoming"] & { color: #98a2b3; }
+}
+.timelineTime {
+  line-height: 1.5;
+  color: #667085;
+}
+
+// Status footer buttons
+.greyPill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 201px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid #eaecf0;
+  border-radius: 9999px;
+  background: #f2f4f7;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+  color: #101828;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled { color: #98a2b3; cursor: not-allowed; }
+}
+
+@media (max-width: 62em) {
+  .statusTimelineCard { flex: 1 1 100%; }
+}
+@media (max-width: 40em) {
+  .statusMessage { white-space: normal; }
+  .statusAmounts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .statusFacts { grid-template-columns: minmax(0, 1fr); }
+  .statusCardTight { padding: 16px; }
+  .greyPill { min-width: 0; font-size: 14px; }
+}
+
+// ─── Smaller screens ───
+@media (max-width: 75em) {
+  .docCard { width: 100%; }
+}
+
+@media (max-width: 40em) {
+  .card { padding: 16px; }
+
+  // cards stack, notches dropped, swap button turned to point up/down
+  .amounts { flex-direction: column; gap: 0; }
+  .amountCard,
+  .amountCardReceive {
+    width: 100%;
+    margin: 0;
+    padding: 0 12px;
+    border-radius: 11px;
+    background: #f2f4f7;
+    justify-content: space-between;
+
+    &::before { display: none; }
+  }
+  .amountCardSend { flex-direction: row-reverse; }
+  .swap {
+    margin: -8px 0;
+    transform: rotate(90deg);
+    box-shadow: 0 0 0 4px #fff;
+  }
+
+  .quote { flex-direction: column; align-items: flex-start; }
+  .fieldRow { grid-template-columns: minmax(0, 1fr); }
+
+  .footer { flex-wrap: wrap; padding: 12px 0; }
+  .footerLeft { flex: 1; }
+  .pillBtn { padding: 10px 14px; }
+  .cancelBtn { min-width: 0; }
+}

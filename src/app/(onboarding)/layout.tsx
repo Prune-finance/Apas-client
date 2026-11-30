@@ -19,7 +19,7 @@ export default function QuestionnaireLayout({
         <Header />
       </AppShell.Header>
       <AppShell.Main pb="lg">
-        <Container size={1200} mt={40}>
+        <Container size={1200} mt={{ base: 16, sm: 40 }} px={{ base: 16, sm: "md" }}>
           {children}
         </Container>
       </AppShell.Main>

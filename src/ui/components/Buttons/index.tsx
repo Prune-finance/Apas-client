@@ -2,7 +2,6 @@
 
 import { Button, ButtonProps, Group, Indicator, UnstyledButton } from "@mantine/core";
 import {
-  Icon,
   IconArrowLeft,
   IconCircleChevronLeft,
   IconPlus,
@@ -10,9 +9,11 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ForwardRefExoticComponent, RefAttributes } from "react";
+import { ComponentType } from "react";
 import { FaCircleChevronLeft } from "react-icons/fa6";
 import styles from "./button.module.scss";
+
+const BUTTON_RADIUS = 9999;
 
 interface Props extends ButtonProps {
   link?: string;
@@ -37,6 +38,7 @@ export const BackBtn = ({ link, text = "Back", ...props }: Props) => {
         <FaCircleChevronLeft size={20} fill="var(--prune-text-gray-700)" />
       }
       {...props}
+      radius={BUTTON_RADIUS}
     >
       {text}
     </Button>
@@ -53,6 +55,7 @@ export const BackBtn = ({ link, text = "Back", ...props }: Props) => {
         <FaCircleChevronLeft size={20} fill="var(--prune-text-gray-700)" />
       }
       {...props}
+      radius={BUTTON_RADIUS}
     >
       {text}
     </Button>
@@ -60,9 +63,10 @@ export const BackBtn = ({ link, text = "Back", ...props }: Props) => {
 };
 
 interface PrimaryBtnProps extends Props {
-  icon?: ForwardRefExoticComponent<IconProps & RefAttributes<Icon>>;
+  icon?: ComponentType<IconProps>;
   action?: () => void;
   showIcon?: boolean;
+  onClick?: React.MouseEventHandler<HTMLButtonElement | HTMLAnchorElement>;
 }
 export const PrimaryBtn = ({
   link,
@@ -70,6 +74,7 @@ export const PrimaryBtn = ({
   icon,
   action,
   showIcon,
+  onClick,
   ...props
 }: PrimaryBtnProps) => {
   const Icon = icon;
@@ -77,13 +82,19 @@ export const PrimaryBtn = ({
     <Button
       color="var(--prune-primary-600)"
       c="var(--prune-text-gray-800)"
-      fz={12}
-      fw={500}
+      fz={14}
+      fw={600}
       leftSection={Icon && <Icon size={14} />}
+      loaderProps={{ color: "var(--prune-text-gray-800)", size: "xs" }}
       component={Link}
       href={link}
-      onClick={action}
+      onClick={(e) => {
+        onClick?.(e);
+        if (!e.defaultPrevented) action?.();
+      }}
       {...props}
+      radius={BUTTON_RADIUS}
+      className={[styles.primary__btn, props.className].filter(Boolean).join(" ")}
     >
       {text}
     </Button>
@@ -91,14 +102,18 @@ export const PrimaryBtn = ({
     <Button
       color="var(--prune-primary-600)"
       c="var(--prune-text-gray-800)"
-      fz={12}
-      fw={500}
+      fz={14}
+      fw={600}
       leftSection={Icon && <Icon size={14} />}
+      loaderProps={{ color: "var(--prune-text-gray-800)", size: "xs" }}
       onClick={(e) => {
         e.stopPropagation();
-        action && action();
+        onClick?.(e);
+        if (!e.defaultPrevented) action?.();
       }}
       {...props}
+      radius={BUTTON_RADIUS}
+      className={[styles.primary__btn, props.className].filter(Boolean).join(" ")}
     >
       {text}
     </Button>
@@ -106,7 +121,7 @@ export const PrimaryBtn = ({
 };
 
 interface PrimaryBtnProps extends Props {
-  icon?: ForwardRefExoticComponent<IconProps & RefAttributes<Icon>>;
+  icon?: ComponentType<IconProps>;
   action?: () => void;
   showIcon?: boolean;
   type?: "button" | "reset" | "submit";
@@ -128,15 +143,16 @@ export const SecondaryBtn = ({
       color="var(--prune-primary-600)"
       c="var(--prune-text-gray-800)"
       variant="outline"
-      fz={12}
-      fw={500}
+      fz={14}
+      fw={600}
       leftSection={Icon && <Icon size={14} />}
       component={Link}
       onClick={action}
       href={link}
       type={type}
-      className={styles.secondary__btn}
       {...props}
+      radius={BUTTON_RADIUS}
+      className={[styles.secondary__btn, props.className].filter(Boolean).join(" ")}
     >
       {text}
     </Button>
@@ -145,16 +161,17 @@ export const SecondaryBtn = ({
       color="var(--prune-primary-600)"
       c="var(--prune-text-gray-800)"
       variant="outline"
-      fz={12}
-      fw={500}
+      fz={14}
+      fw={600}
       leftSection={Icon && <Icon size={14} />}
       onClick={(e) => {
         e.stopPropagation();
         action && action();
       }}
-      className={styles.secondary__btn}
       type={type}
       {...props}
+      radius={BUTTON_RADIUS}
+      className={[styles.secondary__btn, props.className].filter(Boolean).join(" ")}
     >
       {text}
     </Button>

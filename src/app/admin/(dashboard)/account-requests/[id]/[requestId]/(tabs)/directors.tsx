@@ -74,7 +74,7 @@ const DirectorsForm = ({
     <div
     //  className={styles.top__container}
     >
-      <Flex justify="space-between" align="center" bg="#F9F9F9" p={20} mt={28}>
+      <Flex justify="space-between" align="center" bg="#F9F9F9" p={20} mt={28} wrap="wrap" gap={12}>
         <Text fz={12} fw={800} tt="uppercase" c="var(--prune-text-gray-800)">
           Director {index + 1}
         </Text>
@@ -82,7 +82,7 @@ const DirectorsForm = ({
 
       <Stack mt={20} className={styles.grid__container}>
         {request.accountType === "CORPORATE" && (
-          // <GridCol span={4} className={styles.grid}>
+          // <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <FileRows
             label="Identity Type"
             placeholder={camelCaseToTitleCase(
@@ -103,7 +103,7 @@ const DirectorsForm = ({
         )}
 
         {request.accountType === "CORPORATE" && (
-          // <GridCol span={4} className={styles.grid}>
+          // <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <FileRows
             label="Proof of Address"
             placeholder={camelCaseToTitleCase(

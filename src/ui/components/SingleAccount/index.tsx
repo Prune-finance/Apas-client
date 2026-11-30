@@ -62,7 +62,7 @@ import { useForm, zodResolver } from "@mantine/form";
 import { validateRequest } from "@/lib/schema";
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
-import ModalComponent from "@/app/admin/(dashboard)/accounts/modal";
+import ModalComponent from "@/ui/section/accounts/Modals";
 import OriginalModalComponent from "../Modal";
 import { PrimaryBtn, SecondaryBtn } from "../Buttons";
 import TabsComponent from "../Tabs";
@@ -80,6 +80,7 @@ import User from "@/lib/store/user";
 import { useHasPermission } from "@/lib/hooks/checkPermission";
 import useCurrencySwitchStore from "@/lib/store/currency-switch";
 
+import { Can } from "@/lib/hooks/privileges";
 type Param = { id: string };
 interface Props {
   account: Account | null;
@@ -244,7 +245,7 @@ export function SingleAccount({
   };
 
   return (
-    <Paper p={28} className={styles.grid__container}>
+    <Paper p={{ base: 16, sm: 28 }} className={styles.grid__container}>
       <Button
         fz={14}
         c="var(--prune-text-gray-500)"
@@ -263,7 +264,7 @@ export function SingleAccount({
         Back
       </Button>
 
-      <Flex justify="space-between" align="flex-start" mt={20}>
+      <Flex justify="space-between" align="flex-start" mt={20} wrap="wrap" gap={12}>
         <Stack gap={8}>
           {account?.accountName ? (
             <Text fz={24} fw={600} c="var(--prune-text-gray-700)">
@@ -288,7 +289,7 @@ export function SingleAccount({
           </Group> */}
         </Stack>
 
-        <Flex gap={10}>
+        <Flex gap={10} wrap="wrap">
           <SecondaryBtn
             action={() => {
               if (account?.status === "FROZEN") return open();
@@ -321,7 +322,7 @@ export function SingleAccount({
       </Flex>
 
       <Grid>
-        <GridCol span={8}>
+        <GridCol span={{ base: 12, lg: 8 }}>
           <InfoCards
             title="Account Overview"
             details={accountDetails}
@@ -329,7 +330,7 @@ export function SingleAccount({
           />
         </GridCol>
 
-        <GridCol span={4}>
+        <GridCol span={{ base: 12, lg: 4 }}>
           <InfoCards
             title="Bank Details"
             details={flexedGroupDetails}
@@ -369,14 +370,14 @@ export function SingleAccount({
           </InfoCards>
         </GridCol>
 
-        <GridCol span={8.3}>
+        <GridCol span={{ base: 12, lg: 8.3 }}>
           <TransactionStatistics
             setChartFrequency={setChartFrequency}
             lineData={lineData}
           />
         </GridCol>
 
-        <GridCol span={3.7}>
+        <GridCol span={{ base: 12, lg: 3.7 }}>
           <Paper
             px="auto"
             style={{ border: "1px solid #f5f5f5" }}
@@ -384,7 +385,7 @@ export function SingleAccount({
             h="100%"
             pt={20}
           >
-            <Flex px={10} justify="space-between" align="center">
+            <Flex px={10} justify="space-between" align="center" wrap="wrap" gap={12}>
               <Text fz={16} fw={600} tt="capitalize">
                 Transaction Volume
               </Text>
@@ -448,7 +449,7 @@ export function SingleAccount({
         <GridCol span={12}>
           <Paper style={{ border: "1px solid #f5f5f5" }}>
             <div className={styles.payout__table}>
-              <Group justify="space-between">
+              <Group justify="space-between" wrap="wrap">
                 <Text
                   // className={styles.table__text}
                   lts={0.5}
@@ -814,8 +815,7 @@ export const IssuedAccountHead = ({
     <Flex
       justify="space-between"
       align="center"
-      className={styles.main__header}
-    >
+      className={styles.main__header} wrap="wrap" gap={12}>
       <Group gap={12} align="center">
         {!loading ? (
           <Avatar variant="filled" size="lg" color="var(--prune-primary-700)">
@@ -858,23 +858,25 @@ export const IssuedAccountHead = ({
         )}
       </Group>
 
-      <Flex gap={10}>
+      <Flex gap={10} wrap="wrap">
         {!admin ? (
           <PrimaryBtn text="Debit Account" fw={600} action={open} />
         ) : (
-          <SecondaryBtn
-            action={() => {
-              if (account?.status === "FROZEN") return open();
-              openFreeze && openFreeze();
-            }}
-            loading={loading}
-            loaderProps={{ type: "dots" }}
-            text={
-              account?.status === "FROZEN"
-                ? "Unfreeze Account"
-                : "Freeze Account"
-            }
-          />
+          <Can do="accounts.freeze">
+            <SecondaryBtn
+              action={() => {
+                if (account?.status === "FROZEN") return open();
+                openFreeze && openFreeze();
+              }}
+              loading={loading}
+              loaderProps={{ type: "dots" }}
+              text={
+                account?.status === "FROZEN"
+                  ? "Unfreeze Account"
+                  : "Freeze Account"
+              }
+            />
+          </Can>
         )}
       </Flex>
     </Flex>
@@ -946,8 +948,7 @@ export const DefaultAccountHead = ({
       <Flex
         justify="space-between"
         align="center"
-        className={styles.main__header}
-      >
+        className={styles.main__header} wrap="wrap" gap={12}>
         <Group gap={12} align="center">
           {!loading ? (
             <Avatar size="lg" color="var(--prune-primary-700)" variant="filled">
@@ -997,7 +998,7 @@ export const DefaultAccountHead = ({
           )}
         </Group>
 
-        <Flex gap={10}>
+        <Flex gap={10} wrap="wrap">
           {!payout && !admin && (
             <PrimaryBtn
               text="Send Money"
@@ -1141,7 +1142,7 @@ export const AccountInfo = ({
         radius={4}
         styles={{ root: { border: "1px solid #eef0f2" } }}
       >
-        <Flex justify="space-between">
+        <Flex justify="space-between" wrap="wrap" gap={12}>
           <Stack gap={8}>
             <Text fz={12} fw={400} c="var(--prune-text-gray-400)">
               Account Balance

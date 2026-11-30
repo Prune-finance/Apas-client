@@ -85,11 +85,12 @@ export const config = {
      * - api (API routes)
      * - _next/static (static files)
      * - _next/image (image optimization files)
-     * - images/rate/ (public Rate design assets)
+     * - images/, fonts/ and the other files in public/ (checking auth for
+     *   these cost a backend call per icon on every page)
      * - favicon.ico (favicon file)
      * - pdf.worker.min.mjs (PDF worker file)
      * - questionnaire (questionnaire pages)
      */
-    "/((?!api|_next/static|_next/image|images/rate/|favicon.ico|auth|404|pdf.worker.min.mjs|questionnaire).*)",
+    "/((?!api|_next/static|_next/image|images/|fonts/|favicon.ico|request-recieved.gif|next.svg|vercel.svg|auth|404|pdf.worker.min.mjs|questionnaire).*)",
   ],
 };

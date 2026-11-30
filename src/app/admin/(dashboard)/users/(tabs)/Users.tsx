@@ -18,6 +18,7 @@ import {
   IconPlus,
   IconShieldLock,
   IconUserEdit,
+  IconAdjustmentsHorizontal,
 } from "@tabler/icons-react";
 
 import dayjs from "dayjs";
@@ -28,6 +29,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { AdminData, useAdmins } from "@/lib/hooks/admins";
 import AssignRoleModal from "@/ui/section/roles/Modals/AssignRoleModal";
+import AdminPrivilegesDrawer from "@/ui/section/roles/Drawers/AdminPrivilegesDrawer";
 import {
   adminRolesApi,
   isRoleActive,
@@ -121,6 +123,9 @@ export default function Users() {
   const [assignOpened, { open: openAssign, close: closeAssign }] =
     useDisclosure(false);
   const [assignAdmin, setAssignAdmin] = useState<AdminData | null>(null);
+  const [privilegesOpened, { open: openPrivileges, close: closePrivileges }] =
+    useDisclosure(false);
+  const [privilegesAdmin, setPrivilegesAdmin] = useState<AdminData | null>(null);
 
   const [processing, setProcessing] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
@@ -268,6 +273,15 @@ export default function Users() {
               <IconShieldLock style={{ width: rem(14), height: rem(14) }} />
             ),
           },
+          // allow / deny single privileges on top of their roles
+          {
+            text: "Manage Privileges",
+            icon: (
+              <IconAdjustmentsHorizontal
+                style={{ width: rem(14), height: rem(14) }}
+              />
+            ),
+          },
         ]
       : []),
     // {
@@ -276,11 +290,17 @@ export default function Users() {
     // },
   ];
 
-  // the actions this admin may take on a row; nobody can change their own roles
-  const rowMenuItems = (rowAdminId: string) =>
-    menuItems.filter(
-      (item) => !(item.text === "Assign Role" && rowAdminId === currentAdminId)
-    );
+  // the actions this admin may take on a row; nobody can change their own
+  // roles or privileges, and a Super Admin already has every privilege
+  const rowMenuItems = (row: AdminData) =>
+    menuItems.filter((item) => {
+      if (item.text === "Assign Role" || item.text === "Manage Privileges") {
+        if (row.id === currentAdminId) return false;
+      }
+      if (item.text === "Manage Privileges")
+        return row.role?.toLowerCase().replace(/[^a-z]/g, "") !== "superadmin";
+      return true;
+    });
 
   const handleRowClick = (id: string) => {
     push(`/admin/users/${id}`);
@@ -316,8 +336,8 @@ export default function Users() {
 
       <TableTd onClick={(e) => e.stopPropagation()}>
         {/* no actions allowed on this row: no menu */}
-        {rowMenuItems(element.id).length > 0 && (
-        <Menu shadow="md" width={150}>
+        {rowMenuItems(element).length > 0 && (
+        <Menu shadow="md" width={170}>
           <MenuTarget>
             <UnstyledButton>
               <IconDotsVertical size={17} />
@@ -325,7 +345,7 @@ export default function Users() {
           </MenuTarget>
 
           <MenuDropdown>
-            {rowMenuItems(element.id).map((items, index) => {
+            {rowMenuItems(element).map((items, index) => {
               // if (items.link)
               //   return (
               //     <Link key={index} href={`${items.href}/${element.id}`}>
@@ -347,6 +367,10 @@ export default function Users() {
                   c="#667085"
                   leftSection={items.icon}
                   onClick={() => {
+                    if (items.text === "Manage Privileges") {
+                      setPrivilegesAdmin(element);
+                      return openPrivileges();
+                    }
                     if (items.text === "Assign Role") {
                       setAssignAdmin(element);
                       return openAssign();
@@ -461,6 +485,12 @@ export default function Users() {
         opened={assignOpened}
         close={closeAssign}
         onAssigned={revalidate}
+      />
+
+      <AdminPrivilegesDrawer
+        admin={privilegesAdmin}
+        opened={privilegesOpened}
+        close={closePrivileges}
       />
 
       {/* <ModalComponent

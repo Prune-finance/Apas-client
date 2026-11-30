@@ -9,7 +9,7 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ForwardRefExoticComponent, RefAttributes } from "react";
+import { ComponentType } from "react";
 import { FaCircleChevronLeft } from "react-icons/fa6";
 import styles from "./button.module.scss";
 
@@ -63,7 +63,7 @@ export const BackBtn = ({ link, text = "Back", ...props }: Props) => {
 };
 
 interface PrimaryBtnProps extends Props {
-  icon?: ForwardRefExoticComponent<IconProps & RefAttributes<SVGSVGElement>>;
+  icon?: ComponentType<IconProps>;
   action?: () => void;
   showIcon?: boolean;
   onClick?: React.MouseEventHandler<HTMLButtonElement | HTMLAnchorElement>;
@@ -121,7 +121,7 @@ export const PrimaryBtn = ({
 };
 
 interface PrimaryBtnProps extends Props {
-  icon?: ForwardRefExoticComponent<IconProps & RefAttributes<SVGSVGElement>>;
+  icon?: ComponentType<IconProps>;
   action?: () => void;
   showIcon?: boolean;
   type?: "button" | "reset" | "submit";

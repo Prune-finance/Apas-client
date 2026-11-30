@@ -17,7 +17,7 @@ import {
   IconSearch,
   IconArrowsRightLeft,
 } from "@tabler/icons-react";
-import { ForwardRefExoticComponent, RefAttributes } from "react";
+import { ComponentType } from "react";
 import { IconProps } from "@tabler/icons-react";
 import classes from "@/ui/components/CheckboxCard/CheckboxCard.module.css";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
@@ -35,12 +35,12 @@ interface ServiceItem {
   label: string;
   description: string;
   currencies: RefOption[];
-  icon: ForwardRefExoticComponent<IconProps & RefAttributes<SVGSVGElement>>;
+  icon: ComponentType<IconProps>;
 }
 
 type ServiceSelection = { service: string; currencies: string[] };
 
-const SERVICE_META: Record<string, { description: string; icon: ForwardRefExoticComponent<IconProps & RefAttributes<SVGSVGElement>> }> = {
+const SERVICE_META: Record<string, { description: string; icon: ComponentType<IconProps> }> = {
   OPERATIONS_ACCOUNT: {
     description: "Prune Payments payout service gives the business access to payouts.",
     icon: IconDatabase,

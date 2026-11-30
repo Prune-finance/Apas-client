@@ -297,8 +297,13 @@ export default function Users() {
       if (item.text === "Assign Role" || item.text === "Manage Privileges") {
         if (row.id === currentAdminId) return false;
       }
-      if (item.text === "Manage Privileges")
-        return row.role?.toLowerCase().replace(/[^a-z]/g, "") !== "superadmin";
+      if (item.text === "Manage Privileges") {
+        // a Super Admin already has everything
+        if (row.role?.toLowerCase().replace(/[^a-z]/g, "") === "superadmin")
+          return false;
+        // privileges are adjusted on top of roles: no role, nothing to manage
+        if (Array.isArray(row.roles) && row.roles.length === 0) return false;
+      }
       return true;
     });
 

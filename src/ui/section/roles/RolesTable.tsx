@@ -27,7 +27,6 @@ import dayjs from "dayjs";
 import { useRouter } from "next/navigation";
 import {
   AdminRole,
-  countPrivileges,
   isRoleActive,
 } from "@/lib/hooks/adminRoles";
 import { useAdminAccess } from "@/lib/hooks/privileges";
@@ -109,14 +108,6 @@ export default function RolesTable({
         <TableTd>
           <Text fz={12} c="#667085" lineClamp={1}>
             {role.description || "—"}
-          </Text>
-        </TableTd>
-        <TableTd>
-          {countPrivileges(role)}
-          <Text span fz={11} c="#98A2B3">
-            {" "}
-            in {role.permissions?.length ?? 0} permission
-            {role.permissions?.length === 1 ? "" : "s"}
           </Text>
         </TableTd>
         <TableTd>{dayjs(role.createdAt).format("ddd DD MMM YYYY")}</TableTd>
@@ -237,7 +228,6 @@ export default function RolesTable({
 const tableHeaders = [
   "Role Name",
   "Description",
-  "Privileges",
   "Date Created",
   "Status",
   "Action",

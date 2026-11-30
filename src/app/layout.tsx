@@ -31,6 +31,15 @@ const theme = createTheme({
     fontFamily: "'EksellDisplay', serif",
   },
   primaryColor: "prune",
+  components: {
+    // every drawer: light grey content area (header included so it matches)
+    Drawer: {
+      styles: {
+        content: { backgroundColor: "#f9f9f9" },
+        header: { backgroundColor: "#f9f9f9" },
+      },
+    },
+  },
   primaryShade: 5,
   defaultRadius: 6,
   colors: {

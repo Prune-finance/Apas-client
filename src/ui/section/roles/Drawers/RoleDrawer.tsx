@@ -184,7 +184,7 @@ export default function RoleDrawer({
           px={28}
           gap={12}
           justify="flex-end"
-          bg="#fff"
+          bg="#f9f9f9"
           style={{ borderTop: "1px solid #F2F4F7" }}
         >
           {canToggle &&

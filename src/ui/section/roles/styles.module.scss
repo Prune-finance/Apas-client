@@ -21,6 +21,7 @@
 
 .category {
   border: 1px solid #eaecf0;
+  background-color: #fff;
   border-radius: 4px;
   overflow: hidden;
 
@@ -85,15 +86,31 @@
   min-width: 0;
 }
 
+// Allow / Deny use the table status colours (Active green, red), as the
+// light badges do: tinted background, coloured text
 .access__segment {
   background-color: #f2f4f7;
 
-  &[data-choice="allow"] :global(.mantine-SegmentedControl-indicator) {
-    background-color: #d1fadf;
+  &[data-choice="allow"] {
+    :global(.mantine-SegmentedControl-indicator) {
+      background-color: rgba(18, 183, 106, 0.1); // #12B76A
+      box-shadow: none;
+    }
+    :global(.mantine-SegmentedControl-label[data-active]) {
+      color: #12b76a;
+      font-weight: 600;
+    }
   }
 
-  &[data-choice="deny"] :global(.mantine-SegmentedControl-indicator) {
-    background-color: #fee4e2;
+  &[data-choice="deny"] {
+    :global(.mantine-SegmentedControl-indicator) {
+      background-color: rgba(217, 45, 32, 0.1); // #D92D20
+      box-shadow: none;
+    }
+    :global(.mantine-SegmentedControl-label[data-active]) {
+      color: #d92d20;
+      font-weight: 600;
+    }
   }
 }
 

@@ -174,6 +174,27 @@ export default function AdminAccessPanel({
     );
   }
 
+  // privileges are adjusted on top of roles: with no role (and nothing set
+  // yet) there is nothing to manage
+  const hasOverrides =
+    !!access.overrides?.granted.length || !!access.overrides?.revoked.length;
+  if (!isSuperAdminRole(access.role) && !access.roles.length && !hasOverrides) {
+    return (
+      <Flex className={styles.access__super} gap={12} align="center" mt={24}>
+        <IconShieldCheck size={22} color="#98A2B3" />
+        <Box>
+          <Text fz={14} fw={600} c="#344054">
+            No role yet
+          </Text>
+          <Text fz={12} c="#667085">
+            Give this admin a role with &quot;Assign Role&quot; first, then adjust
+            single privileges here.
+          </Text>
+        </Box>
+      </Flex>
+    );
+  }
+
   // a Super Admin has every privilege; roles and overrides don't apply
   if (isSuperAdminRole(access.role)) {
     return (
@@ -294,7 +315,7 @@ export default function AdminAccessPanel({
                           />
                           <Badge
                             variant="light"
-                            color={isOn ? "green" : "gray"}
+                            color={isOn ? "#12B76A" : "gray"}
                             w={44}
                             tt="none"
                             fw={500}

@@ -538,6 +538,5 @@ const tabs = [
   { value: "directors", icon: IconUsers },
   { title: "Key Shareholders", value: "shareholders", icon: IconUsersGroup },
   { value: "accounts", icon: IconCurrencyEuro },
-  { title: "API Keys", value: "keys", icon: IconKey },
   { value: "requests", icon: IconCreditCardPay },
 ];

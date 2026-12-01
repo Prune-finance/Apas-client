@@ -1,18 +1,14 @@
 "use client";
 
-import Cookies from "js-cookie";
 import { parseError } from "@/lib/actions/auth";
 import useNotification from "@/lib/hooks/notification";
 import { LoginType, loginValues, validateLogin } from "@/lib/schema/auth";
-import User from "@/lib/store/user";
 import { PrimaryBtn } from "@/ui/components/Buttons";
-import { LoginInput } from "@/ui/components/Inputs";
+import TwoFactor, { readTwoFactorChallenge, TwoFactorChallenge } from "@/ui/components/TwoFactor";
 import {
   Box,
   Checkbox,
-  Group,
   PasswordInput,
-  Text,
   TextInput,
 } from "@mantine/core";
 import { useForm, zodResolver } from "@mantine/form";
@@ -27,9 +23,9 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const redirect = searchParams.get("redirect");
   const [processing, setProcessing] = useState(false);
-  const { setUser } = User();
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
 
-  const { handleSuccess, handleError } = useNotification();
+  const { handleError } = useNotification();
 
   const form = useForm<LoginType>({
     initialValues: loginValues,
@@ -39,25 +35,27 @@ function LoginForm() {
   const handleLogin = async () => {
     setProcessing(true);
     try {
-      const { errors, hasErrors } = form.validate();
+      const { hasErrors } = form.validate();
+      console.log(hasErrors);
       if (hasErrors) {
         return;
       }
 
       const authUrl = "/api/auth/login";
       const { data } = await axios.post(authUrl, form.values);
-
-      setUser({ ...data.data });
-
-      Cookies.set("auth", data.meta.token, { expires: 0.25 });
-      handleSuccess("Authentication Successful", "Welcome back");
-      window.location.replace(redirect ? redirect : "/");
+      console.log(data);
+      setChallenge(readTwoFactorChallenge(data?.meta));
+      form.setFieldValue("password", "");
     } catch (error) {
       handleError("An error occurred", parseError(error));
     } finally {
       setProcessing(false);
     }
   };
+
+  if (challenge) {
+    return <TwoFactor challenge={challenge} destination={redirect || "/"} loginPath="/auth/login" />;
+  }
 
   return (
     <Box component="form" onSubmit={form.onSubmit(() => handleLogin())}>

@@ -1,6 +1,5 @@
 "use client";
 
-import Cookies from "js-cookie";
 import { Box, PasswordInput, TextInput } from "@mantine/core";
 import { useState } from "react";
 import { useParams } from "next/navigation";
@@ -14,12 +13,14 @@ import { registerValues, validateRegister } from "@/lib/schema";
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
 import { PrimaryBtn } from "@/ui/components/Buttons";
+import TwoFactor, { readTwoFactorChallenge, TwoFactorChallenge } from "@/ui/components/TwoFactor";
 
 export default function FormComponent({ email }: { email: string }) {
   const params = useParams<{ id: string }>();
   const [processing, setProcessing] = useState(false);
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
 
-  const { handleSuccess, handleError } = useNotification();
+  const { handleError } = useNotification();
 
   const form = useForm({
     initialValues: { ...registerValues, email },
@@ -41,15 +42,19 @@ export default function FormComponent({ email }: { email: string }) {
         token: params.id,
       });
 
-      Cookies.set("auth", data.meta.token);
-      handleSuccess("Account Created", "Welcome to Prune");
-      window.location.replace("/");
+      setChallenge(readTwoFactorChallenge(data));
+      form.setFieldValue("password", "");
+      form.setFieldValue("confirmPassword", "");
     } catch (error) {
       handleError("An error occurred", parseError(error));
     } finally {
       setProcessing(false);
     }
   };
+
+  if (challenge) {
+    return <TwoFactor challenge={challenge} destination="/" loginPath="/auth/login" />;
+  }
 
   return (
     <Box component="form" onSubmit={form.onSubmit(() => handleLogin())}>

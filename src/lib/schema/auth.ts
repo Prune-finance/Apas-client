@@ -116,7 +116,8 @@ export const validateNewUser = z.object({
 export const resetPasswordValues = {
   password: "",
   confirmPassword: "",
-  otp: "",
+  token: "",
+  code: "",
 };
 
 export const resetPasswordSchema = z
@@ -138,15 +139,8 @@ export const resetPasswordSchema = z
         "Password must contain at least one special character"
       ),
     confirmPassword: z.string().min(1, "Please confirm your password"),
-    otp: z
-      .union([
-        z.string().min(6, "OTP must be 6 characters"),
-        z.number().min(6, "OTP must be 6 characters"),
-      ])
-      .refine((data) => data, {
-        message: "OTP is required to reset password",
-        // path: ["otp"],
-      }),
+    token: z.string().trim().min(1, "Reset token is required").max(128),
+    code: z.string().trim().min(1, "Authentication or backup code is required").max(128),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",

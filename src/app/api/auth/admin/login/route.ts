@@ -1,6 +1,5 @@
-import axios, { AxiosError } from "axios";
+import axios from "axios";
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 
 export async function POST(request: Request) {
   try {
@@ -26,12 +25,15 @@ export async function POST(request: Request) {
     //   }),
     // });
 
-    return NextResponse.json({ ...response.data });
+    return NextResponse.json({ ...response.data }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (axios.isAxiosError(error)) {
-      const res = error.response?.data;
-      return NextResponse.json({ message: res.message }, { status: res.code });
+      return NextResponse.json(
+        { message: error.response?.data?.message || "Authentication service is unavailable" },
+        { status: error.response?.status || 503, headers: { "Cache-Control": "no-store" } }
+      );
     }
-    return NextResponse.redirect(new URL("/auth/admin/login", request.url));
+    console.error("Admin login request failed", error);
+    return NextResponse.json({ message: "Unable to process login" }, { status: 500 });
   }
 }

@@ -36,7 +36,7 @@ export default function UserForgotPassword() {
       );
       handleSuccess(
         "Email Sent",
-        `A password reset link has been sent to your email. `
+        "If an account exists, a reset token has been sent to your email."
       );
       push("/auth/admin/reset-password");
     } catch (error) {

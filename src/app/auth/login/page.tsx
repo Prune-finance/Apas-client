@@ -85,13 +85,6 @@ async function Login() {
         <Box w={{ base: "90vw", sm: 394 }}>
           <Image width={29} height={29} src={PruneIcon} alt="prune icon" />
 
-          <Title order={2} className={styles.paper__header}>
-            LOG IN
-          </Title>
-
-          <Text className={styles.paper__text}>
-            Enter your details below to have access to your account
-          </Text>
           <LoginForm />
         </Box>
       </div>

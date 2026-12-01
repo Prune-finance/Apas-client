@@ -1,4 +1,4 @@
-import { Box, Text, Title } from "@mantine/core";
+import { Text, Title } from "@mantine/core";
 import { Suspense } from "react";
 import Image from "next/image";
 import { redirect } from "next/navigation";
@@ -59,14 +59,6 @@ async function Login() {
       <div className={styles.login__paper}>
         {/* <Box w={394}> */}
         <Image width={29} height={29} src={PruneIcon} alt="prune icon" />
-
-        <Title order={2} className={styles.paper__header}>
-          LOG IN
-        </Title>
-
-        <Text className={styles.paper__text}>
-          Enter your details below to have access to your account
-        </Text>
 
         <LoginForm />
         {/* </Box> */}

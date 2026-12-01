@@ -38,7 +38,7 @@ function LoginForm() {
       const authUrl = "/api/auth/admin/login";
       const { data } = await axios.post(authUrl, form.values);
 
-      setChallenge(readTwoFactorChallenge(data));
+      setChallenge(readTwoFactorChallenge(data?.meta));
       form.setFieldValue("password", "");
     } catch (error) {
       handleError("An error occurred", parseError(error));

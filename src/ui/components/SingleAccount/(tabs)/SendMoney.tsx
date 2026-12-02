@@ -1,7 +1,7 @@
 import { formatNumber, removeWhitespace } from "@/lib/utils";
 import { Modal, Text } from "@mantine/core";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SuccessModal from "../../SuccessModal";
 import PreviewState from "../previewState";
 import SendMoneyModal from "../sendMoneyModal";
@@ -11,7 +11,7 @@ import {
   useUserCurrencyGBPAccount,
   useUserDefaultAccount,
 } from "@/lib/hooks/accounts";
-import createAxiosInstance from "@/lib/axios";
+import { sendAuthorizedMoney } from "@/lib/actions/send-money";
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
 import PendingModalImage from "@/assets/pending-image.png";
@@ -48,11 +48,11 @@ export const SendMoney = ({ opened, closeMoney, openSendMoney }: Props) => {
   const { switchCurrency } = useCurrencySwitchStore();
 
   const matches = useMediaQuery("(max-width: 768px)");
-  const axios = createAxiosInstance("payouts");
 
   const { debtorRequestForm } = useDebtorStore();
   const { handleError, handleSuccess } = useNotification();
   const [processing, setProcessing] = useState(false);
+  const submitting = useRef(false);
   const [sectionState, setSectionState] = useState("");
   const [moneySent, setMoneySent] = useState(0);
   const [receiverName, setReceiverName] = useState("");
@@ -111,7 +111,9 @@ export const SendMoney = ({ opened, closeMoney, openSendMoney }: Props) => {
     saveBeneficiary: false,
   });
 
-  const sendMoneyRequest = async () => {
+  const sendMoneyRequest = async (code: string) => {
+    if (submitting.current) return;
+    submitting.current = true;
     setProcessing(true);
     try {
       const {
@@ -201,14 +203,8 @@ export const SendMoney = ({ opened, closeMoney, openSendMoney }: Props) => {
         }
       };
 
-      const { data } = await axios.post(
-        switchCurrency === "GBP"
-          ? "/payout/send-gbp"
-          : switchCurrency === "GHS"
-          ? "/payout/send-ghs"
-          : switchCurrency === "USD"
-          ? "/payout/send-usd"
-          : "/payout/send-money",
+      await sendAuthorizedMoney(
+        switchCurrency,
         {
           ...getBeneficiaryDetails(switchCurrency, `${firstName} ${lastName}`),
           isBeneficiary: saveBeneficiary,
@@ -243,10 +239,10 @@ export const SendMoney = ({ opened, closeMoney, openSendMoney }: Props) => {
                 debtorBusinessRegNo: `${debtorRequestForm?.businessRegNo}`,
               }
             : {}),
-        }
+        },
+        code
       );
 
-      console.log({ sendMoney: data });
       setMoneySent(Number(amount));
       setReceiverName(`${firstName} ${lastName}`);
       closeMoney();
@@ -257,11 +253,14 @@ export const SendMoney = ({ opened, closeMoney, openSendMoney }: Props) => {
     } catch (error) {
       handleError("An error occurred", parseError(error));
     } finally {
+      submitting.current = false;
       setProcessing(false);
     }
   };
 
-  const sendMoneyCompanyRequest = async () => {
+  const sendMoneyCompanyRequest = async (code: string) => {
+    if (submitting.current) return;
+    submitting.current = true;
     setProcessing(true);
     try {
       const {
@@ -359,14 +358,8 @@ export const SendMoney = ({ opened, closeMoney, openSendMoney }: Props) => {
         }
       };
 
-      const { data } = await axios.post(
-        switchCurrency === "GBP"
-          ? "/payout/send-gbp"
-          : switchCurrency === "GHS"
-          ? "/payout/send-ghs"
-          : switchCurrency === "USD"
-          ? "/payout/send-usd"
-          : "/payout/send-money",
+      await sendAuthorizedMoney(
+        switchCurrency,
         {
           ...getBeneficiaryDetails(switchCurrency, companyName),
           isBeneficiary: saveBeneficiary,
@@ -400,7 +393,8 @@ export const SendMoney = ({ opened, closeMoney, openSendMoney }: Props) => {
                 debtorBusinessRegNo: `${debtorRequestForm?.businessRegNo}`,
               }
             : {}),
-        }
+        },
+        code
       );
       setMoneySent(Number(amount));
       setReceiverName(companyName);
@@ -412,8 +406,8 @@ export const SendMoney = ({ opened, closeMoney, openSendMoney }: Props) => {
     } catch (error) {
       handleError("An error occurred", parseError(error));
     } finally {
+      submitting.current = false;
       setProcessing(false);
-      close();
     }
   };
 
@@ -475,24 +469,9 @@ export const SendMoney = ({ opened, closeMoney, openSendMoney }: Props) => {
       <Modal
         opened={openedPreview}
         onClose={closePreview}
-        size={"35%"}
-        centered
-        withCloseButton={false}
-      >
-        <PreviewState
-          requestForm={requestForm}
-          account={account}
-          closePreview={closePreview}
-          sendMoneyRequest={sendMoneyRequest}
-          processing={processing}
-          sectionState={sectionState}
-        />
-      </Modal>
-
-      <Modal
-        opened={openedPreview}
-        onClose={closePreview}
-        size={"35%"}
+        closeOnClickOutside={!processing}
+        closeOnEscape={!processing}
+        size={matches ? "90%" : 630}
         centered
         withCloseButton={false}
       >

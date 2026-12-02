@@ -8,6 +8,7 @@ import {
   Group,
   Modal,
   Paper,
+  PinInput,
   Stack,
   Text,
 } from "@mantine/core";
@@ -25,7 +26,7 @@ interface PreviewStateProps {
   sectionState: string;
   account: DefaultAccount | null;
   closePreview: () => void;
-  sendMoneyRequest: () => void;
+  sendMoneyRequest: (code: string) => Promise<void>;
   processing: boolean;
 }
 
@@ -42,6 +43,23 @@ function PreviewState({
   const [opened, { open, close }] = useDisclosure(false);
   const [fileUrl, setFileUrl] = useState<string>("");
   const { switchCurrency } = useCurrencySwitchStore();
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState("");
+
+  const submitTransfer = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (processing) return;
+    if (!/^\d{6}$/.test(code)) {
+      setCodeError("Enter the 6-digit authentication code");
+      return;
+    }
+    setCodeError("");
+    try {
+      await sendMoneyRequest(code);
+    } finally {
+      setCode("");
+    }
+  };
 
   const beneficiaryDetails = {
     "First Name": requestForm?.firstName,
@@ -196,7 +214,7 @@ function PreviewState({
               h={32}
               style={{ borderRadius: "100%", cursor: "pointer" }}
             >
-              <IconX color="#344054" size={16} onClick={closePreview} />
+              <IconX color="#344054" size={16} onClick={processing ? undefined : closePreview} />
             </Flex>
           </Flex>
         </Flex>
@@ -333,15 +351,37 @@ function PreviewState({
           )}
           <Divider my={20} />
 
-          <PrimaryBtn
-            action={sendMoneyRequest}
-            loading={processing}
-            text="Send Money"
-            fw={600}
-            w={"100%"}
-            h={40}
-            mt={10}
-          />
+          <Box component="form" onSubmit={submitTransfer}>
+            <Stack gap={8}>
+              <Text size="sm" fw={600}>Two-factor authentication</Text>
+              <Text size="sm">
+                Enter a fresh six-digit code from your authenticator app to
+                authorize this transfer. If you just signed in or sent money,
+                wait for the next code.
+              </Text>
+              <PinInput
+                aria-label="Authentication code"
+                oneTimeCode
+                type="number"
+                length={6}
+                value={code}
+                onChange={(value) => { setCode(value); setCodeError(""); }}
+                error={!!codeError}
+                disabled={processing}
+              />
+              {codeError && <Text size="xs" c="red">{codeError}</Text>}
+            </Stack>
+            <PrimaryBtn
+              type="submit"
+              loading={processing}
+              disabled={processing || !/^\d{6}$/.test(code)}
+              text="Authorize & Send Money"
+              fw={600}
+              w={"100%"}
+              h={40}
+              mt={16}
+            />
+          </Box>
         </Box>
       </Paper>
 

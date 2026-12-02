@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:send-money": "node --test tests/send-money.test.cjs"
   },
   "dependencies": {
     "@mantine/charts": "^7.16.2",

@@ -54,10 +54,11 @@ function PreviewState({
       return;
     }
     setCodeError("");
-    try {
-      const error = await sendMoneyRequest(code);
-      if (error) setCodeError(error);
-    } finally {
+    const error = await sendMoneyRequest(code);
+    console.log("sendMoneyRequest error:", error);
+    if (error) {
+      setCodeError(error);
+    } else {
       setCode("");
     }
   };

@@ -356,8 +356,7 @@ function PreviewState({
               <Text size="sm" fw={600}>Two-factor authentication</Text>
               <Text size="sm">
                 Enter a fresh six-digit code from your authenticator app to
-                authorize this transfer. If you just signed in or sent money,
-                wait for the next code.
+                authorize this transfer.
               </Text>
               <PinInput
                 aria-label="Authentication code"

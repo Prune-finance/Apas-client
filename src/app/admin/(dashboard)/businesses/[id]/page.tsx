@@ -18,7 +18,6 @@ import {
   IconCurrencyEuro,
   IconDownload,
   IconFiles,
-  IconKey,
   IconUsers,
   IconUsersGroup,
   IconCheck,
@@ -37,7 +36,6 @@ import Documents from "./(tabs)/documents";
 import Directors from "./(tabs)/directors";
 import Shareholders from "./(tabs)/shareholder";
 import Accounts from "./(tabs)/accounts";
-import Keys from "./(tabs)/keys";
 
 import { useBusinessServices, useSingleBusiness } from "@/lib/hooks/businesses";
 import useNotification from "@/lib/hooks/notification";
@@ -465,12 +463,6 @@ export default function SingleBusiness() {
             <TabsPanel value="accounts">
               {visitedTabs.has("accounts") && (
                 <Accounts business={business} />
-              )}
-            </TabsPanel>
-
-            <TabsPanel value="keys">
-              {visitedTabs.has("keys") && (
-                <Keys business={business} loading={loading} />
               )}
             </TabsPanel>
 

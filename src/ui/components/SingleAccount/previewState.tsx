@@ -26,7 +26,7 @@ interface PreviewStateProps {
   sectionState: string;
   account: DefaultAccount | null;
   closePreview: () => void;
-  sendMoneyRequest: (code: string) => Promise<void>;
+  sendMoneyRequest: (code: string) => Promise<string | undefined>;
   processing: boolean;
 }
 
@@ -55,7 +55,8 @@ function PreviewState({
     }
     setCodeError("");
     try {
-      await sendMoneyRequest(code);
+      const error = await sendMoneyRequest(code);
+      if (error) setCodeError(error);
     } finally {
       setCode("");
     }
@@ -368,7 +369,7 @@ function PreviewState({
                 error={!!codeError}
                 disabled={processing}
               />
-              {codeError && <Text size="xs" c="red">{codeError}</Text>}
+              {codeError && <Text size="xs" c="red" role="alert">{codeError}</Text>}
             </Stack>
             <PrimaryBtn
               type="submit"

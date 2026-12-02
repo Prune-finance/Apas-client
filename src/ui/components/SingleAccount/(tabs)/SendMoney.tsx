@@ -11,7 +11,7 @@ import {
   useUserCurrencyGBPAccount,
   useUserDefaultAccount,
 } from "@/lib/hooks/accounts";
-import { sendAuthorizedMoney } from "@/lib/actions/send-money";
+import { isInvalidSendAuthenticationCode, sendAuthorizedMoney } from "@/lib/actions/send-money";
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
 import PendingModalImage from "@/assets/pending-image.png";
@@ -24,6 +24,9 @@ interface Props {
   openSendMoney: () => void;
   closeMoney: () => void;
 }
+
+const invalidCodeMessage =
+  "Invalid or already used authentication code. Enter a fresh code from your authenticator app.";
 
 export const SendMoney = ({ opened, closeMoney, openSendMoney }: Props) => {
   const { account, loading, revalidate } = useUserDefaultAccount();
@@ -251,6 +254,9 @@ export const SendMoney = ({ opened, closeMoney, openSendMoney }: Props) => {
       openSuccess();
       // handleSuccess("Action Completed", "You have successfully sent money");
     } catch (error) {
+      if (isInvalidSendAuthenticationCode(error)) {
+        return invalidCodeMessage;
+      }
       handleError("An error occurred", parseError(error));
     } finally {
       submitting.current = false;
@@ -404,6 +410,9 @@ export const SendMoney = ({ opened, closeMoney, openSendMoney }: Props) => {
       openSuccess();
       // handleSuccess("Action Completed", "You have successfully sent money");
     } catch (error) {
+      if (isInvalidSendAuthenticationCode(error)) {
+        return invalidCodeMessage;
+      }
       handleError("An error occurred", parseError(error));
     } finally {
       submitting.current = false;

@@ -99,7 +99,9 @@
   color: #344054;
   border-radius: 16px;
   box-shadow: 0 0 1px #1414141f, 0 1px 8px #14141414;
-  overflow: hidden;
+  // Mantine caps the dialog at the viewport height: let tall forms scroll
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 .addBody {
   display: flex;

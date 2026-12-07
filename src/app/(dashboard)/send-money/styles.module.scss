@@ -1691,3 +1691,65 @@
   .pillBtn { padding: 10px 14px; }
   .cancelBtn { min-width: 0; }
 }
+
+// ─── Phones: the newer pieces (desktop layout unchanged) ───
+@media (max-width: 40em) {
+  .page { min-height: 0; }
+  .top { gap: 16px; padding: 16px 0; }
+  .title { font-size: 20px; }
+  .stepLabel { padding: 0 4px; }
+
+  // the countdown drops under "Exchange rate" instead of squeezing it
+  .quoteLabel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .rateTimer { margin-left: 0; }
+  .quoteValue { white-space: normal; overflow-wrap: anywhere; }
+  .amountInput { font-size: 16px !important; }
+
+  // buttons: the main action on top, full width; the others share a row
+  .footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px 0;
+
+    > :not(.footerLeft) { width: 100% !important; min-width: 0 !important; }
+  }
+  .footerLeft {
+    flex: none;
+    gap: 8px;
+
+    > * { flex: 1 1 0; min-width: 0; }
+  }
+  .pillBtn { white-space: normal; text-align: center; line-height: 1.2; }
+  .greyPill { flex: 1 1 0; white-space: normal; }
+
+  // document cards
+  .docEntry { padding: 12px; }
+  .docFooter { flex-wrap: wrap; gap: 8px; }
+  .fileName { font-size: 14px; }
+
+  // modals (Authorise, Choose bank): less padding, buttons fill the row
+  .bankBody { padding: 16px !important; }
+  .bankDivider { margin: 0 -16px; }
+  .bankTitle { font-size: 20px; }
+  .authSub { font-size: 14px; }
+  .bankOption { gap: 12px; padding: 12px; }
+  .bankFooter {
+    gap: 12px;
+    padding-top: 16px;
+
+    > button { flex: 1 1 140px; padding-left: 16px; padding-right: 16px; }
+  }
+  .authFootWrap { margin-top: -12px; }
+
+  // Review and Pay / status
+  .detailPair { grid-template-columns: minmax(0, 1fr); }
+  .payText { flex-wrap: wrap; }
+  .statusFacts { padding: 0 16px; }
+  .statusTimelineCard { padding: 16px; }
+}

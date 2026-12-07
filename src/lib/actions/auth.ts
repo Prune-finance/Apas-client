@@ -1,12 +1,16 @@
 "use client";
 
-import { DownloadStatementData } from "@/ui/components/SingleAccount/(tabs)/Transactions";
+import type { DownloadStatementData } from "@/ui/components/SingleAccount/(tabs)/Transactions";
 import axios from "axios";
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
-import { RefObject } from "react";
-import * as XLSX from "xlsx";
-import { BeneficiaryAccountProps } from "../hooks/accounts";
+import type { RefObject } from "react";
+import type { BeneficiaryAccountProps } from "../hooks/accounts";
+
+// parseError is imported by almost every page (and the navbar). The PDF/CSV
+// libraries are large, so they load only when a download is started instead
+// of shipping with every page.
+const loadHtml2canvas = () => import("html2canvas").then((m) => m.default);
+const loadJsPDF = () => import("jspdf").then((m) => m.default);
+const loadXlsx = () => import("xlsx");
 
 export function parseError(error: unknown) {
   if (axios.isAxiosError(error)) {
@@ -24,6 +28,7 @@ export const handlePdfDownload = async (
   const input = pdfRef.current;
   if (!input) return;
   input.style.backgroundColor = "#ffffff";
+  const [html2canvas, jsPDF] = await Promise.all([loadHtml2canvas(), loadJsPDF()]);
   // Capture the HTML element as a canvas
   const canvas = await html2canvas(input, {
     scale: 2,
@@ -74,13 +79,13 @@ export const handlePdfDownload = async (
   }
 };
 
-export const handleCsvDownload = (
+export const handleCsvDownload = async (
   csvData: DownloadStatementData[],
   csvName?: string,
   currency?: string,
   isStatement?: boolean
 ) => {
-  console.log("CSV Data:", csvData);
+  const XLSX = await loadXlsx();
   try {
     const data = csvData.map((row) => ({
       createdAt: row.createdAt,
@@ -137,12 +142,13 @@ export const handleCsvDownload = (
   }
 };
 
-export const handleBeneficiariesCsvDownload = (
+export const handleBeneficiariesCsvDownload = async (
   csvData: BeneficiaryAccountProps[],
   csvName?: string,
   currency?: string,
   isStatement?: boolean
 ) => {
+  const XLSX = await loadXlsx();
   try {
     const data = csvData.map((row) => ({
       createdAt: row.createdAt,
@@ -220,6 +226,7 @@ export const handlePdfStatement = async (
   ) as NodeListOf<HTMLDivElement>;
   if (!input) return;
   input.style.backgroundColor = "#ffffff";
+  const [html2canvas, jsPDF] = await Promise.all([loadHtml2canvas(), loadJsPDF()]);
   try {
     // Position the image at the center of the PDF page
     const imgX = 0; // Keep X at 0 to start from the left

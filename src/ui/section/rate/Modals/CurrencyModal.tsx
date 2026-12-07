@@ -7,7 +7,7 @@ import {
   TextareaWithInsideLabel,
   TextInputWithInsideLabel,
 } from "@/ui/components/InputWithLabel";
-import CountryFlag from "@/ui/components/CountryFlag";
+import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import useNotification from "@/lib/hooks/notification";
 import { inter } from "@/ui/fonts";
 import {
@@ -250,10 +250,13 @@ export default function CurrencyModal({
             error={errors.code || undefined}
             leftSection={
               values.countryCode.length === 2 ? (
-                <CountryFlag code={values.countryCode} size={20} />
+                <CountryFlag code={currencyFlagCode(values.code, values.countryCode)} size={20} round />
               ) : undefined
             }
-          />
+            // The value sits below the inside label: line the flag up with it, not the label
+            // and start it where the label starts, with an 8px gap before the code
+            leftSectionWidth={46}
+            leftSectionProps={{ style: { paddingTop: 24, paddingLeft: 18, justifyContent: "flex-start" } }}          />
           <TextInputWithInsideLabel
             label="Currency name"
             withAsterisk

@@ -212,6 +212,22 @@
   line-height: 1;
   color: #667085;
   cursor: pointer;
+
+  // nothing picked yet
+  &[data-empty] {
+    color: #98a2b3;
+    outline: 1px dashed #d0d5dd;
+    outline-offset: -1px;
+  }
+}
+// "Fetching currencies…" inside the picker
+.currencyLoading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: #667085;
 }
 
 // ⇄ swap

@@ -142,6 +142,65 @@ export async function submitTransfer(transferId: string, body: { collectionBankI
   return data.data;
 }
 
+/**
+ * The business sending the money (GET /send-money/sender-profile). No sample
+ * response yet: read with the same names as `sender` in the transfer body,
+ * and the address may be one line or split into parts.
+ */
+export interface SenderProfile {
+  name: string;
+  tradingName: string | null;
+  email: string | null;
+  phone: string | null;
+  country: string | null;
+  /** one line, as the transfer body sends it */
+  address: string | null;
+  /** the parts, for the form's address fields */
+  addressParts: { line1: string; line2: string; city: string; postalCode: string; country: string };
+}
+
+export async function fetchSenderProfile(): Promise<SenderProfile> {
+  const { data } = await api.get<{ data: unknown }>("/send-money/sender-profile");
+  const root = (data?.data ?? {}) as Record<string, unknown>;
+  const p = ((root.sender ?? root.profile ?? root) as Record<string, unknown>) || {};
+  const text = (...keys: string[]) => {
+    for (const k of keys) if (typeof p[k] === "string" && p[k]) return (p[k] as string).trim();
+    return "";
+  };
+  const rawAddress = p.address;
+  const parts =
+    rawAddress && typeof rawAddress === "object"
+      ? (rawAddress as Record<string, unknown>)
+      : {};
+  const part = (...keys: string[]) => {
+    for (const k of keys) if (typeof parts[k] === "string" && parts[k]) return (parts[k] as string).trim();
+    return "";
+  };
+  const country = text("country", "countryCode") || part("country", "countryCode");
+  const addressParts = {
+    line1: part("line1", "street", "addressLine1") || (typeof rawAddress === "string" ? rawAddress.trim() : ""),
+    line2: part("line2", "addressLine2"),
+    city: part("city") || text("city"),
+    postalCode: part("postalCode", "postCode", "zipCode") || text("postalCode", "zipCode"),
+    country,
+  };
+  const oneLine =
+    typeof rawAddress === "string"
+      ? rawAddress.trim()
+      : [addressParts.line1, addressParts.line2, addressParts.city, addressParts.postalCode]
+          .filter(Boolean)
+          .join(", ");
+  return {
+    name: text("name", "businessName", "companyName"),
+    tradingName: text("tradingName") || null,
+    email: text("email", "businessEmail") || null,
+    phone: text("phone", "phoneNumber") || null,
+    country: country || null,
+    address: oneLine || null,
+    addressParts,
+  };
+}
+
 /** The message for a failed call: validation `issues` first, else the API message. */
 export function apiErrorMessage(err: unknown, fallback = "Something went wrong. Try again.") {
   if (axios.isAxiosError(err)) {

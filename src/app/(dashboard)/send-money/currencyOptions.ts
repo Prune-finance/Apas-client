@@ -35,38 +35,113 @@ export type RateDirection = Omit<CurrencyOption, "currency">;
 /** Which currency the user picked last: that side is sent as the query param. */
 export type CurrencyAnchor = { side: "from" | "to"; code: string };
 
-export function useCurrencyOptions(anchor: CurrencyAnchor) {
-  const [options, setOptions] = useState<CurrencyOption[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+/** A currency a picker can list. */
+export type PillCurrency = { code: string; name?: string; symbol?: string };
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(false);
-    axios
-      .get<{ data: { options: CurrencyOption[] } }>(ENDPOINT, {
-        // ?from=NGN when the sending currency was picked, ?to=GBP for the receiving one
-        params: { [anchor.side]: anchor.code },
-      })
+/** What one /send-money/currency-options call gave each picker. */
+export type CurrencyLists = {
+  send: PillCurrency[];
+  receive: PillCurrency[];
+  /** the pairs (with rate and fees) when asked with ?from= or ?to= */
+  options: CurrencyOption[];
+};
+
+export type CurrencyListState = CurrencyLists & { loading: boolean; error: string | null };
+
+const EMPTY_LISTS: CurrencyListState = { send: [], receive: [], options: [], loading: false, error: null };
+
+const asCurrency = (c: unknown): PillCurrency | null => {
+  if (typeof c === "string") return { code: c };
+  const o = c as Partial<CurrencyInfo> | null;
+  return o?.code ? { code: o.code, name: o.name, symbol: o.symbol } : null;
+};
+
+const unique = (list: (PillCurrency | null)[]) => {
+  const seen = new Map<string, PillCurrency>();
+  list.forEach((c) => c && !seen.has(c.code) && seen.set(c.code, c));
+  return Array.from(seen.values());
+};
+
+/**
+ * Reads an answer into the two pickers' lists. /send-money/currencies gives
+ * `send` and `receive`; with /currency-options?from=NGN each option's
+ * `currency` is the receiving side (and the reverse for ?to=).
+ */
+function readLists(raw: unknown, anchor: CurrencyAnchor | null): CurrencyLists {
+  const data = (raw ?? {}) as Record<string, unknown>;
+  const options = (Array.isArray(data.options) ? data.options : Array.isArray(raw) ? raw : []).filter(
+    (o): o is CurrencyOption => !!o && typeof o === "object" && "from" in o && "to" in o
+  );
+  const info = (code: string) =>
+    asCurrency(options.find((o) => o.currency?.code === code)?.currency) ?? { code };
+
+  if (anchor) {
+    // the side that wasn't picked lists what the pick pairs with
+    const other = unique(options.map((o) => info(anchor.side === "from" ? o.to : o.from)));
+    return anchor.side === "from"
+      ? { send: [], receive: other, options }
+      : { send: other, receive: [], options };
+  }
+
+  const list = (v: unknown) => (Array.isArray(v) ? unique(v.map(asCurrency)) : null);
+  const both = list(data.currencies) ?? (Array.isArray(raw) && !options.length ? list(raw) : null);
+  return {
+    send:
+      list(data.send) ?? list(data.from) ?? both ?? unique(options.map((o) => info(o.from))),
+    receive:
+      list(data.receive) ?? list(data.to) ?? both ?? unique(options.map((o) => info(o.to))),
+    options,
+  };
+}
+
+const listKey = (anchor: CurrencyAnchor | null) => (anchor ? `${anchor.side}:${anchor.code}` : "");
+
+/**
+ * Loads a picker's list only when asked (a picker is opened or a pick needs
+ * checking): GET /send-money/currencies for the first pick, then
+ * GET /send-money/currency-options?from= (or ?to=) with that pick.
+ * Answers are kept, so reopening a picker doesn't call again.
+ */
+export function useCurrencyLists() {
+  const [lists, setLists] = useState<Record<string, CurrencyListState>>({});
+  const pending = useRef(new Map<string, Promise<CurrencyLists | null>>());
+
+  const load = useCallback((anchor: CurrencyAnchor | null): Promise<CurrencyLists | null> => {
+    const key = listKey(anchor);
+    const running = pending.current.get(key);
+    if (running) return running;
+
+    setLists((l) => ({ ...l, [key]: { ...(l[key] ?? EMPTY_LISTS), loading: true, error: null } }));
+    const request = (
+      anchor
+        ? axios.get<{ data: unknown }>(ENDPOINT, { params: { [anchor.side]: anchor.code } })
+        : // first pick: every currency that can be sent or received ({ send, receive })
+          axios.get<{ data: unknown }>("/send-money/currencies")
+    )
       .then(({ data }) => {
-        if (!cancelled) setOptions(data?.data?.options ?? []);
+        const read = readLists(data?.data, anchor);
+        setLists((l) => ({ ...l, [key]: { ...read, loading: false, error: null } }));
+        return read;
       })
-      .catch(() => {
-        if (!cancelled) {
-          setOptions([]);
-          setError(true);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+      .catch((err) => {
+        // not kept: the next open tries again
+        pending.current.delete(key);
+        setLists((l) => ({
+          ...l,
+          [key]: { ...EMPTY_LISTS, error: parseError(err) || "Couldn't load currencies" },
+        }));
+        return null;
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [anchor.side, anchor.code]);
+    pending.current.set(key, request);
+    return request;
+  }, []);
 
-  return { options, loading, error };
+  const get = useCallback(
+    (anchor: CurrencyAnchor | null): CurrencyListState => lists[listKey(anchor)] ?? EMPTY_LISTS,
+    [lists]
+  );
+
+  return { load, get, all: lists };
 }
 
 export type Quote = {
@@ -104,42 +179,6 @@ export function quoteFor(
     min: num(option.minSendAmount),
     max: num(option.maxSendAmount),
   };
-}
-
-/**
- * Every currency that can be sent or received (GET /send-money/currencies).
- * The side the user picks from lists these; the other side lists what
- * /send-money/currency-options returns for that pick.
- */
-export function useSendMoneyCurrencies() {
-  const [currencies, setCurrencies] = useState<{ send: CurrencyInfo[]; receive: CurrencyInfo[] }>({
-    send: [],
-    receive: [],
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    axios
-      .get<{ data: { send: CurrencyInfo[]; receive: CurrencyInfo[] } }>("/send-money/currencies")
-      .then(({ data }) => {
-        if (!cancelled)
-          setCurrencies({ send: data?.data?.send ?? [], receive: data?.data?.receive ?? [] });
-      })
-      .catch((err) => {
-        // keep the lists empty and say why
-        if (!cancelled) setError(parseError(err) || "Couldn't load currencies");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return { currencies, loading, error };
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;

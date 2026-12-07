@@ -230,6 +230,11 @@
 }
 
 // Exchange rate · Transfer fee · Total debit
+.amountError {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: #d92d20;
+}
 .quote {
   display: flex;
   align-items: center;
@@ -250,6 +255,16 @@
 .quoteLabel {
   font-size: 12px;
   color: #667085;
+}
+.rateTimer {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #fbfee6;
+  color: #758604;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .quoteValue {
   font-size: 14px;
@@ -596,9 +611,94 @@
   color: #344054;
   white-space: nowrap;
 }
+.fileMeta[data-failed] {
+  color: #d92d20;
+  white-space: normal;
+}
+.retryBtn {
+  border: 0;
+  background: none;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #758604;
+  cursor: pointer;
+}
 .fileAction {
   display: flex;
   flex-shrink: 0;
+}
+// Document Details: one card per file (Figma 16022:194586 · 16022:194589)
+.docEntry {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid #eaecf0;
+  border-radius: 16px;
+  background: #fcfcfd;
+  overflow: hidden;
+
+  &[data-open] { border-color: #ffd84d; }
+}
+.docEntryHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+
+  .docEntry[data-open] & {
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f2f4f7;
+  }
+}
+.docPill {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 1234px;
+  background: #fff3f0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: #db340b;
+}
+.docBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.docFooter {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.docRemove,
+.docSave {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+
+  &:disabled { cursor: not-allowed; opacity: 0.6; }
+}
+.docRemove { color: #667085; }
+.docSave {
+  border-color: #758604;
+  color: #758604;
+
+  &:hover:not(:disabled) { background: #f8fde0; }
 }
 .docTypes {
   display: flex;
@@ -854,6 +954,86 @@
   .resolvedBank { padding: 12px; }
   .moreCard[data-open] { padding: 16px; }
   .bankFooter { flex-wrap: wrap; }
+}
+
+
+// ─── Authorise Transaction (16007:183199) ───
+.authBody { gap: 0; }
+.authForm {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+.authSub {
+  font-size: 16px;
+  line-height: 1.5;
+  color: #667085;
+}
+.authPin {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.authState {
+  display: flex;
+  justify-content: center;
+  padding: 18px 0;
+}
+.authMessage {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #f2f4f7;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #475467;
+
+  &[data-tone="danger"] { background: #fef3f2; color: #d92d20; }
+  &[data-tone="warning"] { padding: 0; background: none; font-size: 13px; color: #b54708; }
+  &[data-tone="success"] { background: #ecfdf3; color: #027a48; }
+}
+// "Forgot your PIN? Reset PIN" under the Authorise button
+.authFootWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: -24px;
+}
+.authFoot {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  color: #667085;
+}
+.authLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  color: #758604;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { text-decoration: underline; }
+  &:disabled { color: #98a2b3; cursor: default; }
+}
+.authBtn {
+  width: 100%;
+  height: 48px;
+  padding: 0 32px;
+  font-size: 16px;
+  color: #101828;
+
+  &:disabled {
+    background: #eaecf0;
+    color: #98a2b3;
+    cursor: not-allowed;
+  }
+}
+
+@media (max-width: 40em) {
+  .authForm { gap: 28px; }
+  .authPin { gap: 8px; }
 }
 
 

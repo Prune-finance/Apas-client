@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Menu, NumberInput, Switch, Textarea, UnstyledButton } from "@mantine/core";
 import { useForm, zodResolver } from "@mantine/form";
@@ -14,8 +14,26 @@ import {
 } from "@/ui/components/InputWithLabel";
 import countries from "@/assets/countries.json";
 import { Icon } from "./Icon";
-import DocumentDetails, { isDocumentComplete, PaymentDocument } from "./DocumentDetails";
+import DocumentDetails, {
+  isDocumentComplete,
+  isDocumentFilled,
+  isDocumentSaved,
+  PaymentDocument,
+} from "./DocumentDetails";
+import useNotification from "@/lib/hooks/notification";
 import ChooseBankModal, { DEPOSIT_BANKS } from "./ChooseBankModal";
+import AuthorizeModal from "./AuthorizeModal";
+import {
+  convert,
+  CurrencyAnchor,
+  quoteFor,
+  useCurrencyOptions,
+  useSendMoneyCurrencies,
+  useSendMoneyRate,
+  uploadSendMoneyDocument,
+  deleteSendMoneyDocument,
+} from "./currencyOptions";
+import { parseError } from "@/lib/actions/auth";
 import ReviewAndPay, { ReviewData } from "./ReviewAndPay";
 import PaymentStatus, { openEvidencePicker, PaymentState, StatusData, TimelineStep } from "./PaymentStatus";
 import dayjs from "dayjs";
@@ -41,13 +59,6 @@ const COUNTRY_OPTIONS = (countries as { code: string; name: string; enabled: str
   .map((c) => ({ value: c.code, label: c.name }));
 
 const STEPS = ["Transfer details", "Review and Pay"];
-
-/**
- * Exchange quote for the amount entered. There is no business-side quote/fee
- * endpoint yet, so this stays empty: "Recipient gets", the exchange rate,
- * transfer fee and total debit show "—" until the API is connected.
- */
-type Quote = { receiveAmount: number; rate: number; fee: number; totalDebit: number };
 
 /**
  * Bank found from the SWIFT/BIC or routing number (Figma 16007:181884).
@@ -101,7 +112,21 @@ function Steps({ active }: { active: number }) {
   );
 }
 
-function CurrencyPill({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+type PillCurrency = { code: string; name?: string };
+
+function CurrencyPill({
+  value,
+  onChange,
+  label,
+  currencies,
+  loading,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  label: string;
+  currencies: PillCurrency[];
+  loading?: boolean;
+}) {
   return (
     <Menu position="bottom-start" withinPortal shadow="md">
       <Menu.Target>
@@ -112,16 +137,23 @@ function CurrencyPill({ value, onChange, label }: { value: string; onChange: (v:
         </UnstyledButton>
       </Menu.Target>
       <Menu.Dropdown>
-        {CURRENCIES.map((c) => (
-          <Menu.Item
-            key={c.code}
-            leftSection={<CountryFlag code={c.code} size={16} round />}
-            onClick={() => onChange(c.code)}
-            fz={12}
-          >
-            {c.code}
-          </Menu.Item>
-        ))}
+        {loading ? (
+          <Menu.Item disabled fz={12}>Loading…</Menu.Item>
+        ) : !currencies.length ? (
+          <Menu.Item disabled fz={12}>No currencies available</Menu.Item>
+        ) : (
+          currencies.map((c) => (
+            <Menu.Item
+              key={c.code}
+              leftSection={<CountryFlag code={c.code} size={16} round />}
+              onClick={() => onChange(c.code)}
+              fz={12}
+              title={c.name}
+            >
+              {c.code}
+            </Menu.Item>
+          ))
+        )}
       </Menu.Dropdown>
     </Menu>
   );
@@ -173,7 +205,88 @@ export default function SendMoney() {
   const [sendCurrency, setSendCurrency] = useState("NGN");
   const [receiveCurrency, setReceiveCurrency] = useState("GBP");
   const [sendAmount, setSendAmount] = useState<number | string>("");
-  const quote = null as Quote | null; // see Quote above
+  // Either amount can be typed; the other is worked out from the rate.
+  // The side typed last stays as entered when the rate refreshes.
+  const [receiveInput, setReceiveInput] = useState<number | string>("");
+  const [typedSide, setTypedSide] = useState<"send" | "receive">("send");
+
+  // The side picked last is sent to /send-money/currency-options (?from= or
+  // ?to=); the answer lists what the other side can be, with rate and fees.
+  const [anchor, setAnchor] = useState<CurrencyAnchor>({ side: "from", code: "NGN" });
+  const { options, loading: optionsLoading, error: optionsError } = useCurrencyOptions(anchor);
+
+  // currencies offered on the side opposite the one picked last
+  const counterpart = useMemo(
+    () =>
+      options.map((o) => ({
+        code: anchor.side === "from" ? o.to : o.from,
+        name: o.currency?.name,
+      })),
+    [options, anchor.side]
+  );
+  // 1. GET /send-money/currencies fills both pickers ("send" and "receive")
+  // 2. picking one calls /send-money/currency-options with ?from= or ?to=
+  const { currencies, loading: currenciesLoading } = useSendMoneyCurrencies();
+  const sendList = currencies.send;
+  const receiveList = currencies.receive;
+
+  // start from a sending currency the API offers (NGN until it answers)
+  useEffect(() => {
+    const first = currencies.send[0]?.code;
+    if (!first || currencies.send.some((c) => c.code === sendCurrency)) return;
+    setSendCurrency(first);
+    setAnchor({ side: "from", code: first });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currencies.send]);
+
+  // keep the other side valid: if it isn't offered for this pick, use the
+  // first offered one that its picker lists (e.g. ?to=GBP may offer USD as a
+  // sending currency even though /currencies only lists NGN to send)
+  useEffect(() => {
+    if (optionsLoading || !counterpart.length) return;
+    const current = anchor.side === "from" ? receiveCurrency : sendCurrency;
+    if (counterpart.some((c) => c.code === current)) return;
+    const listed = anchor.side === "from" ? currencies.receive : currencies.send;
+    const next =
+      counterpart.find((c) => !listed.length || listed.some((l) => l.code === c.code)) ??
+      counterpart[0];
+    if (anchor.side === "from") setReceiveCurrency(next.code);
+    else setSendCurrency(next.code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [counterpart, optionsLoading, currencies]);
+
+  const pair = options.find((o) => o.from === sendCurrency && o.to === receiveCurrency);
+
+  // Live rate for the chosen pair: GET /send-money/rates?from=&to=, refreshed
+  // every minute. Waits for the options so it isn't asked for a pair that is
+  // about to change.
+  const rateReady = !optionsLoading && !!pair;
+  const {
+    direction: liveRate,
+    loading: rateLoading,
+    error: rateError,
+    label: rateCountdown,
+  } = useSendMoneyRate(
+    rateReady ? sendCurrency : null,
+    rateReady ? receiveCurrency : null,
+    // after Continue the quote is locked: no more refreshes
+    active !== 0
+  );
+  // the live rate wins; the options' figures cover the moment before it answers
+  const rateInfo = liveRate ?? pair;
+  const symbolFor = (code: string) =>
+    [...currencies.send, ...currencies.receive].find((c) => c.code === code)?.symbol ??
+    options.find((o) => o.currency?.code === code)?.currency.symbol ??
+    symbolOf(code);
+
+  const pickSend = (code: string) => {
+    setSendCurrency(code);
+    setAnchor({ side: "from", code });
+  };
+  const pickReceive = (code: string) => {
+    setReceiveCurrency(code);
+    setAnchor({ side: "to", code });
+  };
   const resolvedBank = null as ResolvedBank | null; // see ResolvedBank above
 
   const [showAddress, setShowAddress] = useState(false);
@@ -183,9 +296,16 @@ export default function SendMoney() {
   const [expandedDoc, setExpandedDoc] = useState<string | null>(null);
   const [addingDoc, setAddingDoc] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  // the authorisation PIN, kept for the payment request once the API exists
+  const [authPin, setAuthPin] = useState<string | null>(null);
   const [bankOpen, setBankOpen] = useState(false);
   const [depositBank, setDepositBank] = useState<string | null>(null);
   const [proof, setProof] = useState<File | null>(null);
+  // proof of payment upload (POST /send-money/documents, purpose PROOF_OF_PAYMENT)
+  const [proofUpload, setProofUpload] = useState<"uploading" | "uploaded" | "failed">("uploaded");
+  const [proofError, setProofError] = useState<string | null>(null);
+  const [proofDocumentId, setProofDocumentId] = useState<string | null>(null);
   const [accountExpired, setAccountExpired] = useState(false);
   // After "Submit payment": the API will report the real state; it starts as verifying
   const [paymentState, setPaymentState] = useState<PaymentState>("verifying");
@@ -208,30 +328,83 @@ export default function SendMoney() {
     validate: zodResolver(transferSchema),
   });
 
-  const amount = Number(sendAmount) || 0;
+  // the amount sent: typed, or worked out from what the recipient should get
+  const amount =
+    typedSide === "send"
+      ? Number(sendAmount) || 0
+      : convert(rateInfo, Number(receiveInput) || 0, "send") ?? 0;
+  const quote = amount ? quoteFor(rateInfo, amount) : null;
+  const limits = quoteFor(rateInfo, 0);
+  const amountError = !amount || !limits
+    ? null
+    : limits.min != null && amount < limits.min
+      ? `Minimum is ${money(limits.min)} ${sendCurrency}`
+      : limits.max != null && amount > limits.max
+        ? `Maximum is ${money(limits.max)} ${sendCurrency}`
+        : null;
+  const pairError = optionsLoading
+    ? null
+    : !pair
+      ? optionsError
+        ? "Couldn't load exchange rates. Try again."
+        : `${sendCurrency} to ${receiveCurrency} isn't available`
+      : rateError;
 
   const documentError = !submitted
     ? null
     : documents.length === 0
       ? "Add a document to continue"
-      : documents.some((d) => !isDocumentComplete(d))
-        ? "Choose a type and add a number for each document"
-        : null;
+      : documents.some((d) => d.upload === "uploading")
+        ? "Wait for the documents to finish saving"
+        : documents.some((d) => !isDocumentFilled(d))
+          ? "Choose a type and add a number for each document"
+          : documents.some((d) => !isDocumentSaved(d))
+            ? "Save each document before you continue"
+            : null;
+
+  const { handleError } = useNotification();
+
+  /**
+   * Every document has to be saved (its own Save button) before Continue or
+   * Submit. If one isn't, say so, open it and stop.
+   */
+  const ensureDocumentsSaved = () => {
+    const pending = documents.find((d) => !isDocumentComplete(d));
+    if (!pending) return true;
+    setSubmitted(true);
+    setExpandedDoc(pending.id);
+    handleError(
+      "Save your documents first",
+      pending.upload === "uploading"
+        ? "A document is still saving. Wait for it to finish."
+        : !isDocumentFilled(pending)
+          ? "Choose a type, add its number and click Save on each document."
+          : "Click Save on each document before you continue."
+    );
+    return false;
+  };
 
   const swap = () => {
     setSendCurrency(receiveCurrency);
     setReceiveCurrency(sendCurrency);
+    // the new sending currency becomes the pick: look up its options
+    setAnchor({ side: "from", code: receiveCurrency });
   };
 
   const handleContinue = () => {
     setSubmitted(true);
     const formInvalid = form.validate().hasErrors;
-    const docsInvalid = documents.length === 0 || documents.some((d) => !isDocumentComplete(d));
-    if (docsInvalid && documents.length) {
-      // open the first document still missing its type or number
-      setExpandedDoc(documents.find((d) => !isDocumentComplete(d))?.id ?? null);
-    }
-    if (formInvalid || docsInvalid || !amount || sendCurrency === receiveCurrency) return;
+    // unsaved documents: notify and open the first one
+    const docsInvalid = documents.length === 0 || !ensureDocumentsSaved();
+    if (formInvalid || docsInvalid || !amount || !pair || amountError || (rateError && !liveRate)) return;
+    // Continue → Authorise Transaction → Choose bank
+    setAuthOpen(true);
+  };
+
+  const handleAuthorize = (pin: string) => {
+    // TODO: verify the PIN with the API before moving on
+    setAuthPin(pin);
+    setAuthOpen(false);
     setBankOpen(true);
   };
 
@@ -243,7 +416,7 @@ export default function SendMoney() {
       [a.line1, a.line2, a.city, a.postalCode, countryName(a.country)].filter(Boolean).join(", ");
     const q = quote;
     // "Pay exactly" is the total debit (amount + fees); without a quote it falls back to the amount
-    const payAmountText = `${symbolOf(sendCurrency)}${new Intl.NumberFormat("en-US", {
+    const payAmountText = `${symbolFor(sendCurrency)}${new Intl.NumberFormat("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(q ? q.totalDebit : amount)}`;
@@ -268,7 +441,7 @@ export default function SendMoney() {
             return fee != null ? `${fee}%` : "—";
           })(),
         },
-        { label: "Transaction fee", value: q ? `${money(q.fee)} ${sendCurrency}` : "—" },
+        { label: "Transaction fee", value: q ? `${money(q.fee)} ${q.feeCurrency}` : "—" },
       ],
       totalDebit: q ? `${money(q.totalDebit)} ${sendCurrency}` : "—",
       narration: v.narration,
@@ -290,6 +463,11 @@ export default function SendMoney() {
   };
 
   const submitPayment = () => {
+    if (!ensureDocumentsSaved()) {
+      // the documents live on the details step
+      setActive(0);
+      return;
+    }
     // POST the payment here once the API is connected
     const now = dayjs();
     setSubmittedAt(now);
@@ -299,16 +477,37 @@ export default function SendMoney() {
     window.scrollTo({ top: 0 });
   };
 
-  const replaceEvidence = (file: File) => {
-    // upload the new evidence here once the API is connected
+  // attach (or clear) the proof of payment, uploading it straight away
+  const attachProof = async (file: File | null) => {
+    // the previous proof is removed or replaced: delete it on the API too
+    if (proofDocumentId) deleteSendMoneyDocument(proofDocumentId).catch(() => {});
     setProof(file);
+    setProofError(null);
+    setProofDocumentId(null);
+    if (!file) return;
+    setProofUpload("uploading");
+    try {
+      const saved = await uploadSendMoneyDocument(file, "PROOF_OF_PAYMENT");
+      setProofDocumentId(saved.id);
+      setProofUpload("uploaded");
+    } catch (err) {
+      setProofError(parseError(err) || "Upload failed");
+      setProofUpload("failed");
+    }
+  };
+
+  const replaceEvidence = (file: File) => {
+    attachProof(file);
     setEvidenceAt(dayjs());
     setPaymentState("verifying");
   };
 
   const startOver = () => {
+    setAuthPin(null);
     form.reset();
     setSendAmount("");
+    setReceiveInput("");
+    setTypedSide("send");
     setDocuments([]);
     setExpandedDoc(null);
     setAddingDoc(false);
@@ -316,7 +515,11 @@ export default function SendMoney() {
     setShowAddress(false);
     setMoreDetails(false);
     setDepositBank(null);
+    // clear locally only: the proof belongs to the payment just submitted
     setProof(null);
+    setProofDocumentId(null);
+    setProofError(null);
+    setProofUpload("uploaded");
     setAccountExpired(false);
     setPaymentState("verifying");
     setActive(0);
@@ -405,7 +608,10 @@ export default function SendMoney() {
         <ReviewAndPay
           data={reviewData()}
           proof={proof}
-          onProof={setProof}
+          onProof={attachProof}
+          proofUpload={proofUpload}
+          proofError={proofError}
+          onRetryProof={() => proof && attachProof(proof)}
           onEdit={() => setActive(0)}
           onExpiredChange={setAccountExpired}
         />
@@ -416,21 +622,30 @@ export default function SendMoney() {
           <section className={styles.card} aria-label="Amount">
             <div className={styles.amounts}>
               <div className={`${styles.amountCard} ${styles.amountCardSend}`}>
-                <CurrencyPill label="Sending currency" value={sendCurrency} onChange={setSendCurrency} />
+                <CurrencyPill
+                  label="Sending currency"
+                  value={sendCurrency}
+                  onChange={pickSend}
+                  currencies={sendList}
+                  loading={currenciesLoading}
+                />
                 <div className={styles.amountText}>
                   <span className={styles.amountLabel}>You send</span>
                   <NumberInput
                     aria-label="Amount you send"
                     variant="unstyled"
                     classNames={{ input: styles.amountInput }}
-                    prefix={symbolOf(sendCurrency)}
-                    placeholder={`${symbolOf(sendCurrency)}0`}
+                    prefix={symbolFor(sendCurrency)}
+                    placeholder={`${symbolFor(sendCurrency)}0`}
                     thousandSeparator=","
                     decimalScale={2}
                     allowNegative={false}
                     hideControls
-                    value={sendAmount}
-                    onChange={setSendAmount}
+                    value={typedSide === "send" ? sendAmount : amount || ""}
+                    onChange={(v) => {
+                      setTypedSide("send");
+                      setSendAmount(v);
+                    }}
                   />
                 </div>
               </div>
@@ -442,24 +657,51 @@ export default function SendMoney() {
               <div className={`${styles.amountCard} ${styles.amountCardReceive}`}>
                 <div className={styles.amountText}>
                   <span className={styles.amountLabel}>Recipient gets</span>
-                  <span className={styles.amountValue}>
-                    {quote ? `${symbolOf(receiveCurrency)}${money(quote.receiveAmount)}` : "—"}
-                  </span>
+                  <NumberInput
+                    aria-label="Amount the recipient gets"
+                    variant="unstyled"
+                    classNames={{ input: styles.amountInput }}
+                    prefix={symbolFor(receiveCurrency)}
+                    placeholder={`${symbolFor(receiveCurrency)}0`}
+                    thousandSeparator=","
+                    decimalScale={2}
+                    allowNegative={false}
+                    hideControls
+                    disabled={!rateInfo}
+                    value={typedSide === "receive" ? receiveInput : quote?.receiveAmount || ""}
+                    onChange={(v) => {
+                      setTypedSide("receive");
+                      setReceiveInput(v);
+                    }}
+                  />
                 </div>
-                <CurrencyPill label="Receiving currency" value={receiveCurrency} onChange={setReceiveCurrency} />
+                <CurrencyPill
+                  label="Receiving currency"
+                  value={receiveCurrency}
+                  onChange={pickReceive}
+                  currencies={receiveList}
+                  loading={currenciesLoading}
+                />
               </div>
             </div>
 
             <div className={styles.quote}>
               <div className={styles.quoteItem}>
-                <span className={styles.quoteLabel}>Exchange rate</span>
+                <span className={styles.quoteLabel}>
+                  Exchange rate
+                  {rateReady && (
+                    <span className={styles.rateTimer} aria-live="off" title="The rate refreshes every minute">
+                      {rateLoading ? "Updating…" : `Refreshes in ${rateCountdown}`}
+                    </span>
+                  )}
+                </span>
                 <span className={styles.quoteValue}>
-                  {quote ? `1 ${receiveCurrency} = ${money(quote.rate)} ${sendCurrency}` : "—"}
+                  {optionsLoading ? "…" : rateInfo?.displayRate ?? "—"}
                 </span>
               </div>
               <div className={styles.quoteItem}>
                 <span className={styles.quoteLabel}>Transfer fee</span>
-                <span className={styles.quoteValue}>{quote ? `${money(quote.fee)} ${sendCurrency}` : "—"}</span>
+                <span className={styles.quoteValue}>{quote ? `${money(quote.fee)} ${quote.feeCurrency}` : "—"}</span>
               </div>
               <div className={styles.quoteItem}>
                 <span className={styles.quoteLabel}>Total debit</span>
@@ -468,6 +710,11 @@ export default function SendMoney() {
                 </span>
               </div>
             </div>
+            {(amountError || pairError) && (
+              <p className={styles.amountError} role="alert">
+                {amountError ?? pairError}
+              </p>
+            )}
           </section>
 
           {/* Beneficiary details (+ address) */}
@@ -640,7 +887,7 @@ export default function SendMoney() {
             miw={159}
             fz={16}
             fw={500}
-            disabled={!proof || accountExpired}
+            disabled={!proof || proofUpload !== "uploaded" || accountExpired}
             action={submitPayment}
           />
         ) : (
@@ -648,6 +895,12 @@ export default function SendMoney() {
         )}
       </div>
       )}
+
+      <AuthorizeModal
+        opened={authOpen}
+        onClose={() => setAuthOpen(false)}
+        onAuthorize={handleAuthorize}
+      />
 
       <ChooseBankModal
         opened={bankOpen}

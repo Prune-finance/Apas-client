@@ -125,7 +125,9 @@ export interface OnboardingProfile {
     pending: number;
   } | null;
 }
-import { IconExclamationMark } from "@tabler/icons-react";
+import { IconCheck, IconExclamationMark } from "@tabler/icons-react";
+import Cookies from "js-cookie";
+import { PrimaryBtn } from "@/ui/components/Buttons";
 import classes from "./styles.module.scss";
 
 function parseDDMMYYYY(dateStr: string | null | undefined): Date | null {
@@ -315,6 +317,50 @@ function OnboardingPage() {
               <Flex justify="center" align="center" h={300}>
                 <Loader color="rgba(151, 173, 5)" size="lg" type="dots" />
               </Flex>
+            ) : profile?.status === "APPROVED" ? (
+              // Approved: onboarding is over. The contact person gets an
+              // activation link to set up the dashboard login, which is a
+              // separate account from this onboarding one.
+              <Box>
+                <Alert
+                  title="Your application has been approved"
+                  mb={24}
+                  color="#12B76A"
+                  p={16}
+                  variant="outline"
+                  icon={
+                    <ThemeIcon radius="xl" size={24} color="#12B76A">
+                      <IconCheck size={16} />
+                    </ThemeIcon>
+                  }
+                  styles={{
+                    root: { background: "#ECFDF3", padding: "16px" },
+                    title: {
+                      color: "var(--prune-text-gray-700)",
+                      fontSize: "14px",
+                      fontWeight: 700,
+                    },
+                    message: {
+                      color: "var(--prune-text-gray-500)",
+                      fontSize: "12px",
+                      fontWeight: 400,
+                    },
+                  }}
+                >
+                  We sent an activation link to{" "}
+                  <b>{profile.contactPerson?.email || profile.email}</b>. Use it to set
+                  your password, then sign in to your business dashboard. Check
+                  your spam folder if you can&apos;t find it.
+                </Alert>
+                <PrimaryBtn
+                  text="Go to sign in"
+                  action={() => {
+                    // this onboarding session can't open the dashboard
+                    Cookies.remove("auth");
+                    window.location.replace("/auth/login");
+                  }}
+                />
+              </Box>
             ) : profile?.status === "PENDING_CUSTOMER" && profile?.documentReview?.state === "CHANGES_REQUESTED" ? (
               <ChangesRequestedScreen
                 profile={profile}

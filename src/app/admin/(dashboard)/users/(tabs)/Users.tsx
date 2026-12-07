@@ -301,8 +301,8 @@ export default function Users() {
         // a Super Admin already has everything
         if (row.role?.toLowerCase().replace(/[^a-z]/g, "") === "superadmin")
           return false;
-        // privileges are adjusted on top of roles: no role, nothing to manage
-        if (Array.isArray(row.roles) && row.roles.length === 0) return false;
+        // hidden when the admin has no role (the table's Role column is empty)
+        if (!row.role?.trim()) return false;
       }
       return true;
     });
@@ -329,7 +329,7 @@ export default function Users() {
       </TableTd>
       <TableTd>{element.firstName}</TableTd>
       <TableTd>{element.lastName}</TableTd>
-      <TableTd tt="capitalize">{element.role.toLowerCase()}</TableTd>
+      <TableTd tt="capitalize">{element.role?.toLowerCase() || "—"}</TableTd>
       <TableTd>{dayjs(element.createdAt).format("ddd DD MMM YYYY")}</TableTd>
       <TableTd>
         {element.lastLogIn ? dayjs(element.lastLogIn).fromNow() : "Nil"}

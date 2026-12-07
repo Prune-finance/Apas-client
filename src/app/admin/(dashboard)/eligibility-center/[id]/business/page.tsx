@@ -121,8 +121,12 @@ export default function SingleEligibilityBusiness() {
         `/business/onboarding/admin/${detail.reference}/approve`,
         { tier }
       );
+      // the activation link goes to the contact person, not the business inbox
       const email =
-        detail.business?.businessEmail ?? (business as any)?.contactEmail ?? "";
+        detail.contactPerson?.email ||
+        business?.contactEmail ||
+        detail.business?.businessEmail ||
+        "";
       setActivationEmail(email);
       closeTier();
       openActivateSuccess();

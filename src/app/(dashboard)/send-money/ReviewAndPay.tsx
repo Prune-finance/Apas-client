@@ -1,10 +1,12 @@
 "use client";
 
 import { ReactNode, useEffect, useState } from "react";
-import { CopyButton, UnstyledButton } from "@mantine/core";
+import { CopyButton, Loader, UnstyledButton } from "@mantine/core";
+import { IconInfoCircle } from "@tabler/icons-react";
 import { Dropzone, MIME_TYPES } from "@mantine/dropzone";
 import dayjs from "dayjs";
 import { Icon } from "./Icon";
+import { rejectionMessage, UPLOAD_MAX_BYTES } from "./currencyOptions";
 import { FileIcon, fileSize, PaymentDocument } from "./DocumentDetails";
 import styles from "./styles.module.scss";
 
@@ -93,12 +95,14 @@ function FileStatus({
   actions,
   onToggle,
   open,
+  state = "uploaded",
 }: {
   file: File;
   meta: string;
   actions?: ReactNode;
   onToggle?: () => void;
   open?: boolean;
+  state?: "uploading" | "uploaded" | "failed";
 }) {
   return (
     <div className={styles.fileRow}>
@@ -106,8 +110,14 @@ function FileStatus({
         <FileIcon name={file.name} />
         <span className={styles.fileText}>
           <span className={styles.fileName}>{file.name}</span>
-          <span className={styles.fileMeta}>
-            <Icon name="check-circle" />
+          <span className={styles.fileMeta} data-failed={state === "failed" || undefined}>
+            {state === "uploading" ? (
+              <Loader size={12} color="#97ad05" />
+            ) : state === "failed" ? (
+              <IconInfoCircle size={14} aria-hidden="true" />
+            ) : (
+              <Icon name="check-circle" />
+            )}
             {meta}
           </span>
         </span>
@@ -123,16 +133,26 @@ export default function ReviewAndPay({
   data,
   proof,
   onProof,
+  proofUpload = "uploaded",
+  proofError,
+  onRetryProof,
   onEdit,
   onExpiredChange,
 }: {
   data: ReviewData;
   proof: File | null;
   onProof: (file: File | null) => void;
+  /** POST /send-money/documents (purpose PROOF_OF_PAYMENT) for the attached proof */
+  proofUpload?: "uploading" | "uploaded" | "failed";
+  proofError?: string | null;
+  onRetryProof?: () => void;
   onEdit: () => void;
   /** Tells the page when the account expires, so it can turn off Submit payment */
   onExpiredChange?: (expired: boolean) => void;
 }) {
+  // a proof file turned away before upload (wrong type or over 5MB)
+  const [proofRejected, setProofRejected] = useState<string | null>(null);
+
   // The virtual account expires 30 minutes after it is shown
   const newDeadline = () => dayjs().add(ACCOUNT_LIFETIME_SECONDS, "second");
   const [deadline, setDeadline] = useState(newDeadline);
@@ -253,9 +273,21 @@ export default function ReviewAndPay({
           {proof ? (
             <FileStatus
               file={proof}
-              meta={`${fileSize(proof.size)} · Uploaded`}
+              state={proofUpload}
+              meta={
+                proofUpload === "uploading"
+                  ? `${fileSize(proof.size)} · Uploading…`
+                  : proofUpload === "failed"
+                    ? proofError || "Upload failed"
+                    : `${fileSize(proof.size)} · Uploaded`
+              }
               actions={
                 <span className={styles.fileActions}>
+                  {proofUpload === "failed" && onRetryProof && (
+                    <button type="button" className={styles.retryBtn} onClick={onRetryProof}>
+                      Retry
+                    </button>
+                  )}
                   <UnstyledButton onClick={() => preview(proof)} aria-label="View proof of payment">
                     <Icon name="eye" />
                   </UnstyledButton>
@@ -266,10 +298,19 @@ export default function ReviewAndPay({
               }
             />
           ) : (
+            <>
             <Dropzone
               className={styles.dropzone}
-              onDrop={(files) => files[0] && onProof(files[0])}
+              data-error={proofRejected ? true : undefined}
+              onDrop={(files) => {
+                setProofRejected(null);
+                if (files[0]) onProof(files[0]);
+              }}
+              onReject={(rejections) =>
+                setProofRejected(rejectionMessage(rejections[0]?.errors.map((e) => e.code) ?? []))
+              }
               accept={[MIME_TYPES.jpeg, MIME_TYPES.png, MIME_TYPES.pdf]}
+              maxSize={UPLOAD_MAX_BYTES}
               multiple={false}
             >
               <div className={styles.dropInner}>
@@ -277,9 +318,15 @@ export default function ReviewAndPay({
                 <span className={styles.dropText}>
                   Drag &amp; drop file to Upload or <span>Browse</span>
                 </span>
-                <span className={styles.dropFormats}>Supported formats: JPEG, PNG, PDF</span>
+                <span className={styles.dropFormats}>Supported formats: JPEG, PNG, PDF · 5MB max</span>
               </div>
             </Dropzone>
+            {proofRejected && (
+              <span className={styles.docError} role="alert">
+                <IconInfoCircle size={12} aria-hidden="true" /> {proofRejected}
+              </span>
+            )}
+            </>
           )}
         </section>
       </div>

@@ -1,0 +1,95 @@
+// Transaction PIN forms: used in the Authorise Transaction modal and in Settings.
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  p { margin: 0; }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #344054;
+}
+
+.pin {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+
+.hint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #98a2b3;
+}
+
+.fieldError {
+  font-size: 12px;
+  color: #d92d20;
+}
+
+.message {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #f2f4f7;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #475467;
+
+  strong { font-weight: 600; color: #344054; }
+
+  &[data-tone="danger"] { background: #fef3f2; color: #d92d20; }
+  &[data-tone="success"] { background: #ecfdf3; color: #027a48; }
+}
+
+.resend {
+  font-size: 13px;
+  color: #667085;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  color: #758604;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { text-decoration: underline; }
+  &:disabled { color: #98a2b3; cursor: default; }
+}
+
+// same look as the Authorise button
+.submit {
+  width: 100%;
+  height: 48px;
+  margin-top: 8px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: 9999px;
+  background: #c1dd06;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  color: #101828;
+  cursor: pointer;
+
+  &:disabled {
+    background: #eaecf0;
+    color: #98a2b3;
+    cursor: not-allowed;
+  }
+}
+
+@media (max-width: 480px) {
+  .pin { gap: 8px; }
+}

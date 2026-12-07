@@ -736,6 +736,13 @@
 }
 
 // ─── Bank found from the SWIFT/BIC (16007:181884) ───
+.bankChecking {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #667085;
+}
 .resolvedBank {
   display: flex;
   align-items: flex-start;
@@ -947,6 +954,12 @@
   line-height: 1;
   color: #344054;
   cursor: pointer;
+
+  &:disabled {
+    background: #eaecf0;
+    color: #98a2b3;
+    cursor: not-allowed;
+  }
 }
 
 @media (max-width: 40em) {

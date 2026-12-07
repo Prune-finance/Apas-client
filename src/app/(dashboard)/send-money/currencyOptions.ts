@@ -2,9 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import createAxiosInstance from "@/lib/axios";
 import { parseError } from "@/lib/actions/auth";
 
-// Send Money currency pairs. Lives on the accounts service (like rates);
-// change the service here if the backend says otherwise.
-const axios = createAxiosInstance("accounts");
+// Send Money API: NEXT_PUBLIC_SEND_MONEY_URL, else the accounts service.
+const axios = createAxiosInstance("sendMoney");
 const ENDPOINT = "/send-money/currency-options";
 
 export interface CurrencyInfo {
@@ -118,6 +117,7 @@ export function useSendMoneyCurrencies() {
     receive: [],
   });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,8 +127,9 @@ export function useSendMoneyCurrencies() {
         if (!cancelled)
           setCurrencies({ send: data?.data?.send ?? [], receive: data?.data?.receive ?? [] });
       })
-      .catch(() => {
-        // keep the lists empty; the pills say nothing is available
+      .catch((err) => {
+        // keep the lists empty and say why
+        if (!cancelled) setError(parseError(err) || "Couldn't load currencies");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -138,7 +139,7 @@ export function useSendMoneyCurrencies() {
     };
   }, []);
 
-  return { currencies, loading };
+  return { currencies, loading, error };
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;

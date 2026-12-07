@@ -1,29 +1,72 @@
 "use client";
 
-import { useState } from "react";
-import { Modal, UnstyledButton } from "@mantine/core";
+import { useEffect, useState } from "react";
+import { Loader, Modal, UnstyledButton } from "@mantine/core";
+import { apiErrorMessage, CollectionBank, fetchCollectionBanks } from "./transfers";
 import { Icon } from "./Icon";
 import styles from "./styles.module.scss";
 
 // Figma: Choose bank to deposit to (16007:183726)
 
-// Fees from the design; replace with the API's figures once available
-export const DEPOSIT_BANKS = [
-  { id: "fidelity", name: "Fidelity Bank", logo: "bank-fidelity", feePercent: 2.5 },
-  { id: "premium-trust", name: "Premium Trust Bank", logo: "bank-premium-trust", feePercent: 2.5 },
-  { id: "providus", name: "Providus Bank", logo: "bank-providus", feePercent: 2.5 },
+// The design's logos, used when the API gives none for a bank of that name
+const KNOWN_LOGOS: [RegExp, string][] = [
+  [/fidelity/i, "bank-fidelity"],
+  [/premiums*trust/i, "bank-premium-trust"],
+  [/providus/i, "bank-providus"],
 ];
+
+function BankLogo({ bank }: { bank: CollectionBank }) {
+  if (bank.logo)
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={bank.logo} alt="" width={40} height={40} />;
+  const known = KNOWN_LOGOS.find(([re]) => re.test(bank.name))?.[1];
+  return known ? <Icon name={known} ext="png" /> : <Icon name="bank" />;
+}
 
 export default function ChooseBankModal({
   opened,
   onClose,
   onContinue,
+  currency,
+  transferId,
+  submitting,
+  error,
 }: {
   opened: boolean;
   onClose: () => void;
-  onContinue: (bankId: string) => void;
+  /** with the chosen bank: the page submits the transfer */
+  onContinue: (bank: CollectionBank) => void;
+  /** the sending currency and draft: passed to GET /send-money/collection-banks */
+  currency: string;
+  transferId?: string | null;
+  submitting?: boolean;
+  /** why the submit failed */
+  error?: string | null;
 }) {
-  const [selected, setSelected] = useState<string>(DEPOSIT_BANKS[0].id);
+  const [banks, setBanks] = useState<CollectionBank[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!opened) return;
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+    fetchCollectionBanks({ currency, transferId: transferId ?? undefined })
+      .then((list) => {
+        if (cancelled) return;
+        setBanks(list);
+        setSelected((s) => (s && list.some((b) => b.id === s) ? s : list[0]?.id ?? null));
+      })
+      .catch((err) => !cancelled && setLoadError(apiErrorMessage(err, "Couldn't load the banks")))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [opened, currency, transferId]);
+
+  const chosen = banks.find((b) => b.id === selected) ?? null;
 
   return (
     <Modal
@@ -47,8 +90,17 @@ export default function ChooseBankModal({
         </UnstyledButton>
       </div>
 
+      {loading ? (
+        <div className={styles.authState}>
+          <Loader size="sm" color="#97ad05" />
+        </div>
+      ) : loadError ? (
+        <p className={styles.authMessage} data-tone="danger" role="alert">{loadError}</p>
+      ) : !banks.length ? (
+        <p className={styles.authMessage}>No bank is available to deposit to right now.</p>
+      ) : (
       <div className={styles.bankList} role="radiogroup" aria-label="Bank to deposit to">
-        {DEPOSIT_BANKS.map((bank) => {
+        {banks.map((bank) => {
           const active = bank.id === selected;
           return (
             <UnstyledButton
@@ -57,20 +109,28 @@ export default function ChooseBankModal({
               aria-checked={active}
               className={styles.bankOption}
               data-selected={active || undefined}
+              disabled={submitting}
               onClick={() => setSelected(bank.id)}
             >
               <span className={styles.bankLogo}>
-                <Icon name={bank.logo} ext="png" />
+                <BankLogo bank={bank} />
               </span>
               <span className={styles.bankText}>
                 <span className={styles.bankName}>{bank.name}</span>
-                <span className={styles.bankFee}>Transaction fee {bank.feePercent}%</span>
+                {bank.feePercent != null && (
+                  <span className={styles.bankFee}>Transaction fee {bank.feePercent}%</span>
+                )}
               </span>
               {active ? <Icon name="radio-on" /> : <span className={styles.radioOff} aria-hidden="true" />}
             </UnstyledButton>
           );
         })}
       </div>
+      )}
+
+      {error && (
+        <p className={styles.authMessage} data-tone="danger" role="alert">{error}</p>
+      )}
 
       <div className={styles.bankDivider} />
 
@@ -78,8 +138,13 @@ export default function ChooseBankModal({
         <button type="button" className={`${styles.pillBtn} ${styles.cancelBtn} ${styles.pillBtnLg}`} onClick={onClose}>
           Cancel
         </button>
-        <button type="button" className={styles.payBtn} onClick={() => onContinue(selected)}>
-          Continue to payment
+        <button
+          type="button"
+          className={styles.payBtn}
+          disabled={!chosen || submitting}
+          onClick={() => chosen && onContinue(chosen)}
+        >
+          {submitting ? "Submitting…" : "Continue to payment"}
         </button>
       </div>
     </Modal>

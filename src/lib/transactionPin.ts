@@ -2,8 +2,8 @@ import axios from "axios";
 import createAxiosInstance from "@/lib/axios";
 import { parseError } from "@/lib/actions/auth";
 
-// The Send Money transaction PIN (accounts service, like the rest of /send-money).
-const api = createAxiosInstance("accounts");
+// The Send Money transaction PIN (same service as the rest of /send-money).
+const api = createAxiosInstance("sendMoney");
 
 /** The PIN and the reset code are both 6 digits. */
 export const PIN_LENGTH = 6;

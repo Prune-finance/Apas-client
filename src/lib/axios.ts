@@ -6,6 +6,12 @@ export const BASEURL = {
   accounts: process.env.NEXT_PUBLIC_ACCOUNTS_URL,
   questionnaire: process.env.NEXT_PUBLIC_QUESTIONNAIRE_URL,
   payouts: process.env.NEXT_PUBLIC_PAYOUT_URL,
+  // Send Money (/send-money/*) is a v2 API on the accounts service:
+  // NEXT_PUBLIC_ACCOUNTS_URL with /v1 swapped for /v2, unless
+  // NEXT_PUBLIC_SEND_MONEY_URL says otherwise.
+  sendMoney:
+    process.env.NEXT_PUBLIC_SEND_MONEY_URL ||
+    process.env.NEXT_PUBLIC_ACCOUNTS_URL?.replace(/\/v1\/?$/, "/v2"),
 };
 
 export const ADMIN_ACCESS_CHANGED_EVENT = "admin-access-changed";

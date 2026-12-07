@@ -44,7 +44,15 @@ const CIRCLE_FLAGS = "https://cdn.jsdelivr.net/gh/HatScripts/circle-flags/flags"
 export default function CountryFlag({ code, size = 20, style, round }: CountryFlagProps) {
   const upper = (code ?? "").toUpperCase();
   // Shared currencies (EUR) win over whatever country code came with them
-  const isoCode = currencyToCountry[upper] ?? (upper.length === 2 ? upper.toLowerCase() : null);
+  // Other 3-letter currency codes start with their country (CAD → CA, JPY → JP); X.. codes
+  // (XOF, XAF…) belong to no single country
+  const isoCode =
+    currencyToCountry[upper] ??
+    (upper.length === 2
+      ? upper.toLowerCase()
+      : /^[A-WYZ][A-Z]{2}$/.test(upper)
+        ? upper.slice(0, 2).toLowerCase()
+        : null);
   // Sources to try in turn when one has no flag for the code; after the last, the emoji below
   const sources = isoCode
     ? round
@@ -71,7 +79,8 @@ export default function CountryFlag({ code, size = 20, style, round }: CountryFl
   return (
     <span
       style={{
-        fontSize: size, lineHeight: 1, flexShrink: 0, ...style,
+        // same box as the images, so a fallback doesn't push its row out of line
+        width: size, height: size, fontSize: size * 0.85, lineHeight: 1, flexShrink: 0, ...style,
         display: "inline-flex", alignItems: "center", justifyContent: "center", overflow: "hidden",
       }}
       role="img"

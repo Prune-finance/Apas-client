@@ -7,7 +7,7 @@ import { useForm, zodResolver } from "@mantine/form";
 import { z } from "zod";
 
 import { PrimaryBtn } from "@/ui/components/Buttons";
-import CountryFlag from "@/ui/components/CountryFlag";
+import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import {
   SelectInputWithInsideLabel,
   TextInputWithInsideLabel,
@@ -146,7 +146,13 @@ function CurrencyPill({
           data-empty={!value || undefined}
           aria-label={`${label}: ${value ?? "not selected"}`}
         >
-          {value ? <CountryFlag code={value} size={16} round /> : null}
+          {value ? (
+            <CountryFlag
+              code={currencyFlagCode(value, currencies.find((c) => c.code === value)?.countryCode)}
+              size={16}
+              round
+            />
+          ) : null}
           {value ?? "Select"}
           <Icon name="chevron-down" />
         </UnstyledButton>
@@ -165,7 +171,7 @@ function CurrencyPill({
           currencies.map((c) => (
             <Menu.Item
               key={c.code}
-              leftSection={<CountryFlag code={c.code} size={16} round />}
+              leftSection={<CountryFlag code={currencyFlagCode(c.code, c.countryCode)} size={16} round />}
               onClick={() => onChange(c.code)}
               fz={12}
               title={c.name}

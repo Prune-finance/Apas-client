@@ -36,7 +36,7 @@ export type RateDirection = Omit<CurrencyOption, "currency">;
 export type CurrencyAnchor = { side: "from" | "to"; code: string };
 
 /** A currency a picker can list. */
-export type PillCurrency = { code: string; name?: string; symbol?: string };
+export type PillCurrency = { code: string; name?: string; symbol?: string; countryCode?: string };
 
 /** What one /send-money/currency-options call gave each picker. */
 export type CurrencyLists = {
@@ -53,7 +53,7 @@ const EMPTY_LISTS: CurrencyListState = { send: [], receive: [], options: [], loa
 const asCurrency = (c: unknown): PillCurrency | null => {
   if (typeof c === "string") return { code: c };
   const o = c as Partial<CurrencyInfo> | null;
-  return o?.code ? { code: o.code, name: o.name, symbol: o.symbol } : null;
+  return o?.code ? { code: o.code, name: o.name, symbol: o.symbol, countryCode: o.countryCode } : null;
 };
 
 const unique = (list: (PillCurrency | null)[]) => {

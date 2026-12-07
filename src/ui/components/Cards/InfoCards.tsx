@@ -82,7 +82,7 @@ export default function InfoCards({
             ))}
         </Stack>
       ) : (
-        <Flex justify="space-between" flex={1}>
+        <Flex justify="space-between" flex={1} className={styles.info__cards__row}>
           {details.length === 0 && !loading && (
             <Box display="grid" style={{ placeContent: "center" }} mx="auto">
               <Text

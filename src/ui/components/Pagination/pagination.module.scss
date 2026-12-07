@@ -1,31 +1,114 @@
+// Pagination bar: round page buttons + "Prev"/"Next" text on the left,
+// "10 / page" select on the right, inside a white rounded card
 .pagination__container {
   margin-top: 20px;
-  padding-inline: 20px;
+  padding: 16px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: var(--prune-text-gray-700);
+  gap: 12px;
+  background: #fff;
+  border: 1px solid #f2f4f7;
+  border-radius: 12px;
 }
 
-.pagination {
-  height: 28;
-  & > div {
-    gap: 0;
+// Page numbers
+.control {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 9999px !important;
+  border: 1px solid #f2f4f7;
+  background: #fff;
+  color: var(--prune-primary-600, #97ad05);
+  font-size: 14px;
+  font-weight: 600;
+
+  &:hover:not([data-disabled]):not([data-active]) {
+    background: #fafafa;
   }
 
-  .control {
-    border-radius: 0;
-    border: 1px solid var(--prune-text-gray-200);
-    color: var(--prune-text-gray-400);
-    border-right: none;
+  &[data-active] {
+    background: #fbfee6;
+    border-color: #fbfee6;
+    color: #344054;
+    font-weight: 500;
+  }
+}
 
-    &:last-child {
-      border-right: 1px solid var(--prune-text-gray-200);
+.dots {
+  min-width: 44px;
+  height: 44px;
+  color: var(--prune-primary-600, #97ad05);
+}
+
+// "Prev" / "Next": plain text, no button outline
+.control.edge {
+  min-width: auto;
+  padding: 0 4px;
+  border: none;
+  background: transparent !important;
+
+  &[data-disabled] {
+    opacity: 1;
+    cursor: default;
+
+    .prev,
+    .next {
+      color: #d0d5dd;
+      font-weight: 400;
     }
   }
+}
 
-  [data-active="true"] {
-    /* Your CSS styles here */
-    color: var(--prune-primary-600);
+.prev {
+  font-size: 16px;
+  color: #758604;
+  font-weight: 700;
+}
+
+.next {
+  font-size: 16px;
+  font-weight: 700;
+  color: #758604;
+}
+
+// "10 / page" select
+.size__input {
+  height: 44px;
+  border: 1px solid #f2f4f7;
+  border-radius: 8px;
+  background: #fff;
+  color: #344054;
+  font-size: 14px;
+  padding-left: 16px;
+  cursor: pointer;
+}
+
+// Phones: smaller buttons so pager and select share one row
+@media (max-width: 48em) {
+  .pagination__container {
+    padding: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .control,
+  .dots {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+
+  .prev,
+  .next {
+    font-size: 14px;
+  }
+
+  .size__input {
+    height: 36px;
+    font-size: 13px;
+    padding-left: 12px;
   }
 }

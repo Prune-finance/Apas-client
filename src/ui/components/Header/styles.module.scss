@@ -39,9 +39,54 @@
     display: flex;
     align-items: center;
     gap: 12px;
+    flex-shrink: 0;
 
     .profile__text {
       color: var(--prune-text-gray-600);
+      white-space: nowrap;
     }
+  }
+}
+
+.header .search.admin__search {
+  flex: 0 1 56%;
+  margin-right: auto;
+  height: 36px;
+  min-width: 0;
+
+  .search__input {
+    height: 36px;
+    margin-left: 0;
+  }
+
+  .input {
+    // Override the global input radius for the admin header search.
+    border-radius: 9999px !important;
+    background-color: rgba(246, 246, 246, 0.85);
+  }
+}
+
+// Phones and small tablets: tighter spacing, search and name hidden
+@media (max-width: 48em) {
+  .header {
+    gap: 12px;
+    padding: 0 16px;
+
+    .notification {
+      gap: 12px;
+    }
+
+    .profile .profile__text {
+      display: none;
+    }
+  }
+
+  .header .search.admin__search {
+    display: none;
+  }
+
+  .header .notification + .profile,
+  .header > :global(.mantine-Switch-root) {
+    margin-left: auto;
   }
 }

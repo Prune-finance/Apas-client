@@ -19,7 +19,7 @@ import { useDisclosure } from "@mantine/hooks";
 import { useForm, zodResolver } from "@mantine/form";
 import { parseError } from "@/lib/actions/auth";
 import { validateRequest } from "@/lib/schema";
-import ModalComponent from "@/app/admin/(dashboard)/accounts/modal";
+import ModalComponent from "@/ui/section/accounts/Modals";
 import { IconBrandLinktree } from "@tabler/icons-react";
 
 import useNotification from "@/lib/hooks/notification";
@@ -157,7 +157,7 @@ export default function Account() {
           },
         ]}
       />
-      <Paper p={28} mt={20} mih="calc(100vh - 150px)">
+      <Paper p={{ base: 16, sm: 28 }} mt={20} mih="calc(100vh - 150px)">
         <IssuedAccountHead
           loading={loading}
           account={account}

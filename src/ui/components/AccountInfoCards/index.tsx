@@ -102,7 +102,7 @@ export default function AccountInfoCards({
         </GridCol>
         <GridCol span={{ base: 12, md: 7 }}>
           <Grid>
-            <GridCol span={6}>
+            <GridCol span={{ base: 12, xs: 6 }}>
               <FlowCard
                 title="Total Inflow"
                 total={meta?.totalInflow || 0}
@@ -111,7 +111,7 @@ export default function AccountInfoCards({
                 currency={currency}
               />
             </GridCol>
-            <GridCol span={6}>
+            <GridCol span={{ base: 12, xs: 6 }}>
               <FlowCard
                 title="Total Outflow"
                 total={meta?.totalOutflow || 0}
@@ -123,7 +123,7 @@ export default function AccountInfoCards({
         </GridCol>
         <GridCol span={{ base: 12, md: 5 }}>
           <Grid>
-            <GridCol span={6}>
+            <GridCol span={{ base: 12, xs: 6 }}>
               <StatusCard
                 title="Active Account"
                 total={meta?.activeAccounts || 0}
@@ -136,7 +136,7 @@ export default function AccountInfoCards({
                 }
               />
             </GridCol>
-            <GridCol span={6}>
+            <GridCol span={{ base: 12, xs: 6 }}>
               <StatusCard
                 title="Inactive Account"
                 total={meta?.inactiveAccounts || 0}

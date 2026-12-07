@@ -35,7 +35,7 @@ export const Analytics = ({
 
   return (
     <Grid>
-      <GridCol span={8.3}>
+      <GridCol span={{ base: 12, lg: 8.3 }}>
         <TransactionStatistics
           setChartFrequency={setChartFrequency}
           lineData={monthlyData}
@@ -43,7 +43,7 @@ export const Analytics = ({
         />
       </GridCol>
 
-      <GridCol span={3.7}>
+      <GridCol span={{ base: 12, lg: 3.7 }}>
         <Paper
           px="auto"
           style={{ border: "1px solid #f5f5f5" }}
@@ -51,7 +51,7 @@ export const Analytics = ({
           h="100%"
           pt={20}
         >
-          <Flex px={10} justify="space-between" align="center">
+          <Flex px={10} justify="space-between" align="center" wrap="wrap" gap={12}>
             <Text fz={16} fw={600} tt="capitalize">
               Transaction Volume
             </Text>

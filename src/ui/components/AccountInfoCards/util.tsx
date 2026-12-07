@@ -34,7 +34,7 @@ accounts ${accountType === "Payout" ? "created" : "onboarded"}`
 accounts ${accountType === "Payout" ? "created" : "onboarded"}`;
 
   return (
-    <Group justify="space-between" align="start">
+    <Group justify="space-between" align="start" wrap="wrap">
       <Group gap={11}>
         <Text fz={12} fw={400} c="var(--prune-text-gray-400)">
           {title}

@@ -12,7 +12,13 @@ import {
   TabsTab,
   Text,
 } from "@mantine/core";
-import { IconKey, IconLock, IconSearch, IconTags } from "@tabler/icons-react";
+import {
+  IconKey,
+  IconLock,
+  IconPassword,
+  IconSearch,
+  IconTags,
+} from "@tabler/icons-react";
 
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -33,6 +39,7 @@ import { Suspense, useMemo, useState } from "react";
 import Keys from "./(tabs)/keys";
 import useNotification from "@/lib/hooks/notification";
 import Pricing from "./(tabs)/pricing";
+import TransactionPin from "./(tabs)/pin";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 
 import createAxiosInstance from "@/lib/axios";
@@ -124,6 +131,7 @@ function Users() {
     { title: "Change Password", value: "Password", icon: IconLock },
     { title: "API Keys & Webhooks", value: "Keys", icon: IconKey },
     { title: "Pricing Plan", value: "Pricing", icon: IconTags },
+    { title: "Transaction PIN", value: "Pin", icon: IconPassword },
   ];
 
   return (
@@ -256,6 +264,10 @@ function Users() {
 
           <TabsPanel value="Pricing">
             <Pricing />
+          </TabsPanel>
+
+          <TabsPanel value="Pin" keepMounted={false}>
+            <TransactionPin />
           </TabsPanel>
 
           {/* 

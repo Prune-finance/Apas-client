@@ -164,7 +164,7 @@ export default function BusinessDefaultAccount() {
         ]}
       />
 
-      <Paper p={28} mt={20} mih="calc(100vh - 150px)">
+      <Paper p={{ base: 16, sm: 28 }} mt={20} mih="calc(100vh - 150px)">
         <DefaultAccountHead
           loading={loading}
           account={account}

@@ -39,7 +39,7 @@ import { useTransactions } from "@/lib/hooks/transactions";
 import dayjs from "dayjs";
 import { DynamicSkeleton } from "@/lib/static";
 
-import EmptyImage from "@/assets/empty.png";
+import EmptyImage from "@/assets/img/empty.png";
 
 export default function Account() {
   const params = useParams<{ id: string }>();
@@ -177,7 +177,7 @@ export default function Account() {
 
       <div className={styles.grid__container}>
         <Grid>
-          <GridCol span={3}>
+          <GridCol span={{ base: 12, md: 3 }}>
             <Grid>
               <GridCol span={12}>
                 <div className={styles.card__one__container}>
@@ -242,7 +242,7 @@ export default function Account() {
             </Grid>
           </GridCol>
 
-          <GridCol span={9}>
+          <GridCol span={{ base: 12, md: 9 }}>
             <div className={styles.payout__table}>
               <Text className={styles.table__text} lts={0.5} fz={10} fw={600}>
                 Recent Transactions
@@ -289,9 +289,9 @@ export default function Account() {
             </div>
           </GridCol>
 
-          <GridCol span={8} mih={500}>
+          <GridCol span={{ base: 12, md: 8 }} mih={500}>
             <Paper py={20} h="100%" px={14}>
-              <Flex px={10} justify="space-between" align="center">
+              <Flex px={10} justify="space-between" align="center" wrap="wrap" gap={12}>
                 <Text fz={10} fw={600} tt="uppercase">
                   Transaction Statistics
                 </Text>
@@ -380,9 +380,9 @@ export default function Account() {
             </Paper>
           </GridCol>
 
-          <GridCol span={4}>
+          <GridCol span={{ base: 12, md: 4 }}>
             <Paper py={20} h="100%" px={16}>
-              <Flex px={10} justify="space-between" align="center">
+              <Flex px={10} justify="space-between" align="center" wrap="wrap" gap={12}>
                 <Text fz={10} fw={600} tt="uppercase">
                   Transaction Volume
                 </Text>
@@ -418,7 +418,7 @@ export default function Account() {
                 {donutData.map((item, index) => {
                   if (item.name === "Other") return;
                   return (
-                    <Flex key={index} justify="space-between">
+                    <Flex key={index} justify="space-between" wrap="wrap" gap={12}>
                       <Flex align="center" gap={5}>
                         <IconSquareFilled color={item.color} size={14} />
                         <Text fz={12} c="#98A2B3">

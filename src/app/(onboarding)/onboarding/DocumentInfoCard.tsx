@@ -1,5 +1,5 @@
 import { PrimaryBtn } from "@/ui/components/Buttons";
-import { Box, Flex, Group, Stack, Text } from "@mantine/core";
+import { Box, Flex, Text } from "@mantine/core";
 import { IconEdit } from "@tabler/icons-react";
 import React from "react";
 import { DocumentPreview } from "./DocumentPreview";
@@ -16,7 +16,7 @@ function DocumentInfoCard({ setActive, form }: DocumentInfoCard) {
     form.values;
   return (
     <Box p={24} bg="#F2F4F7" mt={24} style={{ borderRadius: 8 }}>
-      <Flex align="center" justify="space-between" w="100%">
+      <Flex align="center" justify="space-between" w="100%" wrap="wrap" gap={12}>
         <Text c="var(--prune-text-gray-700)" fz={16} fw={700}>
           Business Document
         </Text>
@@ -32,7 +32,7 @@ function DocumentInfoCard({ setActive, form }: DocumentInfoCard) {
       </Flex>
 
       <Box mt={24}>
-        <Flex gap={24} w="100%" mt={16}>
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }} mt={16}>
           <DocumentPreview
             label="CAC Certificate"
             title="CAC Certificate"
@@ -40,19 +40,17 @@ function DocumentInfoCard({ setActive, form }: DocumentInfoCard) {
           />
           <DocumentPreview label="Memart" title="Memart" value={mermat} />
         </Flex>
-        <Flex gap={24} w="100%" mt={16}>
+        <Flex gap={24} w="100%" direction={{ base: "column", sm: "row" }} mt={16}>
           <DocumentPreview
             label="AML Compliance Framework"
             title="AML Compliance Framework"
             value={amlCompliance}
           />
-          {operationalLicense && (
-            <DocumentPreview
-              label="Operational License"
-              title="Operational License"
-              value={operationalLicense}
-            />
-          )}
+          <DocumentPreview
+            label="Operational License"
+            title="Operational License"
+            value={operationalLicense ?? undefined}
+          />
         </Flex>
       </Box>
     </Box>

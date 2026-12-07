@@ -26,25 +26,25 @@ export default function Header() {
     setLoading(true);
     setTimeout(() => {
       Cookies.remove("auth");
-      push("/auth/onboarding/login");
+      push("/auth/login");
       setLoading(false);
     }, 2000);
   };
 
   return (
-    <Container size={1200} h="100%">
-      <Flex justify="space-between" align="center" h="100%">
-        <Stack gap={4}>
-          <Text fz={16} fw={500} c="var(--prune-text-gray-700)" lh={1}>
+    <Container size={1200} h="100%" px={{ base: 16, sm: "md" }}>
+      <Flex justify="space-between" align="center" h="100%" gap={12} wrap="nowrap">
+        <Stack gap={4} style={{ minWidth: 0 }}>
+          <Text fz={16} fw={500} c="var(--prune-text-gray-700)" lh={1} truncate="end">
             Hello, {business?.businessName || ""}
           </Text>
-          <Text fz={14} fw={400} c="var(--prune-text-gray-500)" lh={1}>
+          <Text fz={14} fw={400} c="var(--prune-text-gray-500)" lh={1} visibleFrom="sm">
             You’re one step closer to your API account
           </Text>
         </Stack>
 
-        <Group gap={34}>
-          <Group>
+        <Group gap={34} wrap="nowrap" style={{ flexShrink: 0 }}>
+          <Group wrap="nowrap">
             <ThemeIcon
               variant="light"
               color="var(--prune-text-gray-700)"
@@ -53,7 +53,7 @@ export default function Header() {
             >
               <IconHeadset />
             </ThemeIcon>
-            <Text fz={14}>
+            <Text fz={14} visibleFrom="md">
               Need Help?{" "}
               <Text
                 span

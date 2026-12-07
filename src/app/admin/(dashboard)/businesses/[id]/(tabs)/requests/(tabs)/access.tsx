@@ -66,7 +66,7 @@ const RequestAccess = ({ title, date, status }: IProps) => {
       </Text>
 
       <Grid mt={20} className={styles.grid__container}>
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly
             classNames={{
@@ -84,7 +84,7 @@ const RequestAccess = ({ title, date, status }: IProps) => {
           />
         </GridCol>
 
-        <GridCol span={4} className={styles.grid}>
+        <GridCol span={{ base: 12, sm: 6, md: 4 }} className={styles.grid}>
           <TextInput
             readOnly
             classNames={{

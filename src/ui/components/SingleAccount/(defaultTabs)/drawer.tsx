@@ -25,6 +25,7 @@ import { BadgeComponent } from "@/ui/components/Badge";
 import { PrimaryBtn } from "@/ui/components/Buttons";
 import Transaction from "@/lib/store/transaction";
 
+import { CanInAdmin } from "@/lib/hooks/privileges";
 type Props = {
   // close: () => void;
   // transaction: TransactionType | null;
@@ -122,7 +123,7 @@ export const AccountTransactionDrawer = ({}: Props) => {
 
         <Stack gap={28}>
           {Object.entries(beneficiaryDetails).map(([key, value], index) => (
-            <Group key={index} justify="space-between">
+            <Group key={index} justify="space-between" wrap="wrap">
               <Text fz={14} c="var(--prune-text-gray-400)" fw={400}>
                 {`${key}:`}
               </Text>
@@ -142,7 +143,7 @@ export const AccountTransactionDrawer = ({}: Props) => {
 
         <Stack gap={28}>
           {Object.entries(intermediaryDetails).map(([key, value], index) => (
-            <Group key={index} justify="space-between">
+            <Group key={index} justify="space-between" wrap="wrap">
               <Text fz={14} c="var(--prune-text-gray-400)" fw={400}>
                 {`${key}:`}
               </Text>
@@ -162,7 +163,7 @@ export const AccountTransactionDrawer = ({}: Props) => {
 
         <Stack gap={28} mb={20}>
           {Object.entries(otherDetails).map(([key, value], index) => (
-            <Group key={index} justify="space-between">
+            <Group key={index} justify="space-between" wrap="wrap">
               <Text fz={14} c="var(--prune-text-gray-400)" fw={400}>
                 {`${key}:`}
               </Text>
@@ -174,15 +175,17 @@ export const AccountTransactionDrawer = ({}: Props) => {
           ))}
         </Stack>
 
-        <PrimaryBtn
-          icon={IconCircleArrowDown}
-          text="Download Receipt"
-          fullWidth
-          //   flex={1}
-          mt={"auto"}
-          mb="md"
-          fw={600}
-        />
+        <CanInAdmin do="transactions.download-statement">
+          <PrimaryBtn
+            icon={IconCircleArrowDown}
+            text="Download Receipt"
+            fullWidth
+            //   flex={1}
+            mt={"auto"}
+            mb="md"
+            fw={600}
+          />
+        </CanInAdmin>
       </Box>
     </Drawer>
   );

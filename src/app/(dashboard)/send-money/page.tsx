@@ -884,7 +884,7 @@ export default function SendMoney() {
         />
       ) : (
       <div className={styles.row}>
-        <div className={styles.leftCol}>
+        <div className={`${styles.leftCol} ${styles.formCol}`}>
           {/* You send ⇄ Recipient gets */}
           <section className={styles.card} aria-label="Amount">
             <div className={styles.amounts}>
@@ -904,9 +904,8 @@ export default function SendMoney() {
                     aria-label="Amount you send"
                     variant="unstyled"
                     classNames={{ input: styles.amountInput }}
-                    data-fit={amountFit(symbolFor(sendCurrency), typedSide === "send" ? sendAmount : amount)}
-                    prefix={symbolFor(sendCurrency)}
-                    placeholder={`${symbolFor(sendCurrency)}0`}
+                    data-fit={amountFit("", typedSide === "send" ? sendAmount : amount)}
+                    placeholder="0"
                     thousandSeparator=","
                     decimalScale={2}
                     allowNegative={false}
@@ -932,9 +931,8 @@ export default function SendMoney() {
                     aria-label="Amount the recipient gets"
                     variant="unstyled"
                     classNames={{ input: styles.amountInput }}
-                    data-fit={amountFit(symbolFor(receiveCurrency), typedSide === "receive" ? receiveInput : quote?.receiveAmount)}
-                    prefix={symbolFor(receiveCurrency)}
-                    placeholder={`${symbolFor(receiveCurrency)}0`}
+                    data-fit={amountFit("", typedSide === "receive" ? receiveInput : quote?.receiveAmount)}
+                    placeholder="0"
                     thousandSeparator=","
                     decimalScale={2}
                     allowNegative={false}

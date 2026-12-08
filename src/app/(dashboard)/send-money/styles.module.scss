@@ -111,6 +111,8 @@
   align-items: flex-start;
   gap: 24px;
   padding-bottom: 32px;
+  // lets .docCard tell whether it sits beside the amount card or has wrapped under it
+  container-type: inline-size;
 }
 .leftCol {
   display: flex;
@@ -118,6 +120,13 @@
   flex-direction: column;
   gap: 24px;
   min-width: 0;
+}
+// Send step: 596px wide in the design (16007:180808). It keeps that width, and
+// the document card wraps underneath when the two don't fit side by side; it
+// only gets narrower when the page itself is narrower than 596px.
+.formCol {
+  flex: 0 0 596px;
+  max-width: 100%;
 }
 .card {
   display: flex;
@@ -139,19 +148,26 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  flex-shrink: 0;
-  width: 266.586px;
+  // 266.586 × 76 in the design; gives way a little when the column is narrower than 596px
+  flex: 0 1 266.586px;
+  min-width: 0;
   height: 76px;
   padding: 0 16px 0 11px;
 
-  // the notched card shape from the design
-  &::before {
+  // The notched card shape from the design, never stretched so the notch stays
+  // round: ::before pins the shape's notch end to the right, and when the card
+  // is narrower than 266.586px ::after puts back the rounded left end it loses.
+  &::before,
+  &::after {
     content: "";
     position: absolute;
-    inset: 0;
+    top: 0;
+    bottom: 0;
     z-index: 0;
-    background: url("/images/send-money/card-send.svg") center / 100% 100% no-repeat;
+    background: url("/images/send-money/card-send.svg") right center / auto 100% no-repeat;
   }
+  &::before { left: 0; right: 0; }
+  &::after { left: 0; width: 12px; background-position: left center; }
 
   > * { position: relative; z-index: 1; }
 }
@@ -164,10 +180,12 @@
   padding: 0 11px 0 26px;
 
   // notch on the left: the same shape turned round
-  &::before {
+  &::before,
+  &::after {
     background-image: url("/images/send-money/card-receive.svg");
     transform: rotate(180deg);
   }
+  &::after { left: auto; right: 0; }
 }
 .amountText {
   display: flex;
@@ -191,6 +209,22 @@
   line-height: 1.2;
   color: #101828;
   transition: font-size 0.15s ease;
+
+  // The global input styles (ui/styles/globals.scss) give every NumberInput a
+  // border, a lime focus ring and a grey disabled fill, with selectors more
+  // specific than this class: the doubled class outranks them. The amount sits
+  // straight on the card, with no box round it, in every state.
+  &#{&},
+  &#{&}:focus,
+  &#{&}:focus-visible,
+  &#{&}:disabled,
+  &#{&}[data-disabled] {
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: none;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
 
   // long amounts get smaller so they fit the card (set from the amount's length)
   &[data-fit="md"] { font-size: 15px !important; }
@@ -1661,8 +1695,11 @@
 }
 
 // ─── Smaller screens ───
-@media (max-width: 75em) {
-  .docCard { width: 100%; }
+// Beside the amount card the document card is 364px (596 + 24 gap + 364 = 984).
+// When the row is narrower than that it wraps underneath: then it takes the
+// amount card's width.
+@container (max-width: 983.98px) {
+  .docCard { width: 596px; max-width: 100%; }
 }
 
 @media (max-width: 40em) {
@@ -1672,6 +1709,7 @@
   .amounts { flex-direction: column; gap: 0; }
   .amountCard,
   .amountCardReceive {
+    flex: none;
     width: 100%;
     margin: 0;
     padding: 0 12px;
@@ -1679,7 +1717,8 @@
     background: #f2f4f7;
     justify-content: space-between;
 
-    &::before { display: none; }
+    &::before,
+    &::after { display: none; }
   }
   .amountCardSend { flex-direction: row-reverse; }
   .swap {

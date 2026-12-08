@@ -118,6 +118,19 @@ function Steps({ active }: { active: number }) {
 }
 
 /**
+ * How small an amount's text must get to fit its card: by its length as shown
+ * ("₦111,111,111,111.00"). Short amounts keep the full size.
+ */
+const amountFit = (symbol: string, value: string | number | undefined | null) => {
+  const raw = String(value ?? "").replace(/[^\d.]/g, "");
+  if (!raw) return undefined;
+  const [whole, decimals] = raw.split(".");
+  const shown =
+    symbol.length + whole.length + Math.floor((whole.length - 1) / 3) + (decimals != null ? decimals.length + 1 : 0);
+  return shown <= 11 ? undefined : shown <= 14 ? "md" : shown <= 17 ? "sm" : "xs";
+};
+
+/**
  * Currency picker. Empty until a currency is picked; the list is fetched when
  * it opens (`onOpen`), with a loader meanwhile.
  */
@@ -871,7 +884,7 @@ export default function SendMoney() {
         />
       ) : (
       <div className={styles.row}>
-        <div className={styles.leftCol}>
+        <div className={`${styles.leftCol} ${styles.formCol}`}>
           {/* You send ⇄ Recipient gets */}
           <section className={styles.card} aria-label="Amount">
             <div className={styles.amounts}>
@@ -891,8 +904,8 @@ export default function SendMoney() {
                     aria-label="Amount you send"
                     variant="unstyled"
                     classNames={{ input: styles.amountInput }}
-                    prefix={symbolFor(sendCurrency)}
-                    placeholder={`${symbolFor(sendCurrency)}0`}
+                    data-fit={amountFit("", typedSide === "send" ? sendAmount : amount)}
+                    placeholder="0"
                     thousandSeparator=","
                     decimalScale={2}
                     allowNegative={false}
@@ -918,8 +931,8 @@ export default function SendMoney() {
                     aria-label="Amount the recipient gets"
                     variant="unstyled"
                     classNames={{ input: styles.amountInput }}
-                    prefix={symbolFor(receiveCurrency)}
-                    placeholder={`${symbolFor(receiveCurrency)}0`}
+                    data-fit={amountFit("", typedSide === "receive" ? receiveInput : quote?.receiveAmount)}
+                    placeholder="0"
                     thousandSeparator=","
                     decimalScale={2}
                     allowNegative={false}

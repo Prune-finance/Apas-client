@@ -6,6 +6,7 @@ import {
   PIN_LENGTH,
   PinStatus,
   RESET_CODE_LENGTH,
+  isPinFieldError,
   pinErrorMessage,
   requestPinReset,
   resetTransactionPin,
@@ -74,15 +75,22 @@ function NewPinFields({
   onEdit,
   boxSize,
   autoFocus,
+  pinError,
 }: {
   state: NewPin;
-  /** any change, so the parent can clear its error */
+  /** a digit typed, so the parent can clear its error */
   onEdit?: () => void;
   boxSize?: number;
   autoFocus?: boolean;
+  /** why the API refused the PIN, e.g. "PIN is too easy to guess…": shown at "New PIN" */
+  pinError?: string | null;
 }) {
   const { pin, confirm, step, direction } = state;
   const mismatch = confirm.length === PIN_LENGTH && pin !== confirm;
+  // the input reports "" when a step remounts: only a typed digit clears the error
+  const edited = (v: string) => {
+    if (v) onEdit?.();
+  };
   return (
     // keyed by step: each step mounts fresh, which plays the slide and focuses its first box
     <div key={step} className={styles.step} data-direction={direction}>
@@ -94,17 +102,24 @@ function NewPinFields({
               value={pin}
               onChange={(v) => {
                 state.setPin(v);
-                onEdit?.();
+                edited(v);
               }}
               boxSize={boxSize}
+              error={!!pinError}
               autoFocus={autoFocus || direction === "back"}
               aria-label="New PIN"
               className={styles.pin}
             />
           </Field>
-          <p className={styles.hint}>
-            Use {PIN_LENGTH} digits. Avoid repeated or consecutive digits like 111111 or 123456.
-          </p>
+          {pinError ? (
+            <p className={styles.fieldError} role="alert">
+              {pinError}
+            </p>
+          ) : (
+            <p className={styles.hint}>
+              Use {PIN_LENGTH} digits. Avoid repeated or consecutive digits like 111111 or 123456.
+            </p>
+          )}
         </>
       ) : (
         <Field label="Confirm PIN">
@@ -113,7 +128,7 @@ function NewPinFields({
             value={confirm}
             onChange={(v) => {
               state.setConfirm(v);
-              onEdit?.();
+              edited(v);
             }}
             boxSize={boxSize}
             error={mismatch}
@@ -175,12 +190,14 @@ export function SetPinForm({
 
   return (
     <form className={styles.form} onSubmit={submit}>
-      <NewPinFields state={newPin} onEdit={() => setError(null)} boxSize={boxSize} autoFocus />
-      {error && (
-        <p className={styles.message} data-tone="danger" role="alert">
-          {error}
-        </p>
-      )}
+      {/* the API's reason sits under the New PIN boxes it sends the user back to */}
+      <NewPinFields
+        state={newPin}
+        onEdit={() => setError(null)}
+        boxSize={boxSize}
+        autoFocus
+        pinError={error}
+      />
       <button
         type="submit"
         className={styles.submit}
@@ -218,6 +235,7 @@ export function ResetPinForm({
   const [otp, setOtp] = useState("");
   const newPin = useNewPin();
   const [error, setError] = useState<string | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [left, setLeft] = useState(expiresInSeconds);
 
@@ -251,7 +269,14 @@ export function ResetPinForm({
     try {
       onDone(await resetTransactionPin(otp, newPin.pin));
     } catch (err) {
-      setError(pinErrorMessage(err, "Couldn't reset your PIN"));
+      const message = pinErrorMessage(err, "Couldn't reset your PIN");
+      if (isPinFieldError(err)) {
+        // the new PIN was refused: back to "New PIN" with the reason under it
+        setPinError(message);
+        newPin.back();
+      } else {
+        setError(message);
+      }
     } finally {
       setSaving(false);
     }
@@ -287,7 +312,15 @@ export function ResetPinForm({
         </p>
       </Field>
 
-      <NewPinFields state={newPin} onEdit={() => setError(null)} boxSize={boxSize} />
+      <NewPinFields
+        state={newPin}
+        onEdit={() => {
+          setError(null);
+          setPinError(null);
+        }}
+        boxSize={boxSize}
+        pinError={pinError}
+      />
 
       {error && (
         <p className={styles.message} data-tone="danger" role="alert">

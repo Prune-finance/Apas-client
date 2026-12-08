@@ -47,8 +47,8 @@ export const isDocumentSaved = (doc: PaymentDocument) =>
 /** Ready to go with the transfer. */
 export const isDocumentComplete = (doc: PaymentDocument) => isDocumentFilled(doc) && isDocumentSaved(doc);
 
-/** The API's document kind for a chip label, e.g. "Purchase order" → PURCHASE_ORDER. */
-export const documentKind = (type: string) => type.trim().toUpperCase().replace(/s+/g, "_");
+/** The API's document kind: the chip label as shown, e.g. "Invoice" (as in the transfer sample). */
+export const documentKind = (type: string) => type.trim();
 
 export const fileSize = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)}mb` : `${Math.max(1, Math.round(bytes / 1024))}kb`;

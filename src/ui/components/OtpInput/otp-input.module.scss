@@ -8,6 +8,11 @@
   @media (max-width: 1440px), (max-height: 820px) {
     --otp-scale: 0.76;
   }
+
+  // phones: six boxes must fit a ~300px wide modal
+  @media (max-width: 30em) {
+    --otp-scale: 0.64;
+  }
 }
 
 .pinInput {

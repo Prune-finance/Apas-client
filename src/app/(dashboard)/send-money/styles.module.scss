@@ -999,7 +999,7 @@
   color: #667085;
 }
 .authPin {
-  justify-content: space-between;
+  justify-content: center;
   flex-wrap: nowrap;
 }
 .authState {
@@ -1062,7 +1062,6 @@
 
 @media (max-width: 40em) {
   .authForm { gap: 28px; }
-  .authPin { gap: 8px; }
 }
 
 

@@ -68,7 +68,6 @@ export default function TransactionPin() {
     description = `You haven't set a PIN yet. Create a ${PIN_LENGTH}-digit PIN to authorise payments.`;
     body = (
       <SetPinForm
-        boxSize={52}
         onDone={saved("PIN set", "Your transaction PIN has been set")}
       />
     );
@@ -79,7 +78,6 @@ export default function TransactionPin() {
       <Stack gap={16}>
         <ResetPinForm
           {...reset.sent}
-          boxSize={52}
           onResend={reset.request}
           resending={reset.sending}
           onDone={saved("PIN reset", "Your transaction PIN has been changed")}

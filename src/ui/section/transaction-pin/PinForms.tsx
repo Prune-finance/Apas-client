@@ -22,52 +22,118 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** "New PIN" + "Confirm PIN", shared by setting and resetting. */
+type PinStep = "pin" | "confirm";
+
+/**
+ * The new PIN, then its confirmation: one at a time. A full PIN moves on to
+ * "Confirm PIN" (after a moment, so the last digit is seen); "Change PIN" goes back.
+ */
+function useNewPin() {
+  const [pin, setPinValue] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [step, setStep] = useState<PinStep>("pin");
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
+
+  const toConfirm = useCallback(() => {
+    setDirection("forward");
+    setStep("confirm");
+  }, []);
+
+  // a full PIN: slide on to the confirmation
+  useEffect(() => {
+    if (step !== "pin" || pin.length !== PIN_LENGTH) return;
+    const t = setTimeout(toConfirm, 250);
+    return () => clearTimeout(t);
+  }, [pin, step, toConfirm]);
+
+  return {
+    pin,
+    confirm,
+    step,
+    direction,
+    /** both entered and the same */
+    ready: pin.length === PIN_LENGTH && pin === confirm,
+    setPin: setPinValue,
+    setConfirm,
+    toConfirm,
+    /** back to an empty "New PIN" ("Change PIN", or after the API refused the PIN) */
+    back: () => {
+      setDirection("back");
+      setStep("pin");
+      setPinValue("");
+      setConfirm("");
+    },
+  };
+}
+
+type NewPin = ReturnType<typeof useNewPin>;
+
+/** "New PIN", then "Confirm PIN" in its place; shared by setting and resetting. */
 function NewPinFields({
-  pin,
-  confirm,
-  onPin,
-  onConfirm,
+  state,
+  onEdit,
   boxSize,
   autoFocus,
 }: {
-  pin: string;
-  confirm: string;
-  onPin: (v: string) => void;
-  onConfirm: (v: string) => void;
+  state: NewPin;
+  /** any change, so the parent can clear its error */
+  onEdit?: () => void;
   boxSize?: number;
   autoFocus?: boolean;
 }) {
+  const { pin, confirm, step, direction } = state;
   const mismatch = confirm.length === PIN_LENGTH && pin !== confirm;
   return (
-    <>
-      <Field label="New PIN">
-        <OtpInput
-          length={PIN_LENGTH}
-          value={pin}
-          onChange={onPin}
-          boxSize={boxSize}
-          autoFocus={autoFocus}
-          aria-label="New PIN"
-          className={styles.pin}
-        />
-      </Field>
-      <Field label="Confirm PIN">
-        <OtpInput
-          length={PIN_LENGTH}
-          value={confirm}
-          onChange={onConfirm}
-          boxSize={boxSize}
-          error={mismatch}
-          aria-label="Confirm PIN"
-          className={styles.pin}
-        />
-        {mismatch && <p className={styles.fieldError}>The PINs don&apos;t match</p>}
-      </Field>
-      <p className={styles.hint}>
-        Use {PIN_LENGTH} digits. Avoid repeated or consecutive digits like 111111 or 123456.
-      </p>
-    </>
+    // keyed by step: each step mounts fresh, which plays the slide and focuses its first box
+    <div key={step} className={styles.step} data-direction={direction}>
+      {step === "pin" ? (
+        <>
+          <Field label="New PIN">
+            <OtpInput
+              length={PIN_LENGTH}
+              value={pin}
+              onChange={(v) => {
+                state.setPin(v);
+                onEdit?.();
+              }}
+              boxSize={boxSize}
+              autoFocus={autoFocus || direction === "back"}
+              aria-label="New PIN"
+              className={styles.pin}
+            />
+          </Field>
+          <p className={styles.hint}>
+            Use {PIN_LENGTH} digits. Avoid repeated or consecutive digits like 111111 or 123456.
+          </p>
+        </>
+      ) : (
+        <Field label="Confirm PIN">
+          <OtpInput
+            length={PIN_LENGTH}
+            value={confirm}
+            onChange={(v) => {
+              state.setConfirm(v);
+              onEdit?.();
+            }}
+            boxSize={boxSize}
+            error={mismatch}
+            autoFocus
+            aria-label="Confirm PIN"
+            className={styles.pin}
+          />
+          {mismatch ? (
+            <p className={styles.fieldError}>The PINs don&apos;t match. Try again or change your PIN.</p>
+          ) : (
+            <p className={styles.hint}>Enter the same {PIN_LENGTH} digits again.</p>
+          )}
+          <p className={styles.resend}>
+            <button type="button" className={styles.link} onClick={state.back}>
+              ← Change PIN
+            </button>
+          </p>
+        </Field>
+      )}
+    </div>
   );
 }
 
@@ -81,25 +147,27 @@ export function SetPinForm({
   submitText?: string;
   boxSize?: number;
 }) {
-  const [pin, setPin] = useState("");
-  const [confirm, setConfirm] = useState("");
+  const newPin = useNewPin();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const ready = pin.length === PIN_LENGTH && pin === confirm;
+  const onFirstStep = newPin.step === "pin";
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!ready || saving) return;
+    if (onFirstStep) {
+      if (newPin.pin.length === PIN_LENGTH) newPin.toConfirm();
+      return;
+    }
+    if (!newPin.ready || saving) return;
     setSaving(true);
     setError(null);
     try {
-      onDone(await setTransactionPin(pin));
+      onDone(await setTransactionPin(newPin.pin));
     } catch (err) {
       // e.g. "PIN is too easy to guess - avoid repeated or consecutive digits"
       setError(pinErrorMessage(err, "Couldn't set your PIN"));
-      setPin("");
-      setConfirm("");
+      newPin.back();
     } finally {
       setSaving(false);
     }
@@ -107,24 +175,18 @@ export function SetPinForm({
 
   return (
     <form className={styles.form} onSubmit={submit}>
-      <NewPinFields
-        pin={pin}
-        confirm={confirm}
-        onPin={(v) => {
-          setPin(v);
-          setError(null);
-        }}
-        onConfirm={setConfirm}
-        boxSize={boxSize}
-        autoFocus
-      />
+      <NewPinFields state={newPin} onEdit={() => setError(null)} boxSize={boxSize} autoFocus />
       {error && (
         <p className={styles.message} data-tone="danger" role="alert">
           {error}
         </p>
       )}
-      <button type="submit" className={styles.submit} disabled={!ready || saving}>
-        {saving ? "Setting PIN…" : submitText}
+      <button
+        type="submit"
+        className={styles.submit}
+        disabled={saving || (onFirstStep ? newPin.pin.length !== PIN_LENGTH : !newPin.ready)}
+      >
+        {saving ? "Setting PIN…" : onFirstStep ? "Continue" : submitText}
       </button>
     </form>
   );
@@ -154,8 +216,7 @@ export function ResetPinForm({
   boxSize?: number;
 }) {
   const [otp, setOtp] = useState("");
-  const [pin, setPin] = useState("");
-  const [confirm, setConfirm] = useState("");
+  const newPin = useNewPin();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [left, setLeft] = useState(expiresInSeconds);
@@ -175,16 +236,20 @@ export function ResetPinForm({
   }, [sentAt, expiresInSeconds]);
 
   const expired = !!expiresInSeconds && left === 0;
-  const ready =
-    otp.length === RESET_CODE_LENGTH && pin.length === PIN_LENGTH && pin === confirm && !expired;
+  const onFirstStep = newPin.step === "pin";
+  const ready = otp.length === RESET_CODE_LENGTH && newPin.ready && !expired;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (onFirstStep) {
+      if (newPin.pin.length === PIN_LENGTH) newPin.toConfirm();
+      return;
+    }
     if (!ready || saving) return;
     setSaving(true);
     setError(null);
     try {
-      onDone(await resetTransactionPin(otp, pin));
+      onDone(await resetTransactionPin(otp, newPin.pin));
     } catch (err) {
       setError(pinErrorMessage(err, "Couldn't reset your PIN"));
     } finally {
@@ -222,24 +287,19 @@ export function ResetPinForm({
         </p>
       </Field>
 
-      <NewPinFields
-        pin={pin}
-        confirm={confirm}
-        onPin={(v) => {
-          setPin(v);
-          setError(null);
-        }}
-        onConfirm={setConfirm}
-        boxSize={boxSize}
-      />
+      <NewPinFields state={newPin} onEdit={() => setError(null)} boxSize={boxSize} />
 
       {error && (
         <p className={styles.message} data-tone="danger" role="alert">
           {error}
         </p>
       )}
-      <button type="submit" className={styles.submit} disabled={!ready || saving}>
-        {saving ? "Resetting PIN…" : "Reset PIN"}
+      <button
+        type="submit"
+        className={styles.submit}
+        disabled={saving || (onFirstStep ? newPin.pin.length !== PIN_LENGTH : !ready)}
+      >
+        {saving ? "Resetting PIN…" : onFirstStep ? "Continue" : "Reset PIN"}
       </button>
     </form>
   );

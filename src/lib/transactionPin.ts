@@ -71,9 +71,23 @@ export async function resetTransactionPin(otp: string, newPin: string) {
  */
 export function pinErrorMessage(err: unknown, fallback = "Something went wrong. Try again.") {
   if (axios.isAxiosError(err)) {
-    const issues = (err.response?.data as { issues?: { message?: string }[] })?.issues;
-    const fromIssues = issues?.map((i) => i.message).filter(Boolean);
-    if (fromIssues?.length) return fromIssues.join(". ");
+    const issues = (err.response?.data as { issues?: unknown })?.issues;
+    const fromIssues = Array.isArray(issues)
+      ? issues
+          .map((i) => (typeof i === "string" ? i : (i as { message?: string })?.message))
+          .filter(Boolean)
+      : [];
+    if (fromIssues.length) return fromIssues.join(". ");
   }
   return parseError(err) || fallback;
+}
+
+/** Whether the API refused the PIN itself ("body.pin" / "body.newPin"), not e.g. the reset code. */
+export function isPinFieldError(err: unknown) {
+  if (!axios.isAxiosError(err)) return false;
+  const issues = (err.response?.data as { issues?: unknown })?.issues;
+  return (
+    Array.isArray(issues) &&
+    issues.some((i) => /(^|\.)(pin|newPin)$/.test((i as { field?: string })?.field ?? ""))
+  );
 }

@@ -118,6 +118,19 @@ function Steps({ active }: { active: number }) {
 }
 
 /**
+ * How small an amount's text must get to fit its card: by its length as shown
+ * ("₦111,111,111,111.00"). Short amounts keep the full size.
+ */
+const amountFit = (symbol: string, value: string | number | undefined | null) => {
+  const raw = String(value ?? "").replace(/[^\d.]/g, "");
+  if (!raw) return undefined;
+  const [whole, decimals] = raw.split(".");
+  const shown =
+    symbol.length + whole.length + Math.floor((whole.length - 1) / 3) + (decimals != null ? decimals.length + 1 : 0);
+  return shown <= 11 ? undefined : shown <= 14 ? "md" : shown <= 17 ? "sm" : "xs";
+};
+
+/**
  * Currency picker. Empty until a currency is picked; the list is fetched when
  * it opens (`onOpen`), with a loader meanwhile.
  */
@@ -891,6 +904,7 @@ export default function SendMoney() {
                     aria-label="Amount you send"
                     variant="unstyled"
                     classNames={{ input: styles.amountInput }}
+                    data-fit={amountFit(symbolFor(sendCurrency), typedSide === "send" ? sendAmount : amount)}
                     prefix={symbolFor(sendCurrency)}
                     placeholder={`${symbolFor(sendCurrency)}0`}
                     thousandSeparator=","
@@ -918,6 +932,7 @@ export default function SendMoney() {
                     aria-label="Amount the recipient gets"
                     variant="unstyled"
                     classNames={{ input: styles.amountInput }}
+                    data-fit={amountFit(symbolFor(receiveCurrency), typedSide === "receive" ? receiveInput : quote?.receiveAmount)}
                     prefix={symbolFor(receiveCurrency)}
                     placeholder={`${symbolFor(receiveCurrency)}0`}
                     thousandSeparator=","

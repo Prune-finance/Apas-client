@@ -190,6 +190,12 @@
   font-weight: 600;
   line-height: 1.2;
   color: #101828;
+  transition: font-size 0.15s ease;
+
+  // long amounts get smaller so they fit the card (set from the amount's length)
+  &[data-fit="md"] { font-size: 15px !important; }
+  &[data-fit="sm"] { font-size: 13px !important; }
+  &[data-fit="xs"] { font-size: 11px !important; }
 }
 .amountValue {
   font-size: 18px;
@@ -1707,7 +1713,7 @@
   }
   .rateTimer { margin-left: 0; }
   .quoteValue { white-space: normal; overflow-wrap: anywhere; }
-  .amountInput { font-size: 16px !important; }
+  .amountInput:not([data-fit]) { font-size: 16px !important; }
 
   // buttons: the main action on top, full width; the others share a row
   .footer {

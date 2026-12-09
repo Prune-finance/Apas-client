@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useEffect, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader, Menu, NumberInput, Switch, Textarea, UnstyledButton } from "@mantine/core";
 import { useForm, zodResolver } from "@mantine/form";
@@ -39,6 +39,7 @@ import {
   CurrencyAnchor,
   PillCurrency,
   quoteFor,
+  RATE_REFRESH_SECONDS,
   useCurrencyLists,
   useSendMoneyRate,
   uploadSendMoneyDocument,
@@ -142,6 +143,7 @@ function CurrencyPill({
   currencies,
   loading,
   error,
+  preloading,
 }: {
   value: string | null;
   onChange: (v: string) => void;
@@ -150,6 +152,8 @@ function CurrencyPill({
   currencies: PillCurrency[];
   loading?: boolean;
   error?: string | null;
+  /** the default currency is still being fetched: a spinner instead of "Select" */
+  preloading?: boolean;
 }) {
   return (
     <Menu position="bottom-start" withinPortal shadow="md" onOpen={onOpen}>
@@ -165,8 +169,10 @@ function CurrencyPill({
               size={16}
               round
             />
+          ) : preloading ? (
+            <Loader size={12} color="#97ad05" aria-hidden />
           ) : null}
-          {value ?? "Select"}
+          {value ?? (preloading ? "Loading" : "Select")}
           <Icon name="chevron-down" />
         </UnstyledButton>
       </Menu.Target>
@@ -260,7 +266,7 @@ export default function SendMoney() {
   const router = useRouter();
   const [active, setActive] = useState(0);
 
-  // nothing picked to start with (empty state)
+  // filled with defaults on load (see "Preloaded currencies" below)
   const [sendCurrency, setSendCurrency] = useState<string | null>(null);
   const [receiveCurrency, setReceiveCurrency] = useState<string | null>(null);
   const [sendAmount, setSendAmount] = useState<number | string>("");
@@ -269,9 +275,11 @@ export default function SendMoney() {
   const [receiveInput, setReceiveInput] = useState<number | string>("");
   const [typedSide, setTypedSide] = useState<"send" | "receive">("send");
 
-  // Called only when a picker opens:
+  // Lists:
   // - first pick: GET /send-money/currencies (send and receive lists)
   // - other side: /send-money/currency-options?from=<pick> (or ?to=<pick>)
+  // Both are loaded on arrival to preselect a pair; opening a picker reuses them
+  // (or tries again if a call failed).
   const [anchor, setAnchor] = useState<CurrencyAnchor | null>(null);
   const currencyLists = useCurrencyLists();
   const { load: loadCurrencies, get: listsFor } = currencyLists;
@@ -294,28 +302,69 @@ export default function SendMoney() {
    * Picking a currency. The first pick (or changing it) becomes the anchor; if
    * the other side was already chosen and doesn't pair with it, it's cleared.
    */
+  // While a new first pick's pairs load, the other side may not pair with it:
+  // no rate is fetched until they answer (else e.g. EUR → EGP gets asked for).
+  const [checkingPair, setCheckingPair] = useState(false);
+  // only the latest pick's answer counts, if two are in flight
+  const pickRequest = useRef(0);
+
   const pick = (side: "from" | "to", code: string) => {
+    userPicked.current = true;
     if (side === "from") setSendCurrency(code);
     else setReceiveCurrency(code);
     if (anchor && anchor.side !== side) return; // second pick: from the anchor's own list
     const next = { side, code };
     setAnchor(next);
-    const other = side === "from" ? receiveCurrency : sendCurrency;
-    if (!other) return;
+    const id = ++pickRequest.current;
+    setCheckingPair(true);
     loadCurrencies(next).then((lists) => {
-      if (!lists) return;
-      const offered = side === "from" ? lists.receive : lists.send;
-      if (!offered.some((c) => c.code === other)) {
-        if (side === "from") setReceiveCurrency(null);
-        else setSendCurrency(null);
+      if (id !== pickRequest.current) return;
+      setCheckingPair(false);
+      const setOther = side === "from" ? setReceiveCurrency : setSendCurrency;
+      if (!lists) {
+        // the pairs couldn't load: don't keep a pair that may not exist
+        setOther(null);
+        return;
       }
+      const offered = (side === "from" ? lists.receive : lists.send).filter((c) => c.code !== code);
+      // keep the other side if it pairs with the pick, else the first currency offered
+      setOther((current) =>
+        current && offered.some((c) => c.code === current) ? current : offered[0]?.code ?? null
+      );
     });
   };
+  // Preloaded currencies: on arrival, the first sending currency, then the first
+  // receiving currency it pairs with. Anything the user picks meanwhile wins.
+  const userPicked = useRef(false);
+  const [preloading, setPreloading] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const all = await loadCurrencies(null);
+      const from = all?.send[0]?.code;
+      if (cancelled || userPicked.current || !from) return;
+      const anchorFrom = { side: "from" as const, code: from };
+      setSendCurrency(from);
+      setAnchor(anchorFrom);
+      const pairs = await loadCurrencies(anchorFrom);
+      const to = pairs?.receive.find((c) => c.code !== from)?.code;
+      if (cancelled || userPicked.current || !to) return;
+      setReceiveCurrency(to);
+    })().finally(() => {
+      if (!cancelled) setPreloading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadCurrencies]);
+
   const pickSend = (code: string) => pick("from", code);
   const pickReceive = (code: string) => pick("to", code);
 
-  // Live rate once both are picked: GET /send-money/rates?from=&to=, every minute
-  const rateReady = !!sendCurrency && !!receiveCurrency;
+  // Live rate once both are picked: GET /send-money/rates?from=&to=, every RATE_REFRESH_SECONDS (90s)
+  const rateReady = !!sendCurrency && !!receiveCurrency && !checkingPair;
+  // the side waiting on the new pick's pairs: its pill shows a spinner meanwhile
+  const checkingSide = checkingPair && anchor ? (anchor.side === "from" ? "to" : "from") : null;
   const {
     direction: liveRate,
     loading: rateLoading,
@@ -480,7 +529,39 @@ export default function SendMoney() {
     return false;
   };
 
+  // Swapping needs the reverse pair: a rate for NGN → USD doesn't mean there is
+  // one for USD → NGN. So whenever there's a "to" currency, ask what it can be
+  // sent to (/currency-options?from=<to>); the swap stays off unless the current
+  // "from" currency is in that answer.
+  const reverseAnchor: CurrencyAnchor | null = receiveCurrency
+    ? { side: "from", code: receiveCurrency }
+    : null;
+  useEffect(() => {
+    if (receiveCurrency) loadCurrencies({ side: "from", code: receiveCurrency });
+  }, [receiveCurrency, loadCurrencies]);
+  const reverseLists = reverseAnchor ? listsFor(reverseAnchor) : null;
+  const canSwap =
+    !checkingPair &&
+    !!sendCurrency &&
+    !!reverseLists &&
+    !reverseLists.loading &&
+    reverseLists.receive.some((c) => c.code === sendCurrency);
+  const swapTitle = !sendCurrency || !receiveCurrency
+    ? "Pick both currencies to swap them"
+    : checkingPair || reverseLists?.loading
+      ? "Checking whether these currencies can be swapped…"
+      : reverseLists?.error
+        ? "Couldn't check whether these currencies can be swapped"
+        : canSwap
+          ? "Swap currencies"
+          : `Sending ${receiveCurrency} to ${sendCurrency} isn't available`;
+
   const swap = () => {
+    if (!canSwap) return;
+    userPicked.current = true;
+    // the swapped pair is known to exist: drop any pick still being checked
+    pickRequest.current++;
+    setCheckingPair(false);
     setSendCurrency(receiveCurrency);
     setReceiveCurrency(sendCurrency);
     // the first pick keeps its currency, now on the other side
@@ -891,12 +972,13 @@ export default function SendMoney() {
               <div className={`${styles.amountCard} ${styles.amountCardSend}`}>
                 <CurrencyPill
                   label="Sending currency"
-                  value={sendCurrency}
+                  value={checkingSide === "from" ? null : sendCurrency}
                   onChange={pickSend}
                   onOpen={() => loadCurrencies(sourceFor("from"))}
                   currencies={sendPicker.items}
                   loading={sendPicker.loading}
                   error={sendPicker.error}
+                  preloading={checkingSide === "from" || (preloading && !sendCurrency)}
                 />
                 <div className={styles.amountText}>
                   <span className={styles.amountLabel}>You send</span>
@@ -920,7 +1002,13 @@ export default function SendMoney() {
                 </div>
               </div>
 
-              <UnstyledButton className={styles.swap} onClick={swap} aria-label="Swap currencies">
+              <UnstyledButton
+                className={styles.swap}
+                onClick={swap}
+                disabled={!canSwap}
+                aria-label="Swap currencies"
+                title={swapTitle}
+              >
                 <Icon name="switch-horizontal" />
               </UnstyledButton>
 
@@ -947,12 +1035,13 @@ export default function SendMoney() {
                 </div>
                 <CurrencyPill
                   label="Receiving currency"
-                  value={receiveCurrency}
+                  value={checkingSide === "to" ? null : receiveCurrency}
                   onChange={pickReceive}
                   onOpen={() => loadCurrencies(sourceFor("to"))}
                   currencies={receivePicker.items}
                   loading={receivePicker.loading}
                   error={receivePicker.error}
+                  preloading={checkingSide === "to" || (preloading && !receiveCurrency)}
                 />
               </div>
             </div>
@@ -962,7 +1051,7 @@ export default function SendMoney() {
                 <span className={styles.quoteLabel}>
                   Exchange rate
                   {rateReady && (
-                    <span className={styles.rateTimer} aria-live="off" title="The rate refreshes every minute">
+                    <span className={styles.rateTimer} aria-live="off" title={`The rate refreshes every ${RATE_REFRESH_SECONDS} seconds`}>
                       {rateLoading ? "Updating…" : `Refreshes in ${rateCountdown}`}
                     </span>
                   )}

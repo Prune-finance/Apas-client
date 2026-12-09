@@ -302,6 +302,12 @@ export default function SendMoney() {
    * Picking a currency. The first pick (or changing it) becomes the anchor; if
    * the other side was already chosen and doesn't pair with it, it's cleared.
    */
+  // While a new first pick's pairs load, the other side may not pair with it:
+  // no rate is fetched until they answer (else e.g. EUR → EGP gets asked for).
+  const [checkingPair, setCheckingPair] = useState(false);
+  // only the latest pick's answer counts, if two are in flight
+  const pickRequest = useRef(0);
+
   const pick = (side: "from" | "to", code: string) => {
     userPicked.current = true;
     if (side === "from") setSendCurrency(code);
@@ -309,15 +315,22 @@ export default function SendMoney() {
     if (anchor && anchor.side !== side) return; // second pick: from the anchor's own list
     const next = { side, code };
     setAnchor(next);
-    const other = side === "from" ? receiveCurrency : sendCurrency;
-    if (!other) return;
+    const id = ++pickRequest.current;
+    setCheckingPair(true);
     loadCurrencies(next).then((lists) => {
-      if (!lists) return;
-      const offered = side === "from" ? lists.receive : lists.send;
-      if (!offered.some((c) => c.code === other)) {
-        if (side === "from") setReceiveCurrency(null);
-        else setSendCurrency(null);
+      if (id !== pickRequest.current) return;
+      setCheckingPair(false);
+      const setOther = side === "from" ? setReceiveCurrency : setSendCurrency;
+      if (!lists) {
+        // the pairs couldn't load: don't keep a pair that may not exist
+        setOther(null);
+        return;
       }
+      const offered = (side === "from" ? lists.receive : lists.send).filter((c) => c.code !== code);
+      // keep the other side if it pairs with the pick, else the first currency offered
+      setOther((current) =>
+        current && offered.some((c) => c.code === current) ? current : offered[0]?.code ?? null
+      );
     });
   };
   // Preloaded currencies: on arrival, the first sending currency, then the first
@@ -349,7 +362,9 @@ export default function SendMoney() {
   const pickReceive = (code: string) => pick("to", code);
 
   // Live rate once both are picked: GET /send-money/rates?from=&to=, every RATE_REFRESH_SECONDS (90s)
-  const rateReady = !!sendCurrency && !!receiveCurrency;
+  const rateReady = !!sendCurrency && !!receiveCurrency && !checkingPair;
+  // the side waiting on the new pick's pairs: its pill shows a spinner meanwhile
+  const checkingSide = checkingPair && anchor ? (anchor.side === "from" ? "to" : "from") : null;
   const {
     direction: liveRate,
     loading: rateLoading,
@@ -526,13 +541,14 @@ export default function SendMoney() {
   }, [receiveCurrency, loadCurrencies]);
   const reverseLists = reverseAnchor ? listsFor(reverseAnchor) : null;
   const canSwap =
+    !checkingPair &&
     !!sendCurrency &&
     !!reverseLists &&
     !reverseLists.loading &&
     reverseLists.receive.some((c) => c.code === sendCurrency);
   const swapTitle = !sendCurrency || !receiveCurrency
     ? "Pick both currencies to swap them"
-    : reverseLists?.loading
+    : checkingPair || reverseLists?.loading
       ? "Checking whether these currencies can be swapped…"
       : reverseLists?.error
         ? "Couldn't check whether these currencies can be swapped"
@@ -543,6 +559,9 @@ export default function SendMoney() {
   const swap = () => {
     if (!canSwap) return;
     userPicked.current = true;
+    // the swapped pair is known to exist: drop any pick still being checked
+    pickRequest.current++;
+    setCheckingPair(false);
     setSendCurrency(receiveCurrency);
     setReceiveCurrency(sendCurrency);
     // the first pick keeps its currency, now on the other side
@@ -953,13 +972,13 @@ export default function SendMoney() {
               <div className={`${styles.amountCard} ${styles.amountCardSend}`}>
                 <CurrencyPill
                   label="Sending currency"
-                  value={sendCurrency}
+                  value={checkingSide === "from" ? null : sendCurrency}
                   onChange={pickSend}
                   onOpen={() => loadCurrencies(sourceFor("from"))}
                   currencies={sendPicker.items}
                   loading={sendPicker.loading}
                   error={sendPicker.error}
-                  preloading={preloading && !sendCurrency}
+                  preloading={checkingSide === "from" || (preloading && !sendCurrency)}
                 />
                 <div className={styles.amountText}>
                   <span className={styles.amountLabel}>You send</span>
@@ -1016,13 +1035,13 @@ export default function SendMoney() {
                 </div>
                 <CurrencyPill
                   label="Receiving currency"
-                  value={receiveCurrency}
+                  value={checkingSide === "to" ? null : receiveCurrency}
                   onChange={pickReceive}
                   onOpen={() => loadCurrencies(sourceFor("to"))}
                   currencies={receivePicker.items}
                   loading={receivePicker.loading}
                   error={receivePicker.error}
-                  preloading={preloading && !receiveCurrency}
+                  preloading={checkingSide === "to" || (preloading && !receiveCurrency)}
                 />
               </div>
             </div>

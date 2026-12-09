@@ -4,13 +4,13 @@ import { Button, ButtonProps, Group, Indicator, UnstyledButton } from "@mantine/
 import {
   IconArrowLeft,
   IconCircleChevronLeft,
+  IconCircleChevronLeftFilled,
   IconPlus,
   IconProps,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ComponentType } from "react";
-import { FaCircleChevronLeft } from "react-icons/fa6";
 import styles from "./button.module.scss";
 
 const BUTTON_RADIUS = 9999;
@@ -35,7 +35,7 @@ export const BackBtn = ({ link, text = "Back", ...props }: Props) => {
       variant="transparent"
       m={0}
       leftSection={
-        <FaCircleChevronLeft size={20} fill="var(--prune-text-gray-700)" />
+        <IconCircleChevronLeftFilled size={20} color="var(--prune-text-gray-700)" />
       }
       {...props}
       radius={BUTTON_RADIUS}
@@ -52,7 +52,7 @@ export const BackBtn = ({ link, text = "Back", ...props }: Props) => {
       variant="transparent"
       m={0}
       leftSection={
-        <FaCircleChevronLeft size={20} fill="var(--prune-text-gray-700)" />
+        <IconCircleChevronLeftFilled size={20} color="var(--prune-text-gray-700)" />
       }
       {...props}
       radius={BUTTON_RADIUS}

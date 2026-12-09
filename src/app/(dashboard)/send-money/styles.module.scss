@@ -283,6 +283,15 @@
   border-radius: 9999px;
   background: #c1dd06;
   cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  // no rate the other way round (or not checked yet): greyed out
+  &:disabled {
+    background: #eaecf0;
+    cursor: not-allowed;
+
+    img { opacity: 0.4; }
+  }
 }
 
 // Exchange rate · Transfer fee · Total debit

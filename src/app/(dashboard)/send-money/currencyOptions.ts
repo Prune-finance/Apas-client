@@ -201,7 +201,7 @@ export function convert(
 }
 
 /** How often the live rate is fetched again, in seconds. */
-export const RATE_REFRESH_SECONDS = 60;
+export const RATE_REFRESH_SECONDS = 90;
 
 /**
  * The live rate for a chosen pair (GET /send-money/rates?from=&to=), fetched

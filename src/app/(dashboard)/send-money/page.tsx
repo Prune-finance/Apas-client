@@ -2,9 +2,8 @@
 
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader, Menu, NumberInput, Switch, Textarea, UnstyledButton } from "@mantine/core";
-import { useForm, zodResolver } from "@mantine/form";
-import { z } from "zod";
+import { Loader, Menu, NumberInput, SegmentedControl, Switch, Textarea, UnstyledButton } from "@mantine/core";
+import { useForm } from "@mantine/form";
 
 import { PrimaryBtn } from "@/ui/components/Buttons";
 import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
@@ -21,7 +20,21 @@ import DocumentDetails, {
   PaymentDocument,
 } from "./DocumentDetails";
 import useNotification from "@/lib/hooks/notification";
-import { bankLabels, useBeneficiaryBank } from "./beneficiaryBank";
+// Bank lookup (POST /accounts/validate/dashboard) is off for now: the bank name is typed in.
+// import { bankLabels, useBeneficiaryBank } from "./beneficiaryBank";
+import {
+  BeneficiaryFormValues,
+  MOBILE_OPERATORS,
+  beneficiaryDisplayName,
+  beneficiaryRequest,
+  cleanCode,
+  emptyAccount,
+  methodFor,
+  saveBeneficiary,
+  specFor,
+  useNgnBanks,
+  validateBeneficiary,
+} from "./beneficiaryForm";
 import {
   apiErrorMessage,
   CollectionBank,
@@ -33,6 +46,8 @@ import {
   TransferRequest,
 } from "./transfers";
 import ChooseBankModal from "./ChooseBankModal";
+import SavedBeneficiariesModal from "./SavedBeneficiariesModal";
+import { SavedBeneficiary, fetchSavedBeneficiary, savedToForm } from "./savedBeneficiaries";
 import AuthorizeModal from "./AuthorizeModal";
 import {
   convert,
@@ -80,19 +95,21 @@ const address = {
   country: "",
 };
 
-const transferSchema = z.object({
-  swiftCode: z.string().trim().min(1, "SWIFT/BIC or routing number is required"),
-  beneficiaryName: z.string().trim().min(1, "Beneficiary name is required"),
-  accountNumber: z.string().trim().min(1, "Beneficiary account number is required"),
-  narration: z.string().trim().optional(),
+const emptyBeneficiary = (): BeneficiaryFormValues => ({
+  type: "INDIVIDUAL",
+  firstName: "",
+  lastName: "",
+  companyName: "",
+  alias: "",
+  method: "",
+  account: emptyAccount(),
+  address: { ...address, state: "" },
 });
 
 type TransferValues = {
-  swiftCode: string;
-  beneficiaryName: string;
-  accountNumber: string;
+  /** what the beneficiary is paid to: fields depend on the "to" currency (beneficiaryForm.ts) */
+  beneficiary: BeneficiaryFormValues;
   narration: string;
-  beneficiaryAddress: typeof address;
   intermediary: { bankName: string; bic: string; accountNumber: string; country: string };
   debtor: typeof address & { name: string };
   sender: typeof address & { name: string };
@@ -389,6 +406,11 @@ export default function SendMoney() {
 
   const [showAddress, setShowAddress] = useState(false);
   const [moreDetails, setMoreDetails] = useState(false);
+  // for the form's validation, which is set up once
+  const receiveCurrencyRef = useRef(receiveCurrency);
+  receiveCurrencyRef.current = receiveCurrency;
+  const showAddressRef = useRef(showAddress);
+  showAddressRef.current = showAddress;
 
   const [documents, setDocuments] = useState<PaymentDocument[]>([]);
   const [expandedDoc, setExpandedDoc] = useState<string | null>(null);
@@ -421,16 +443,15 @@ export default function SendMoney() {
 
   const form = useForm<TransferValues>({
     initialValues: {
-      swiftCode: "",
-      beneficiaryName: "",
-      accountNumber: "",
+      beneficiary: emptyBeneficiary(),
       narration: "",
-      beneficiaryAddress: { ...address },
       intermediary: { bankName: "", bic: "", accountNumber: "", country: "" },
       debtor: { ...address, name: "" },
       sender: { ...address, name: "" },
     },
-    validate: zodResolver(transferSchema),
+    // the beneficiary's fields follow the "to" currency, read at validation time
+    validate: (values) =>
+      validateBeneficiary(values.beneficiary, receiveCurrencyRef.current, showAddressRef.current),
   });
 
   // GET /send-money/sender-profile: the business sending the money. It fills
@@ -459,19 +480,58 @@ export default function SendMoney() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on load
   }, []);
 
+  // Bank lookup, off for now (the BIC is optional, so the bank name is typed in):
   // EUR: IBAN + BIC, GBP: account number + sort code → POST /accounts/validate/dashboard
-  const bankCheck = useBeneficiaryBank(
-    receiveCurrency ?? "",
-    form.values.swiftCode,
-    form.values.accountNumber
-  );
-  const resolvedBank = bankCheck.bank;
-  const labels = bankLabels(bankCheck.scheme);
-  // "required" from the form (worded for this currency), else what the API said
-  const bankFieldError = (field: "swiftCode" | "accountNumber") =>
-    form.errors[field]
-      ? `${field === "swiftCode" ? labels.code : labels.account} is required`
-      : bankCheck.fieldErrors[field === "swiftCode" ? "code" : "account"];
+  // const bankCheck = useBeneficiaryBank(receiveCurrency ?? "", code, account);
+
+  // The beneficiary: fields for the "to" currency and the method picked
+  const beneficiary = form.values.beneficiary;
+  const beneficiarySpec = specFor(receiveCurrency);
+  const beneficiaryMethod = methodFor(receiveCurrency, beneficiary.method);
+  const ngnBanks = useNgnBanks(receiveCurrency === "NGN");
+  const ngnBankName = (code: string) => ngnBanks.banks.find((b) => b.code === code)?.name ?? "";
+
+  // a new "to" currency: its first method, and none of the old account details
+  useEffect(() => {
+    form.setFieldValue("beneficiary.method", specFor(receiveCurrency).methods[0].id);
+    form.setFieldValue("beneficiary.account", emptyAccount());
+    form.clearFieldError("beneficiary.account");
+    Object.keys(form.errors)
+      .filter((k) => k.startsWith("beneficiary.account."))
+      .forEach((k) => form.clearFieldError(k));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the currency changes
+  }, [receiveCurrency]);
+
+  // POST /beneficiaries: the id saved last time, and what was saved, so the
+  // same beneficiary isn't saved twice
+  const [savedBeneficiary, setSavedBeneficiary] = useState<{ id: string; signature: string } | null>(null);
+
+  // "Choose saved beneficiary": GET /accounts/beneficiaries?currency=<to>. The
+  // one picked fills the form; while it's left as picked it isn't saved again.
+  const [savedOpen, setSavedOpen] = useState(false);
+  const [pickingSaved, setPickingSaved] = useState<string | null>(null);
+  const [pickedBeneficiary, setPickedBeneficiary] = useState<{ id: string; values: string } | null>(null);
+
+  const applySavedBeneficiary = async (row: SavedBeneficiary) => {
+    if (!receiveCurrency || pickingSaved) return;
+    setPickingSaved(row.id);
+    let saved = row;
+    try {
+      // GET /accounts/beneficiaries/:id for the full record; the list row will do if it fails
+      saved = await fetchSavedBeneficiary(row.id);
+    } catch {
+      // keep the row from the list
+    }
+    setPickingSaved(null);
+    const { values, hasAddress } = savedToForm(saved, receiveCurrency, ngnBanks.banks);
+    form.setFieldValue("beneficiary", values);
+    Object.keys(form.errors)
+      .filter((k) => k.startsWith("beneficiary"))
+      .forEach((k) => form.clearFieldError(k));
+    if (!specFor(receiveCurrency).addressRequired) setShowAddress(hasAddress);
+    setPickedBeneficiary({ id: saved.id, values: JSON.stringify(values) });
+    setSavedOpen(false);
+  };
 
   // the amount sent: typed, or worked out from what the recipient should get
   const amount =
@@ -564,6 +624,13 @@ export default function SendMoney() {
     setCheckingPair(false);
     setSendCurrency(receiveCurrency);
     setReceiveCurrency(sendCurrency);
+    // amounts move with their currencies: what "Recipient gets" showed (typed or
+    // worked out) becomes the amount sent, e.g. 100 NGN → 0.07 CAD swaps to
+    // 0.07 CAD sent. "Recipient gets" clears and is worked out again once the
+    // swapped pair's rate answers.
+    setSendAmount(typedSide === "receive" ? receiveInput : quote?.receiveAmount || "");
+    setReceiveInput("");
+    setTypedSide("send");
     // the first pick keeps its currency, now on the other side
     if (anchor) setAnchor({ side: anchor.side === "from" ? "to" : "from", code: anchor.code });
   };
@@ -574,33 +641,19 @@ export default function SendMoney() {
     const formInvalid = form.validate().hasErrors;
     // unsaved documents: notify and open the first one
     const docsInvalid = documents.length === 0 || !ensureDocumentsSaved();
-    // EUR/GBP beneficiaries must pass the bank check
-    let bankInvalid = false;
-    if (bankCheck.scheme && form.values.swiftCode.trim() && form.values.accountNumber.trim()) {
-      if (bankCheck.status === "validating") {
-        handleError("Checking bank details", "Wait a moment for the bank details to be verified.");
-        bankInvalid = true;
-      } else if (bankCheck.status !== "valid") {
-        handleError(
-          "Check the beneficiary bank details",
-          bankCheck.message ||
-            bankCheck.fieldErrors.account ||
-            bankCheck.fieldErrors.code ||
-            "We couldn't verify these bank details"
-        );
-        bankInvalid = true;
-      }
-    }
-    return !(bankInvalid || formInvalid || docsInvalid || !amount || !rateReady || !rateInfo || amountError || (rateError && !liveRate));
+    // (the EUR/GBP bank check is off for now: see useBeneficiaryBank)
+    return !(!receiveCurrency || formInvalid || docsInvalid || !amount || !rateReady || !rateInfo || amountError || (rateError && !liveRate));
   };
 
   // POST /send-money/transfers body, from the form
-  const transferRequest = (): TransferRequest => {
+  const transferRequest = (savedBeneficiaryId: string | null = null): TransferRequest => {
     const v = form.values;
-    const scheme = bankCheck.scheme;
-    const code = v.swiftCode.replace(/[\s-]/g, "").toUpperCase();
-    const account = v.accountNumber.replace(/\s/g, "").toUpperCase();
-    const isRouting = !scheme && /^\d{9}$/.test(code); // ABA routing numbers are 9 digits
+    const b = v.beneficiary;
+    // only the details the chosen method collects
+    const detail = (key: keyof typeof b.account) =>
+      beneficiaryMethod.fields.some((f) => f.key === key) ? cleanCode(b.account[key]) || null : null;
+    const bankName =
+      b.account.bankName.trim() || (b.account.bankCode ? ngnBankName(b.account.bankCode) : "") || null;
     const addressOf = (a: typeof address) =>
       a.line1.trim() || a.city.trim()
         ? {
@@ -621,28 +674,21 @@ export default function SendMoney() {
       targetCurrency: receiveCurrency ?? "",
       amount: fixedAmount.toFixed(2),
       fixedSide,
+      // saved first with POST /beneficiaries; the details are repeated here
       beneficiary: {
-        savedBeneficiaryId: null,
+        savedBeneficiaryId,
         save: false,
-        // the form has no beneficiary type yet
-        type: "COMPANY",
-        accountName: v.beneficiaryName.trim(),
-        accountNumber: scheme === "IBAN" ? null : account,
-        iban: scheme === "IBAN" ? account : null,
-        sortCode: scheme === "SORT_CODE" ? code : null,
-        routingNumber: isRouting ? code : null,
-        swiftBic:
-          scheme === "IBAN"
-            ? resolvedBank?.bic || code
-            : scheme === "SORT_CODE"
-              ? resolvedBank?.bic || null
-              : isRouting
-                ? null
-                : code,
-        bankName: resolvedBank?.name || null,
-        bankAddress: resolvedBank?.address || null,
-        bankCountry: resolvedBank?.countryCode || null,
-        address: showAddress ? addressOf(v.beneficiaryAddress) : null,
+        type: b.type,
+        accountName: beneficiaryDisplayName(b),
+        accountNumber: detail("accountNumber") ?? detail("walletId"),
+        iban: detail("iban"),
+        sortCode: detail("sortCode"),
+        routingNumber: detail("routingNumber"),
+        swiftBic: detail("swiftBic"),
+        bankName,
+        bankAddress: null,
+        bankCountry: null,
+        address: beneficiarySpec.addressRequired || showAddress ? addressOf(b.address) : null,
       },
       narration: v.narration.trim() || null,
       intermediaryBank:
@@ -680,11 +726,38 @@ export default function SendMoney() {
    * draft from last time is reused until something changes.
    */
   const saveDraft = async (): Promise<Transfer | null> => {
-    const body = transferRequest();
-    const signature = JSON.stringify(body);
-    if (draft && draftSignature === signature) return draft;
     setSavingDraft(true);
     try {
+      // 1. POST /beneficiaries (again only if the beneficiary changed)
+      const v = form.values;
+      const beneficiaryBody = beneficiaryRequest(v.beneficiary, receiveCurrency ?? "", {
+        withAddress: showAddress,
+        bankNameFor: ngnBankName,
+        intermediary: moreDetails ? v.intermediary : null,
+        ultimateDebtor: moreDetails ? v.debtor : null,
+      });
+      const beneficiarySignature = JSON.stringify(beneficiaryBody);
+      // a saved beneficiary picked and left as it was: no need to save it again
+      let beneficiaryId =
+        pickedBeneficiary?.values === JSON.stringify(v.beneficiary)
+          ? pickedBeneficiary.id
+          : savedBeneficiary?.signature === beneficiarySignature
+            ? savedBeneficiary.id
+            : null;
+      if (!beneficiaryId) {
+        try {
+          beneficiaryId = await saveBeneficiary(beneficiaryBody);
+        } catch (err) {
+          handleError("Couldn't save the beneficiary", apiErrorMessage(err));
+          return null;
+        }
+        setSavedBeneficiary({ id: beneficiaryId, signature: beneficiarySignature });
+      }
+
+      // 2. POST /send-money/transfers with the saved beneficiary
+      const body = transferRequest(beneficiaryId);
+      const signature = JSON.stringify(body);
+      if (draft && draftSignature === signature) return draft;
       const saved = await saveTransferDraft(body);
       setDraft(saved);
       setDraftSignature(signature);
@@ -772,13 +845,21 @@ export default function SendMoney() {
       depositBank: depositBank?.name ?? "",
       virtualAccount: virtualAccountOf(draft),
       beneficiary: {
-        name: v.beneficiaryName,
-        bank: resolvedBank?.name ?? "",
-        accountLine: `${v.accountNumber}, ${v.swiftCode}`,
+        name: beneficiaryDisplayName(v.beneficiary),
+        bank:
+          v.beneficiary.account.bankName ||
+          ngnBankName(v.beneficiary.account.bankCode) ||
+          v.beneficiary.account.mobileOperator,
+        // e.g. "31926819, 601613": the method's details except the bank
+        accountLine: beneficiaryMethod.fields
+          .filter((f) => !["bankName", "bankCode", "mobileOperator"].includes(f.key))
+          .map((f) => cleanCode(v.beneficiary.account[f.key]))
+          .filter(Boolean)
+          .join(", "),
       },
       summary: [
         { label: "Guaranteed Exchange rate", value: q ? `${money(q.rate)} ${sendCurrency}` : "—" },
-        { label: "Payment method", value: `${receiveCurrency} - Swift` },
+        { label: "Payment method", value: `${receiveCurrency} - ${beneficiaryMethod.label}` },
         { label: "Total amount we’ll convert", value: `${money(amount)} ${sendCurrency}` },
         {
           label: "Fee percentage",
@@ -861,6 +942,7 @@ export default function SendMoney() {
     setAddingDoc(false);
     setSubmitted(false);
     setShowAddress(false);
+    setPickedBeneficiary(null);
     setMoreDetails(false);
     setDepositBank(null);
     // clear locally only: the proof belongs to the payment just submitted
@@ -908,7 +990,7 @@ export default function SendMoney() {
         { label: "Fee", value: quote ? `${money(quote.fee)} ${sendCurrency}` : "—" },
         { label: "Total debit", value: r.totalDebit },
         { label: "Beneficiary", value: r.beneficiary.name },
-        { label: "Method", value: `${receiveCurrency} - Swift` },
+        { label: "Method", value: `${receiveCurrency} - ${beneficiaryMethod.label}` },
         { label: "Estimated arrival", value: "—" },
       ],
       timeline: timelineFor(paymentState),
@@ -923,12 +1005,15 @@ export default function SendMoney() {
     };
   };
 
-  const addressFields = (prefix: "beneficiaryAddress" | "debtor" | "sender", nameLabel?: string, country = "Country") => (
+  const addressFields = (prefix: "beneficiary.address" | "debtor" | "sender", nameLabel?: string, country = "Country") => (
     <div className={styles.fieldGrid}>
       {nameLabel && <TextInputWithInsideLabel label={nameLabel} {...form.getInputProps(`${prefix}.name`)} />}
       <TextInputWithInsideLabel label="Address line 1" {...form.getInputProps(`${prefix}.line1`)} />
       <TextInputWithInsideLabel label="Address line 2" {...form.getInputProps(`${prefix}.line2`)} />
       <TextInputWithInsideLabel label="City" {...form.getInputProps(`${prefix}.city`)} />
+      {prefix === "beneficiary.address" && (
+        <TextInputWithInsideLabel label="State / region" {...form.getInputProps(`${prefix}.state`)} />
+      )}
       <TextInputWithInsideLabel label="Postal code" {...form.getInputProps(`${prefix}.postalCode`)} />
       <CountrySelect label={country} {...form.getInputProps(`${prefix}.country`)} />
     </div>
@@ -1078,14 +1163,14 @@ export default function SendMoney() {
             )}
           </section>
 
-          {/* Beneficiary details (+ address) */}
+          {/* Beneficiary details: the fields follow the "to" currency, so only once there is one */}
+          {receiveCurrency && checkingSide !== "to" && (
           <section className={`${styles.card} ${styles.cardRoomy}`} aria-labelledby="beneficiary-title">
             <div className={styles.fields}>
               <div className={styles.cardHead}>
                 <div className={styles.cardHeadRow}>
                   <h2 id="beneficiary-title" className={styles.cardTitle}>Beneficiary details</h2>
-                  {/* Saved beneficiaries picker: design to follow */}
-                  <button type="button" className={styles.linkBtn}>
+                  <button type="button" className={styles.linkBtn} onClick={() => setSavedOpen(true)}>
                     <Icon name="users" />
                     Choose saved beneficiary
                   </button>
@@ -1093,48 +1178,81 @@ export default function SendMoney() {
                 <div className={styles.divider} />
               </div>
 
-              <TextInputWithInsideLabel
-                label={labels.code}
-                {...form.getInputProps("swiftCode")}
-                error={bankFieldError("swiftCode")}
-              />
+              <div className={styles.toggleRow}>
+                <SegmentedControl
+                  aria-label="Beneficiary type"
+                  radius="xl"
+                  classNames={{ root: styles.segment, indicator: styles.segmentIndicator, label: styles.segmentLabel }}
+                  data={[
+                    { value: "INDIVIDUAL", label: "Individual" },
+                    { value: "COMPANY", label: "Company" },
+                  ]}
+                  {...form.getInputProps("beneficiary.type")}
+                />
+                {beneficiarySpec.methods.length > 1 && (
+                  <SegmentedControl
+                    aria-label={`How the ${receiveCurrency} is paid`}
+                    radius="xl"
+                    classNames={{ root: styles.segment, indicator: styles.segmentIndicator, label: styles.segmentLabel }}
+                    data={beneficiarySpec.methods.map((m) => ({ value: m.id, label: m.label }))}
+                    value={beneficiaryMethod.id}
+                    onChange={(m) => {
+                      form.setFieldValue("beneficiary.method", m);
+                      Object.keys(form.errors)
+                        .filter((k) => k.startsWith("beneficiary.account."))
+                        .forEach((k) => form.clearFieldError(k));
+                    }}
+                  />
+                )}
+              </div>
 
-              {bankCheck.status === "validating" && (
-                <span className={styles.bankChecking}>
-                  <Loader size={12} color="#97ad05" /> Checking bank details…
-                </span>
-              )}
-              {bankCheck.message && (
-                <span className={styles.amountError} role="alert">{bankCheck.message}</span>
-              )}
-
-              {resolvedBank && (
-                <div className={styles.resolvedBank}>
-                  <span className={styles.resolvedIcon}><Icon name="bank" /></span>
-                  <span className={styles.resolvedText}>
-                    <span className={styles.resolvedName}>{resolvedBank.name}</span>
-                    <span className={styles.resolvedAddress}>{resolvedBank.address}</span>
-                    {(resolvedBank.rail || resolvedBank.bic) && (
-                      <span className={styles.resolvedMeta}>
-                        {resolvedBank.rail && (
-                          <span className={styles.railBadge}><Icon name="flash" />{resolvedBank.rail}</span>
-                        )}
-                        {resolvedBank.bic && `BIC ${resolvedBank.bic}`}
-                      </span>
-                    )}
-                  </span>
-                  <Icon name="chevron-right" />
+              {beneficiary.type === "COMPANY" ? (
+                <TextInputWithInsideLabel label="Company name" {...form.getInputProps("beneficiary.companyName")} />
+              ) : (
+                <div className={styles.fieldRow}>
+                  <TextInputWithInsideLabel label="First name" {...form.getInputProps("beneficiary.firstName")} />
+                  <TextInputWithInsideLabel label="Last name" {...form.getInputProps("beneficiary.lastName")} />
                 </div>
               )}
 
-              <div className={styles.fieldRow}>
-                <TextInputWithInsideLabel label="Beneficiary name" {...form.getInputProps("beneficiaryName")} />
-                <TextInputWithInsideLabel
-                  label={labels.account}
-                  {...form.getInputProps("accountNumber")}
-                  error={bankFieldError("accountNumber")}
-                />
+              <div className={styles.fieldGrid}>
+                {beneficiaryMethod.fields.map((f) =>
+                  f.input === "ngnBank" ? (
+                    <SelectInputWithInsideLabel
+                      key={f.key}
+                      label={ngnBanks.loading ? "Loading banks…" : f.label}
+                      data={ngnBanks.banks.map((b) => ({ value: b.code, label: b.name }))}
+                      searchable
+                      nothingFoundMessage={ngnBanks.error ?? "No bank found"}
+                      rightSection={ngnBanks.loading ? <Loader size={14} color="#97ad05" /> : <Icon name="select-chevron" />}
+                      rightSectionPointerEvents="none"
+                      {...form.getInputProps(`beneficiary.account.${f.key}`)}
+                      onChange={(code: string | null) => {
+                        form.setFieldValue("beneficiary.account.bankCode", code ?? "");
+                        form.setFieldValue("beneficiary.account.bankName", code ? ngnBankName(code) : "");
+                      }}
+                    />
+                  ) : f.input === "operator" ? (
+                    <SelectInputWithInsideLabel
+                      key={f.key}
+                      label={f.label}
+                      data={MOBILE_OPERATORS}
+                      rightSection={<Icon name="select-chevron" />}
+                      rightSectionPointerEvents="none"
+                      {...form.getInputProps(`beneficiary.account.${f.key}`)}
+                    />
+                  ) : (
+                    <TextInputWithInsideLabel
+                      key={f.key}
+                      label={f.label}
+                      inputMode={f.check.kind === "digits" ? "numeric" : undefined}
+                      {...form.getInputProps(`beneficiary.account.${f.key}`)}
+                    />
+                  )
+                )}
+                <TextInputWithInsideLabel label="Alias (optional)" {...form.getInputProps("beneficiary.alias")} />
               </div>
+
               <Textarea
                 aria-label="Narration"
                 placeholder="Narration"
@@ -1144,7 +1262,7 @@ export default function SendMoney() {
                 {...form.getInputProps("narration")}
               />
 
-              {!showAddress && (
+              {!beneficiarySpec.addressRequired && !showAddress && (
                 <div className={styles.addressRow}>
                   <button type="button" className={styles.linkBtn} onClick={() => setShowAddress(true)}>
                     <Icon name="plus" />
@@ -1155,16 +1273,21 @@ export default function SendMoney() {
               )}
             </div>
 
-            {showAddress && (
+            {(beneficiarySpec.addressRequired || showAddress) && (
               <div className={styles.fields}>
                 <div className={styles.subTitleRow}>
                   <h3 className={styles.subTitle}>Beneficiary address</h3>
-                  <span className={`${styles.badge} ${styles.badgeOptional}`}>Optional</span>
+                  {beneficiarySpec.addressRequired ? (
+                    <span className={`${styles.badge} ${styles.badgeRequired}`}>Required</span>
+                  ) : (
+                    <span className={`${styles.badge} ${styles.badgeOptional}`}>Optional</span>
+                  )}
                 </div>
-                {addressFields("beneficiaryAddress")}
+                {addressFields("beneficiary.address")}
               </div>
             )}
           </section>
+          )}
 
           {/* More payment details */}
           <section className={styles.moreCard} data-open={moreDetails || undefined}>
@@ -1295,6 +1418,14 @@ export default function SendMoney() {
         opened={authOpen}
         onClose={() => setAuthOpen(false)}
         onAuthorize={handleAuthorize}
+      />
+
+      <SavedBeneficiariesModal
+        opened={savedOpen && !!receiveCurrency}
+        onClose={() => setSavedOpen(false)}
+        onPick={applySavedBeneficiary}
+        currency={receiveCurrency ?? ""}
+        picking={pickingSaved}
       />
 
       <ChooseBankModal

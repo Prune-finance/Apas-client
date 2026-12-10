@@ -7,15 +7,18 @@ import {
   Badge,
   Flex,
   Group,
+  Menu,
   NavLink,
   Stack,
+  Switch,
   Text,
   UnstyledButton,
 } from "@mantine/core";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { IconBook, IconLogout } from "@tabler/icons-react";
+import { IconBook, IconLogout, IconSettings } from "@tabler/icons-react";
+import User from "@/lib/store/user";
 
 import {
   AdminMainLinks,
@@ -328,6 +331,23 @@ export function UserNavbar() {
     );
   };
 
+  // the user card: the person signed in, else their business
+  const { user } = User();
+  const personName = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
+  const userName = personName || user?.company?.name || user?.email || "Account";
+  const userRole = (user?.role || user?.roles?.[0] || (personName ? user?.company?.name : "") || "")
+    .toString()
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/^\w/, (c) => c.toUpperCase());
+  const userInitials =
+    userName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]!.toUpperCase())
+      .join("") || "?";
+
   const { accountReq, debitReq, payouts, transactions } = useMemo(() => {
     const accountReq = meta?.countByGroup.find(
       (m) => m.type === "ACCOUNT_REQUESTS"
@@ -401,100 +421,95 @@ export function UserNavbar() {
     }
   };
 
-  return (
-    <nav className={`${styles.user__nav}`}>
-      <div className={styles.logo__container}>
-        <Image src={PruneLogo.src} width={119} height={32} alt="prune logo" unoptimized />
-      </div>
-
-      <div className={styles.menu__container}>
-        <div className={styles.container}>
-          <Text fz={10} className={styles.container__header} pl={10}>
-            MAIN MENU
-          </Text>
-
-          <Stack gap={12} mt={32}>
-            {UserMainLinks.map((item, index) => {
-              return (
-                <NavLink
-                  key={index}
-                  leftSection={item.icon}
-                  component={Link}
-                  onClick={() =>
-                    countSwitch(item.text as Type) &&
-                    matchType(item.text as Type)
-                      ? markAllNotificationByType(matchType(item.text as Type))
-                      : {}
-                  }
-                  label={
-                    <NavLinkLabel
-                      text={item.text}
-                      count={countSwitch(item.text as Type)}
-                      textArray={[
-                        "Transactions",
-                        "Payouts",
-                        "Debit Requests",
-                        "Account Requests",
-                      ]}
-                    />
-                  }
-                  href={item.link}
-                  active={isActive(item.link)}
-                  fz={8}
-                  color="var(--prune-primary-900, #596603)"
-                  styles={{ label: { fontSize: 12 } }}
-                  classNames={{ root: styles.root }}
-                />
-              );
-            })}
-          </Stack>
-        </div>
-
-        <div className={styles.container} style={{ marginTop: 20 }}>
-          <Text fz={10} className={styles.container__header} pl={10}>
-            OTHERS
-          </Text>
-          <Stack gap={12} mt={32}>
-            {UserOtherLinks.map((item, index) => {
-              return (
-                <NavLink
-                  key={index}
-                  leftSection={item.icon}
-                  component={Link}
-                  label={item.text}
-                  href={item.link}
-                  active={isActive(item.link)}
-                  fz={8}
-                  color="var(--prune-primary-900, #596603)"
-                  styles={{ label: { fontSize: 12 } }}
-                  classNames={{ root: styles.root }}
-                />
-              );
-            })}
-          </Stack>
-        </div>
-      </div>
-
-      <UnstyledButton
-        component={Link}
-        href="https://docs.prunepayments.net/"
-        target="_blank"
-        className={styles.nav__cta__container}
+  const navLink = (item: (typeof UserMainLinks)[number]) => {
+    const type = item.text as Type;
+    const count = countSwitch(type);
+    const active = isActive(item.link);
+    return (
+      <Link
+        key={item.link}
+        href={item.link}
+        className={styles.sideLink}
+        data-active={active || undefined}
+        aria-current={active ? "page" : undefined}
+        onClick={() => {
+          if (count && matchType(type)) markAllNotificationByType(matchType(type));
+        }}
       >
-        <Text fz={12}>API Documentation</Text>
+        <span className={styles.sideIcon}>{item.icon}</span>
+        <span className={styles.sideText}>{item.text}</span>
+        {!!count && <span className={styles.sideCount}>{count}</span>}
+      </Link>
+    );
+  };
 
-        <div className={styles.nav__cta}>
-          <IconBook size={16} />
+  return (
+    <nav className={styles.side} aria-label="Main">
+      <Link href="/" className={styles.sideLogo} aria-label="Prune dashboard">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/nav/logo.svg" width={107} height={30} alt="Prune" />
+      </Link>
+
+      <div className={styles.sideMenu}>
+        <div className={styles.sideGroup}>
+          <span className={styles.sideHeading}>MAIN MENU</span>
+          <div className={styles.sideLinks}>{UserMainLinks.map(navLink)}</div>
         </div>
-      </UnstyledButton>
-
-      <UnstyledButton onClick={open} className={styles.nav__cta__container}>
-        <Text fz={12}>Log out</Text>
-
-        <div className={styles.nav__cta}>
-          <IconLogout size={16} />
+        <div className={styles.sideGroup}>
+          <span className={styles.sideHeading}>OTHERS</span>
+          <div className={styles.sideLinks}>{UserOtherLinks.map(navLink)}</div>
         </div>
-      </UnstyledButton>
+      </div>
+
+      <div className={styles.sideFooter}>
+        <FeaturedCard />
+
+        <div className={styles.themeRow}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/nav/theme.svg" width={24} height={24} alt="" aria-hidden="true" />
+          {/* Dark mode isn't built yet: the switch is shown as in the design, off */}
+          <Switch
+            aria-label="Dark mode (coming soon)"
+            title="Dark mode is coming soon"
+            checked={false}
+            readOnly
+            classNames={{ track: styles.themeTrack, thumb: styles.themeThumb }}
+          />
+        </div>
+
+        <Menu position="top-start" width={220} withinPortal shadow="md" radius={8}>
+          <Menu.Target>
+            <UnstyledButton className={styles.userCard} aria-label="Account menu">
+              <Avatar size={48} radius="xl" color="gray" className={styles.userAvatar}>
+                {userInitials}
+              </Avatar>
+              <span className={styles.userText}>
+                <span className={styles.userName}>{userName}</span>
+                <span className={styles.userRole}>{userRole}</span>
+              </span>
+            </UnstyledButton>
+          </Menu.Target>
+          <Menu.Dropdown>
+            {user?.email && <Menu.Label>{user.email}</Menu.Label>}
+            <Menu.Item component={Link} href="/settings" leftSection={<IconSettings size={16} />}>
+              Settings
+            </Menu.Item>
+            <Menu.Item
+              component="a"
+              href="https://docs.prunepayments.net/"
+              target="_blank"
+              rel="noreferrer"
+              leftSection={<IconBook size={16} />}
+            >
+              API Documentation
+            </Menu.Item>
+            <Menu.Divider />
+            <Menu.Item color="red" leftSection={<IconLogout size={16} />} onClick={open}>
+              Log out
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      </div>
 
       <ModalComponent
         action={handleUserLogout}
@@ -508,6 +523,45 @@ export function UserNavbar() {
         color="#fafafa"
       />
     </nav>
+  );
+}
+
+// Figma "_NavFeaturedCard": dismissing hides it on this browser
+const FEATURE_DISMISSED_KEY = "prune-nav-upgrade-dismissed";
+// Where Upgrade goes, and the card's text: placeholders until the plan/upgrade flow exists
+const UPGRADE_HREF = "/settings";
+const UPGRADE_TEXT = "Upgrade your plan to unlock higher limits and more currencies.";
+
+function FeaturedCard() {
+  const [dismissed, setDismissed] = useState(true);
+  // read after mount, so the server render and the first client render match
+  useEffect(() => {
+    setDismissed(window.localStorage.getItem(FEATURE_DISMISSED_KEY) === "1");
+  }, []);
+  if (dismissed) return null;
+  return (
+    <div className={styles.featured}>
+      <span className={styles.featuredIcon} aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/nav/upgrade.svg" width={24} height={24} alt="" />
+      </span>
+      <p className={styles.featuredText}>{UPGRADE_TEXT}</p>
+      <div className={styles.featuredActions}>
+        <button
+          type="button"
+          className={styles.dismissBtn}
+          onClick={() => {
+            window.localStorage.setItem(FEATURE_DISMISSED_KEY, "1");
+            setDismissed(true);
+          }}
+        >
+          Dismiss
+        </button>
+        <Link href={UPGRADE_HREF} className={styles.upgradeBtn}>
+          Upgrade
+        </Link>
+      </div>
+    </div>
   );
 }
 

@@ -1,0 +1,289 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Loader, Modal, SegmentedControl, UnstyledButton } from "@mantine/core";
+import { useForm } from "@mantine/form";
+import { IconPlus, IconX } from "@tabler/icons-react";
+import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
+import {
+  SelectInputWithInsideLabel,
+  TextInputWithInsideLabel,
+} from "@/ui/components/InputWithLabel";
+import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
+import countries from "@/assets/countries.json";
+import useNotification from "@/lib/hooks/notification";
+import {
+  BeneficiaryFormValues,
+  CURRENCY_SPECS,
+  MOBILE_OPERATORS,
+  beneficiaryRequest,
+  emptyAccount,
+  methodFor,
+  saveBeneficiary,
+  specFor,
+  useNgnBanks,
+  validateBeneficiary,
+} from "../send-money/beneficiaryForm";
+import { apiErrorMessage } from "../send-money/transfers";
+import styles from "./styles.module.scss";
+
+/** Every currency a beneficiary can be added in (the per-currency fields live in beneficiaryForm.ts) */
+export const BENEFICIARY_CURRENCIES = Object.keys(CURRENCY_SPECS);
+
+const COUNTRY_OPTIONS = countries.map((c) => ({ value: c.code, label: c.name }));
+
+const emptyValues = (currency: string): BeneficiaryFormValues => ({
+  type: "INDIVIDUAL",
+  firstName: "",
+  lastName: "",
+  companyName: "",
+  alias: "",
+  method: specFor(currency).methods[0].id,
+  account: emptyAccount(),
+  address: { line1: "", line2: "", city: "", state: "", postalCode: "", country: "" },
+});
+
+/** The currency picker's options, each with its flag */
+export const currencyOptions = BENEFICIARY_CURRENCIES.map((c) => ({ value: c, label: c }));
+export const renderCurrencyOption = ({ option }: { option: { value: string; label: string } }) => (
+  <span className={styles.currencyOption}>
+    <CountryFlag code={currencyFlagCode(option.value)} size={18} round />
+    {option.label}
+  </span>
+);
+
+export default function AddBeneficiaryModal({
+  opened,
+  onClose,
+  onSaved,
+  defaultCurrency,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  /** after POST /beneficiaries: the page reloads the table */
+  onSaved: (currency: string) => void;
+  /** the currency filtered on, if any */
+  defaultCurrency?: string | null;
+}) {
+  const { handleSuccess, handleError } = useNotification();
+  const [currency, setCurrency] = useState(defaultCurrency || BENEFICIARY_CURRENCIES[0]);
+  const [showAddress, setShowAddress] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // the validator reads these, so it always checks the fields on screen
+  const currencyRef = useRef(currency);
+  currencyRef.current = currency;
+  const showAddressRef = useRef(showAddress);
+  showAddressRef.current = showAddress;
+
+  const form = useForm<{ beneficiary: BeneficiaryFormValues }>({
+    initialValues: { beneficiary: emptyValues(currency) },
+    validate: (values) =>
+      validateBeneficiary(values.beneficiary, currencyRef.current, showAddressRef.current),
+  });
+
+  const spec = specFor(currency);
+  const b = form.values.beneficiary;
+  const method = methodFor(currency, b.method);
+  const ngnBanks = useNgnBanks(opened && currency === "NGN");
+  const ngnBankName = (code: string) => ngnBanks.banks.find((x) => x.code === code)?.name ?? "";
+
+  // each time it opens: empty, in the currency filtered on
+  useEffect(() => {
+    if (!opened) return;
+    const start = defaultCurrency || BENEFICIARY_CURRENCIES[0];
+    setCurrency(start);
+    setShowAddress(false);
+    form.setValues({ beneficiary: emptyValues(start) });
+    form.clearErrors();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on open
+  }, [opened]);
+
+  // a new currency: its first method, and none of the old account details
+  const changeCurrency = (next: string | null) => {
+    if (!next || next === currency) return;
+    setCurrency(next);
+    form.setFieldValue("beneficiary.method", specFor(next).methods[0].id);
+    form.setFieldValue("beneficiary.account", emptyAccount());
+    form.clearErrors();
+  };
+
+  const save = async () => {
+    if (form.validate().hasErrors) return;
+    setSaving(true);
+    try {
+      await saveBeneficiary(
+        beneficiaryRequest(form.values.beneficiary, currency, {
+          withAddress: showAddress,
+          bankNameFor: ngnBankName,
+        })
+      );
+      handleSuccess("Beneficiary added", "You can now pick them when you send money.");
+      onSaved(currency);
+      onClose();
+    } catch (err) {
+      handleError("Couldn't add the beneficiary", apiErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const path = (k: string) => `beneficiary.${k}`;
+
+  return (
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      centered
+      size={640}
+      radius={16}
+      padding={0}
+      withCloseButton={false}
+      closeOnClickOutside={!saving}
+      aria-labelledby="add-beneficiary-title"
+      classNames={{ content: styles.modal, body: styles.modalBody }}
+    >
+      <div className={styles.modalHeader}>
+        <div>
+          <h2 id="add-beneficiary-title" className={styles.modalTitle}>Add beneficiary</h2>
+          <p className={styles.modalSub}>The details asked for depend on the currency you pay them in</p>
+        </div>
+        <UnstyledButton className={styles.modalClose} onClick={onClose} aria-label="Close">
+          <IconX size={20} color="#667085" />
+        </UnstyledButton>
+      </div>
+
+      <div className={styles.modalScroll}>
+        <section className={styles.formCard}>
+          <SelectInputWithInsideLabel
+            label="Currency"
+            data={currencyOptions}
+            value={currency}
+            onChange={changeCurrency}
+            allowDeselect={false}
+            leftSection={<CountryFlag code={currencyFlagCode(currency)} size={24} round />}
+            leftSectionWidth={47}
+            styles={{ label: { paddingLeft: 47 } }}
+            renderOption={renderCurrencyOption}
+          />
+
+          <div className={styles.toggleRow}>
+            <SegmentedControl
+              aria-label="Beneficiary type"
+              radius="xl"
+              classNames={{ root: styles.segment, indicator: styles.segmentIndicator, label: styles.segmentLabel }}
+              data={[
+                { value: "INDIVIDUAL", label: "Individual" },
+                { value: "COMPANY", label: "Company" },
+              ]}
+              {...form.getInputProps(path("type"))}
+            />
+            {spec.methods.length > 1 && (
+              <SegmentedControl
+                aria-label={`How the ${currency} is paid`}
+                radius="xl"
+                classNames={{ root: styles.segment, indicator: styles.segmentIndicator, label: styles.segmentLabel }}
+                data={spec.methods.map((m) => ({ value: m.id, label: m.label }))}
+                value={method.id}
+                onChange={(v) => {
+                  form.setFieldValue(path("method"), v);
+                  form.clearErrors();
+                }}
+              />
+            )}
+          </div>
+
+          <div className={styles.fieldGrid}>
+            {b.type === "COMPANY" ? (
+              <TextInputWithInsideLabel
+                label="Company name"
+                className={styles.full}
+                {...form.getInputProps(path("companyName"))}
+              />
+            ) : (
+              <>
+                <TextInputWithInsideLabel label="First name" {...form.getInputProps(path("firstName"))} />
+                <TextInputWithInsideLabel label="Last name" {...form.getInputProps(path("lastName"))} />
+              </>
+            )}
+
+            {method.fields.map((f) =>
+              f.input === "ngnBank" ? (
+                <SelectInputWithInsideLabel
+                  key={f.key}
+                  label={ngnBanks.loading ? "Loading banks…" : f.label}
+                  data={ngnBanks.banks.map((x) => ({ value: x.code, label: x.name }))}
+                  searchable
+                  nothingFoundMessage={ngnBanks.error ?? "No bank found"}
+                  rightSection={ngnBanks.loading ? <Loader size={14} color="#97ad05" /> : undefined}
+                  {...form.getInputProps(path(`account.${f.key}`))}
+                  onChange={(code: string | null) => {
+                    form.setFieldValue(path("account.bankCode"), code ?? "");
+                    form.setFieldValue(path("account.bankName"), code ? ngnBankName(code) : "");
+                  }}
+                />
+              ) : f.input === "operator" ? (
+                <SelectInputWithInsideLabel
+                  key={f.key}
+                  label={f.label}
+                  data={MOBILE_OPERATORS}
+                  {...form.getInputProps(path(`account.${f.key}`))}
+                />
+              ) : (
+                <TextInputWithInsideLabel
+                  key={f.key}
+                  label={f.label}
+                  inputMode={f.check.kind === "digits" ? "numeric" : undefined}
+                  {...form.getInputProps(path(`account.${f.key}`))}
+                />
+              )
+            )}
+
+            <TextInputWithInsideLabel label="Alias (optional)" {...form.getInputProps(path("alias"))} />
+          </div>
+        </section>
+
+        {spec.addressRequired || showAddress ? (
+          <section className={styles.formCard}>
+            <div className={styles.subTitleRow}>
+              <h3 className={styles.subTitle}>Beneficiary address</h3>
+              {spec.addressRequired ? (
+                <span className={styles.badgeRequired}>Required</span>
+              ) : (
+                <button type="button" className={styles.linkBtn} onClick={() => setShowAddress(false)}>
+                  Remove
+                </button>
+              )}
+            </div>
+            <div className={styles.fieldGrid}>
+              <TextInputWithInsideLabel label="Address line 1" {...form.getInputProps(path("address.line1"))} />
+              <TextInputWithInsideLabel label="Address line 2" {...form.getInputProps(path("address.line2"))} />
+              <TextInputWithInsideLabel label="City" {...form.getInputProps(path("address.city"))} />
+              <TextInputWithInsideLabel label="State / region" {...form.getInputProps(path("address.state"))} />
+              <TextInputWithInsideLabel label="Postal code" {...form.getInputProps(path("address.postalCode"))} />
+              <SelectInputWithInsideLabel
+                label="Country"
+                data={COUNTRY_OPTIONS}
+                searchable
+                {...form.getInputProps(path("address.country"))}
+              />
+            </div>
+          </section>
+        ) : (
+          <div className={styles.addressRow}>
+            <button type="button" className={styles.linkBtn} onClick={() => setShowAddress(true)}>
+              <IconPlus size={16} />
+              Add beneficiary address
+            </button>
+            <span className={styles.badgeOptional}>Optional</span>
+          </div>
+        )}
+      </div>
+
+      <div className={styles.modalFooter}>
+        <SecondaryBtn text="Cancel" action={onClose} fw={600} disabled={saving} />
+        <PrimaryBtn text="Save beneficiary" action={save} loading={saving} fw={600} />
+      </div>
+    </Modal>
+  );
+}

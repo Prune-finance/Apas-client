@@ -1,0 +1,318 @@
+// Transactions (Figma 15791:300294)
+
+// The page sits on the grey canvas; the cards are white (as on Send Money)
+:global(.mantine-AppShell-main):has(.page) {
+  background-color: #f9f9f9;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  color: #344054;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.crumb {
+  font-size: 14px;
+  line-height: 1;
+  color: #667085;
+}
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #344054;
+}
+
+// ─── Overview cards ───
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #fff;
+
+  &[data-attention] {
+    border-color: #ffd84d;
+    background: #fff9e6;
+
+    .cardValue { color: #b26205; }
+  }
+}
+.cardLabel {
+  font-size: 14px;
+  line-height: 1;
+  color: #667085;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cardValue {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #344054;
+}
+
+// ─── Status pills + Export CSV ───
+.pillRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 48px;
+  margin-top: 32px;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: #f2f4f7;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: #344054;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+
+  .pillCount { margin-left: 6px; font-weight: 500; }
+
+  &:hover:not([data-active]) { background: #eaecf0; }
+
+  &[data-active] {
+    padding: 0 12px 0 16px;
+    border-color: #eaecf0;
+    background: #101828;
+    font-weight: 700;
+    color: #c1dd06;
+
+    .pillCount { margin-left: 4px; font-weight: 700; color: #fff; }
+  }
+}
+.exportBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 12px 32px;
+  border: 0;
+  border-radius: 9999px;
+  background: #f2f4f7;
+  box-shadow: 0 0 0.5px rgba(20, 20, 20, 0.12), 0 1px 4px rgba(20, 20, 20, 0.08);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: #344054;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: #eaecf0; }
+  &:disabled { cursor: progress; opacity: 0.7; }
+}
+
+// ─── Search + filter ───
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+
+  :global(.mantine-TextInput-input) { height: 48px; border-radius: 4px; background: #fff; }
+}
+.toolbarActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.clearBtn {
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #758604;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; }
+}
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// ─── Table ───
+.tableWrap {
+  margin-top: 24px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.table {
+  min-width: 860px;
+  background: #f9f9f9;
+
+  thead { background: #f2f4f7; }
+  th {
+    height: 48px;
+    padding: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #344054;
+  }
+  td {
+    height: 72px;
+    padding: 12px 8px;
+    border-color: #f2f4f7;
+    font-size: 14px;
+    color: #344054;
+  }
+  th:last-child, td:last-child { text-align: center; }
+}
+.row {
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &:hover { background: #fff; }
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #eaecf0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #1d2939;
+}
+.personText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.personName {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: #344054;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sub {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #667085;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dateCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1;
+  color: #667085;
+}
+.amount {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.money {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+// Status: 12px text in a pill (Figma tones)
+.status {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 8px;
+  overflow: hidden;
+  border-radius: 1234px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &[data-tone="accent"] { background: #fbfee6; color: #97ad05; }
+  &[data-tone="warning"] { background: #fff9e6; color: #b26205; }
+  &[data-tone="info"] { background: #eff8ff; color: #0a69fa; }
+  &[data-tone="success"] { background: #ecfdf3; color: #12b76a; }
+  &[data-tone="danger"] { background: #fef3f2; color: #d92d20; }
+  &[data-tone="neutral"] { background: #f2f4f7; color: #667085; }
+  &[data-tone="purple"] { background: #f4f3ff; color: #6938ef; }
+}
+
+.receiptBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: #344054;
+
+  &:hover:not(:disabled) { background: #eaecf0; }
+  &:disabled { cursor: default; opacity: 0.5; }
+}
+
+.pagination { margin-top: 8px; }
+
+@media (max-width: 75em) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 48em) {
+  .cards { grid-template-columns: 1fr; }
+  .pills { gap: 8px; }
+  .exportBtn { width: 100%; }
+}

@@ -18,13 +18,15 @@ import DocumentDetails, {
   PaymentDocument,
 } from "./DocumentDetails";
 import useNotification from "@/lib/hooks/notification";
-// Bank lookup (POST /accounts/validate/dashboard) is off for now: the bank name is typed in.
-// import { bankLabels, useBeneficiaryBank } from "./beneficiaryBank";
+// Bank check: POST /accounts/validate/dashboard (EUR IBAN, GBP account number + sort code)
+import { useBeneficiaryBank } from "./beneficiaryBank";
+import { BankCheckMessage, bankCheckBlocks, bankFieldExtras, useFillBankName } from "./bankCheckUi";
 import {
   BeneficiaryFormValues,
   MOBILE_OPERATORS,
   beneficiaryDisplayName,
   beneficiaryRequest,
+  canAddBeneficiary,
   cleanCode,
   emptyAccount,
   methodFor,
@@ -33,6 +35,7 @@ import {
   useNgnBanks,
   validateBeneficiary,
 } from "./beneficiaryForm";
+import { UnsupportedCurrencyNote } from "./UnsupportedCurrencyNote";
 import {
   apiErrorMessage,
   CollectionBank,
@@ -478,16 +481,21 @@ export default function SendMoney() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on load
   }, []);
 
-  // Bank lookup, off for now (the BIC is optional, so the bank name is typed in):
-  // EUR: IBAN + BIC, GBP: account number + sort code → POST /accounts/validate/dashboard
-  // const bankCheck = useBeneficiaryBank(receiveCurrency ?? "", code, account);
 
   // The beneficiary: fields for the "to" currency and the method picked
   const beneficiary = form.values.beneficiary;
   const beneficiarySpec = specFor(receiveCurrency);
+  const beneficiarySupported = canAddBeneficiary(receiveCurrency);
   const beneficiaryMethod = methodFor(receiveCurrency, beneficiary.method);
   const ngnBanks = useNgnBanks(receiveCurrency === "NGN");
   const ngnBankName = (code: string) => ngnBanks.banks.find((b) => b.code === code)?.name ?? "";
+
+  // EUR: the IBAN, GBP: account number + sort code → POST /accounts/validate/dashboard.
+  // The bank it finds fills in the bank name.
+  const bankCheck = useBeneficiaryBank(receiveCurrency ?? "", beneficiaryMethod.id, beneficiary.account);
+  useFillBankName(bankCheck, beneficiary.account.bankName, (name) =>
+    form.setFieldValue("beneficiary.account.bankName", name)
+  );
 
   // a new "to" currency: its first method, and none of the old account details
   useEffect(() => {
@@ -627,8 +635,9 @@ export default function SendMoney() {
     const formInvalid = form.validate().hasErrors;
     // unsaved documents: notify and open the first one
     const docsInvalid = documents.length === 0 || !ensureDocumentsSaved();
-    // (the EUR/GBP bank check is off for now: see useBeneficiaryBank)
-    return !(!receiveCurrency || formInvalid || docsInvalid || !amount || !rateReady || !rateInfo || amountError || (rateError && !liveRate));
+    // the EUR/GBP bank check must have passed (or not apply)
+    const bankInvalid = bankCheckBlocks(bankCheck);
+    return !(!receiveCurrency || !beneficiarySupported || formInvalid || bankInvalid || docsInvalid || !amount || !rateReady || !rateInfo || amountError || (rateError && !liveRate));
   };
 
   // POST /send-money/transfers body, from the form
@@ -1150,7 +1159,18 @@ export default function SendMoney() {
           </section>
 
           {/* Beneficiary details: the fields follow the "to" currency, so only once there is one */}
-          {receiveCurrency && checkingSide !== "to" && (
+          {receiveCurrency && checkingSide !== "to" && !beneficiarySupported && (
+            <section className={`${styles.card} ${styles.cardRoomy}`} aria-labelledby="beneficiary-title">
+              <div className={styles.fields}>
+                <div className={styles.cardHead}>
+                  <h2 id="beneficiary-title" className={styles.cardTitle}>Beneficiary details</h2>
+                  <div className={styles.divider} />
+                </div>
+                <UnsupportedCurrencyNote currency={receiveCurrency} />
+              </div>
+            </section>
+          )}
+          {receiveCurrency && checkingSide !== "to" && beneficiarySupported && (
           <section className={`${styles.card} ${styles.cardRoomy}`} aria-labelledby="beneficiary-title">
             <div className={styles.fields}>
               <div className={styles.cardHead}>
@@ -1243,11 +1263,13 @@ export default function SendMoney() {
                       label={f.label}
                       inputMode={f.check.kind === "digits" ? "numeric" : undefined}
                       {...form.getInputProps(`beneficiary.account.${f.key}`)}
+                      {...bankFieldExtras(bankCheck, f.key, form.errors[`beneficiary.account.${f.key}`])}
                     />
                   )
                 )}
                 <TextInputWithInsideLabel label="Alias (optional)" {...form.getInputProps("beneficiary.alias")} />
               </div>
+              <BankCheckMessage check={bankCheck} />
 
               <Textarea
                 aria-label="Narration"
@@ -1379,7 +1401,7 @@ export default function SendMoney() {
             type="button"
             className={`${styles.pillBtn} ${styles.laterBtn}`}
             onClick={handleSaveForLater}
-            disabled={savingDraft || active !== 0}
+            disabled={savingDraft || active !== 0 || (!!receiveCurrency && !beneficiarySupported)}
           >
             {savingDraft ? "Saving…" : "Save and continue later"}
           </button>
@@ -1404,6 +1426,7 @@ export default function SendMoney() {
             fz={16}
             fw={500}
             action={handleContinue}
+            disabled={!!receiveCurrency && !beneficiarySupported}
             loading={savingDraft}
           />
         )}

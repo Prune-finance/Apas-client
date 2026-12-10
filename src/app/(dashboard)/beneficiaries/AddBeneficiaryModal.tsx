@@ -16,6 +16,7 @@ import {
   BeneficiaryFormValues,
   MOBILE_OPERATORS,
   beneficiaryRequest,
+  canAddBeneficiary,
   emptyAccount,
   methodFor,
   saveBeneficiary,
@@ -24,6 +25,14 @@ import {
   validateBeneficiary,
 } from "../send-money/beneficiaryForm";
 import { apiErrorMessage } from "../send-money/transfers";
+import { UnsupportedCurrencyNote } from "../send-money/UnsupportedCurrencyNote";
+import { useBeneficiaryBank } from "../send-money/beneficiaryBank";
+import {
+  BankCheckMessage,
+  bankCheckBlocks,
+  bankFieldExtras,
+  useFillBankName,
+} from "../send-money/bankCheckUi";
 import { useBeneficiaryCurrencies } from "./currencies";
 import styles from "./styles.module.scss";
 
@@ -91,9 +100,20 @@ export default function AddBeneficiaryModal({
   });
 
   const spec = specFor(currency);
+  const supported = canAddBeneficiary(currency);
   const b = form.values.beneficiary;
   const method = methodFor(currency, b.method);
   const ngnBanks = useNgnBanks(opened && currency === "NGN");
+  // EUR: the IBAN, GBP: account number + sort code → POST /accounts/validate/dashboard.
+  // The bank it finds fills in the bank name.
+  const bankCheck = useBeneficiaryBank(
+    opened && currency ? currency : "",
+    method.id,
+    b.account,
+  );
+  useFillBankName(bankCheck, b.account.bankName, (name) =>
+    form.setFieldValue("beneficiary.account.bankName", name),
+  );
   const ngnBankName = (code: string) =>
     ngnBanks.banks.find((x) => x.code === code)?.name ?? "";
 
@@ -118,8 +138,8 @@ export default function AddBeneficiaryModal({
   };
 
   const save = async () => {
-    if (!currency) return;
-    if (form.validate().hasErrors) return;
+    if (!currency || !supported) return;
+    if (form.validate().hasErrors || bankCheckBlocks(bankCheck)) return;
     setSaving(true);
     try {
       await saveBeneficiary(
@@ -185,121 +205,156 @@ export default function AddBeneficiaryModal({
               allowDeselect={false}
               searchable
               nothingFoundMessage={
-                currencyList.error ? "Couldn't load the currencies" : "No currency found"
+                currencyList.error
+                  ? "Couldn't load the currencies"
+                  : "No currency found"
               }
-              rightSection={currencyList.loading ? <Loader size={14} color="#97ad05" /> : undefined}
+              rightSection={
+                currencyList.loading ? (
+                  <Loader size={14} color="#97ad05" />
+                ) : undefined
+              }
               leftSection={
                 currency ? (
-                  <CountryFlag code={currencyList.flagCode(currency)} size={24} round />
+                  <CountryFlag
+                    code={currencyList.flagCode(currency)}
+                    size={24}
+                    round
+                  />
                 ) : undefined
               }
               leftSectionWidth={currency ? 47 : undefined}
               styles={currency ? { label: { paddingLeft: 47 } } : undefined}
               renderOption={currencyList.renderOption}
+              className={currency && !supported ? styles.full : undefined}
             />
-            <SelectInputWithInsideLabel
-              label="Beneficiary type"
-              data={[
-                { value: "INDIVIDUAL", label: "Individual" },
-                { value: "COMPANY", label: "Company" },
-              ]}
-              allowDeselect={false}
-              value={b.type}
-              onChange={(v) => {
-                if (!v) return;
-                form.setFieldValue(path("type"), v);
-                // the other type's name fields aren't checked any more
-                ["firstName", "lastName", "companyName"].forEach((k) =>
-                  form.clearFieldError(path(k)),
-                );
-              }}
-            />
+            {(!currency || supported) && (
+              <SelectInputWithInsideLabel
+                label="Beneficiary type"
+                data={[
+                  { value: "INDIVIDUAL", label: "Individual" },
+                  { value: "COMPANY", label: "Company" },
+                ]}
+                allowDeselect={false}
+                value={b.type}
+                onChange={(v) => {
+                  if (!v) return;
+                  form.setFieldValue(path("type"), v);
+                  // the other type's name fields aren't checked any more
+                  ["firstName", "lastName", "companyName"].forEach((k) =>
+                    form.clearFieldError(path(k)),
+                  );
+                }}
+              />
+            )}
           </div>
 
-          {spec.methods.length > 1 && (
-            <SelectInputWithInsideLabel
-              label="Payment method"
-              data={spec.methods.map((m) => ({ value: m.id, label: m.label }))}
-              allowDeselect={false}
-              value={method.id}
-              onChange={(v) => {
-                if (!v) return;
-                form.setFieldValue(path("method"), v);
-                form.clearErrors();
-              }}
-            />
+          {currency && !supported && (
+            <UnsupportedCurrencyNote currency={currency} />
           )}
 
-          <div className={styles.fieldGrid}>
-            {b.type === "COMPANY" ? (
-              <TextInputWithInsideLabel
-                label="Company name"
-                className={styles.full}
-                {...form.getInputProps(path("companyName"))}
-              />
-            ) : (
-              <>
-                <TextInputWithInsideLabel
-                  label="First name"
-                  {...form.getInputProps(path("firstName"))}
-                />
-                <TextInputWithInsideLabel
-                  label="Last name"
-                  {...form.getInputProps(path("lastName"))}
-                />
-              </>
-            )}
-
-            {method.fields.map((f) =>
-              f.input === "ngnBank" ? (
+          {(!currency || supported) && (
+            <>
+              {spec.methods.length > 1 && (
                 <SelectInputWithInsideLabel
-                  key={f.key}
-                  label={ngnBanks.loading ? "Loading banks…" : f.label}
-                  data={ngnBanks.banks.map((x) => ({
-                    value: x.code,
-                    label: x.name,
+                  label="Payment method"
+                  data={spec.methods.map((m) => ({
+                    value: m.id,
+                    label: m.label,
                   }))}
-                  searchable
-                  nothingFoundMessage={ngnBanks.error ?? "No bank found"}
-                  rightSection={
-                    ngnBanks.loading ? (
-                      <Loader size={14} color="#97ad05" />
-                    ) : undefined
-                  }
-                  {...form.getInputProps(path(`account.${f.key}`))}
-                  onChange={(code: string | null) => {
-                    form.setFieldValue(path("account.bankCode"), code ?? "");
-                    form.setFieldValue(
-                      path("account.bankName"),
-                      code ? ngnBankName(code) : "",
-                    );
+                  allowDeselect={false}
+                  value={method.id}
+                  onChange={(v) => {
+                    if (!v) return;
+                    form.setFieldValue(path("method"), v);
+                    form.clearErrors();
                   }}
                 />
-              ) : f.input === "operator" ? (
-                <SelectInputWithInsideLabel
-                  key={f.key}
-                  label={f.label}
-                  data={MOBILE_OPERATORS}
-                  {...form.getInputProps(path(`account.${f.key}`))}
-                />
-              ) : (
-                <TextInputWithInsideLabel
-                  key={f.key}
-                  label={f.label}
-                  inputMode={f.check.kind === "digits" ? "numeric" : undefined}
-                  {...form.getInputProps(path(`account.${f.key}`))}
-                />
-              ),
-            )}
+              )}
 
-            <TextInputWithInsideLabel
-              label="Alias (optional)"
-              {...form.getInputProps(path("alias"))}
-            />
-          </div>
+              <div className={styles.fieldGrid}>
+                {b.type === "COMPANY" ? (
+                  <TextInputWithInsideLabel
+                    label="Company name"
+                    className={styles.full}
+                    {...form.getInputProps(path("companyName"))}
+                  />
+                ) : (
+                  <>
+                    <TextInputWithInsideLabel
+                      label="First name"
+                      {...form.getInputProps(path("firstName"))}
+                    />
+                    <TextInputWithInsideLabel
+                      label="Last name"
+                      {...form.getInputProps(path("lastName"))}
+                    />
+                  </>
+                )}
+
+                {method.fields.map((f) =>
+                  f.input === "ngnBank" ? (
+                    <SelectInputWithInsideLabel
+                      key={f.key}
+                      label={ngnBanks.loading ? "Loading banks…" : f.label}
+                      data={ngnBanks.banks.map((x) => ({
+                        value: x.code,
+                        label: x.name,
+                      }))}
+                      searchable
+                      nothingFoundMessage={ngnBanks.error ?? "No bank found"}
+                      rightSection={
+                        ngnBanks.loading ? (
+                          <Loader size={14} color="#97ad05" />
+                        ) : undefined
+                      }
+                      {...form.getInputProps(path(`account.${f.key}`))}
+                      onChange={(code: string | null) => {
+                        form.setFieldValue(
+                          path("account.bankCode"),
+                          code ?? "",
+                        );
+                        form.setFieldValue(
+                          path("account.bankName"),
+                          code ? ngnBankName(code) : "",
+                        );
+                      }}
+                    />
+                  ) : f.input === "operator" ? (
+                    <SelectInputWithInsideLabel
+                      key={f.key}
+                      label={f.label}
+                      data={MOBILE_OPERATORS}
+                      {...form.getInputProps(path(`account.${f.key}`))}
+                    />
+                  ) : (
+                    <TextInputWithInsideLabel
+                      key={f.key}
+                      label={f.label}
+                      inputMode={
+                        f.check.kind === "digits" ? "numeric" : undefined
+                      }
+                      {...form.getInputProps(path(`account.${f.key}`))}
+                      {...bankFieldExtras(
+                        bankCheck,
+                        f.key,
+                        form.errors[path(`account.${f.key}`)],
+                      )}
+                    />
+                  ),
+                )}
+
+                <TextInputWithInsideLabel
+                  label="Alias (optional)"
+                  {...form.getInputProps(path("alias"))}
+                />
+              </div>
+              <BankCheckMessage check={bankCheck} />
+            </>
+          )}
         </section>
 
-        {spec.addressRequired || showAddress ? (
+        {currency && !supported ? null : spec.addressRequired || showAddress ? (
           <section className={styles.formCard}>
             <div className={styles.subTitleRow}>
               <h3 className={styles.subTitle}>Beneficiary address</h3>
@@ -369,7 +424,7 @@ export default function AddBeneficiaryModal({
         <PrimaryBtn
           text="Save beneficiary"
           action={save}
-          disabled={!currency}
+          disabled={!currency || !supported}
           loading={saving}
           fw={600}
         />

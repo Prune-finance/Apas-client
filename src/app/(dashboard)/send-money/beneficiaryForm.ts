@@ -177,6 +177,10 @@ const FALLBACK_SPEC: CurrencySpec = {
   methods: [{ id: "swift", label: "SWIFT", fields: [{ ...account(4, 34), check: { kind: "text" } }, SWIFT, BANK_NAME] }],
 };
 
+/** Beneficiaries can only be added for currencies with their own rules above. */
+export const canAddBeneficiary = (currency: string | null | undefined) =>
+  !!currency && currency in CURRENCY_SPECS;
+
 export const specFor = (currency: string | null | undefined) =>
   (currency && CURRENCY_SPECS[currency]) || FALLBACK_SPEC;
 

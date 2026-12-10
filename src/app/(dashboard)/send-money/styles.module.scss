@@ -1949,3 +1949,11 @@
   .statusFacts { padding: 0 16px; }
   .statusTimelineCard { padding: 16px; }
 }
+
+// error from POST /accounts/validate/dashboard not tied to one field
+.bankCheckError {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #d92d20;
+}

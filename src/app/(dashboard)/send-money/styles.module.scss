@@ -619,6 +619,16 @@
   line-height: 1;
   color: #db340b;
 }
+// the card's own error (no document yet): a row of its own, 24px from its neighbours
+.docErrorRow {
+  margin-top: 0;
+
+  img { width: 12px; height: 12px; }
+}
+.docCard[data-error] .badgeRequired[data-error] {
+  background: #fff3f0; // semantic/bg/error
+  color: #db340b; // semantic/fg/error
+}
 .dropzone[data-error] {
   border-color: #ff9175 !important;
   background: #fff3f0 !important;

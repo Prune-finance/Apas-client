@@ -187,15 +187,19 @@ export default function DocumentDetails({
       <div className={styles.docHead}>
         <div className={styles.docTitleRow}>
           <h2 id="document-title" className={styles.cardTitle}>Document Details</h2>
-          <span className={`${styles.badge} ${styles.badgeRequired}`}>Required</span>
+          <span className={`${styles.badge} ${styles.badgeRequired}`} data-error={error ? true : undefined}>
+            Required
+          </span>
         </div>
         <p className={styles.docHint}>Upload an invoice, contract or purchase order that matches the payment</p>
-        {error && (
-          <span className={styles.docError} role="alert">
-            <IconInfoCircle size={12} aria-hidden="true" /> {error}
-          </span>
-        )}
       </div>
+
+      {/* Figma 16022:193550: its own row between the description and the upload area */}
+      {error && (
+        <span className={`${styles.docError} ${styles.docErrorRow}`} role="alert">
+          <Icon name="circle-warning" /> {error}
+        </span>
+      )}
 
       {documents.map((doc) => {
         const open = doc.id === expandedId;

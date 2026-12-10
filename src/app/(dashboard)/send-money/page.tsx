@@ -2,7 +2,7 @@
 
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader, Menu, NumberInput, SegmentedControl, Switch, Textarea, UnstyledButton } from "@mantine/core";
+import { Loader, Menu, NumberInput, Switch, Textarea, UnstyledButton } from "@mantine/core";
 import { useForm } from "@mantine/form";
 
 import { PrimaryBtn } from "@/ui/components/Buttons";
@@ -15,8 +15,6 @@ import countries from "@/assets/countries.json";
 import { Icon } from "./Icon";
 import DocumentDetails, {
   isDocumentComplete,
-  isDocumentFilled,
-  isDocumentSaved,
   PaymentDocument,
 } from "./DocumentDetails";
 import useNotification from "@/lib/hooks/notification";
@@ -555,36 +553,24 @@ export default function SendMoney() {
       ? null
       : rateError;
 
-  const documentError = !submitted
-    ? null
-    : documents.length === 0
-      ? "Add a document to continue"
-      : documents.some((d) => d.upload === "uploading")
-        ? "Wait for the documents to finish saving"
-        : documents.some((d) => !isDocumentFilled(d))
-          ? "Choose a type and add a number for each document"
-          : documents.some((d) => !isDocumentSaved(d))
-            ? "Save each document before you continue"
-            : null;
+  // Figma 16022:194589: an unsaved document shows its error only in its own
+  // red pill, so the card speaks up only when there's no document at all
+  const documentError = submitted && documents.length === 0 ? "Add a document to continue" : null;
 
   const { handleError, handleSuccess } = useNotification();
 
   /**
    * Every document has to be saved (its own Save button) before Continue or
-   * Submit. If one isn't, say so, open it and stop.
+   * Submit. If one isn't, open it and bring it into view: its red pill says
+   * what's missing (no toast, as in the design).
    */
   const ensureDocumentsSaved = () => {
     const pending = documents.find((d) => !isDocumentComplete(d));
     if (!pending) return true;
     setSubmitted(true);
     setExpandedDoc(pending.id);
-    handleError(
-      "Save your documents first",
-      pending.upload === "uploading"
-        ? "A document is still saving. Wait for it to finish."
-        : !isDocumentFilled(pending)
-          ? "Choose a type, add its number and click Save on each document."
-          : "Click Save on each document before you continue."
+    requestAnimationFrame(() =>
+      document.getElementById("document-title")?.scrollIntoView({ behavior: "smooth", block: "start" })
     );
     return false;
   };
@@ -1178,25 +1164,35 @@ export default function SendMoney() {
                 <div className={styles.divider} />
               </div>
 
-              <div className={styles.toggleRow}>
-                <SegmentedControl
-                  aria-label="Beneficiary type"
-                  radius="xl"
-                  classNames={{ root: styles.segment, indicator: styles.segmentIndicator, label: styles.segmentLabel }}
+              {/* type, and how the money is paid when the currency has more than one way */}
+              <div className={beneficiarySpec.methods.length > 1 ? styles.fieldRow : undefined}>
+                <SelectInputWithInsideLabel
+                  label="Beneficiary type"
                   data={[
                     { value: "INDIVIDUAL", label: "Individual" },
                     { value: "COMPANY", label: "Company" },
                   ]}
-                  {...form.getInputProps("beneficiary.type")}
+                  allowDeselect={false}
+                  rightSection={<Icon name="select-chevron" />}
+                  rightSectionPointerEvents="none"
+                  value={beneficiary.type}
+                  onChange={(v) => {
+                    if (!v) return;
+                    form.setFieldValue("beneficiary.type", v as typeof beneficiary.type);
+                    // the other type's name fields aren't checked any more
+                    ["firstName", "lastName", "companyName"].forEach((k) => form.clearFieldError(`beneficiary.${k}`));
+                  }}
                 />
                 {beneficiarySpec.methods.length > 1 && (
-                  <SegmentedControl
-                    aria-label={`How the ${receiveCurrency} is paid`}
-                    radius="xl"
-                    classNames={{ root: styles.segment, indicator: styles.segmentIndicator, label: styles.segmentLabel }}
+                  <SelectInputWithInsideLabel
+                    label="Payment method"
                     data={beneficiarySpec.methods.map((m) => ({ value: m.id, label: m.label }))}
+                    allowDeselect={false}
+                    rightSection={<Icon name="select-chevron" />}
+                    rightSectionPointerEvents="none"
                     value={beneficiaryMethod.id}
                     onChange={(m) => {
+                      if (!m) return;
                       form.setFieldValue("beneficiary.method", m);
                       Object.keys(form.errors)
                         .filter((k) => k.startsWith("beneficiary.account."))

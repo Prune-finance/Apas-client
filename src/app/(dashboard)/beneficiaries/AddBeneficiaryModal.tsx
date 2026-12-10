@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader, Modal, SegmentedControl, UnstyledButton } from "@mantine/core";
+import { Loader, Modal, UnstyledButton } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { IconPlus, IconX } from "@tabler/icons-react";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
@@ -9,12 +9,11 @@ import {
   SelectInputWithInsideLabel,
   TextInputWithInsideLabel,
 } from "@/ui/components/InputWithLabel";
-import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
+import CountryFlag from "@/ui/components/CountryFlag";
 import countries from "@/assets/countries.json";
 import useNotification from "@/lib/hooks/notification";
 import {
   BeneficiaryFormValues,
-  CURRENCY_SPECS,
   MOBILE_OPERATORS,
   beneficiaryRequest,
   emptyAccount,
@@ -25,12 +24,13 @@ import {
   validateBeneficiary,
 } from "../send-money/beneficiaryForm";
 import { apiErrorMessage } from "../send-money/transfers";
+import { useBeneficiaryCurrencies } from "./currencies";
 import styles from "./styles.module.scss";
 
-/** Every currency a beneficiary can be added in (the per-currency fields live in beneficiaryForm.ts) */
-export const BENEFICIARY_CURRENCIES = Object.keys(CURRENCY_SPECS);
-
-const COUNTRY_OPTIONS = countries.map((c) => ({ value: c.code, label: c.name }));
+const COUNTRY_OPTIONS = countries.map((c) => ({
+  value: c.code,
+  label: c.name,
+}));
 
 const emptyValues = (currency: string): BeneficiaryFormValues => ({
   type: "INDIVIDUAL",
@@ -40,17 +40,15 @@ const emptyValues = (currency: string): BeneficiaryFormValues => ({
   alias: "",
   method: specFor(currency).methods[0].id,
   account: emptyAccount(),
-  address: { line1: "", line2: "", city: "", state: "", postalCode: "", country: "" },
+  address: {
+    line1: "",
+    line2: "",
+    city: "",
+    state: "",
+    postalCode: "",
+    country: "",
+  },
 });
-
-/** The currency picker's options, each with its flag */
-export const currencyOptions = BENEFICIARY_CURRENCIES.map((c) => ({ value: c, label: c }));
-export const renderCurrencyOption = ({ option }: { option: { value: string; label: string } }) => (
-  <span className={styles.currencyOption}>
-    <CountryFlag code={currencyFlagCode(option.value)} size={18} round />
-    {option.label}
-  </span>
-);
 
 export default function AddBeneficiaryModal({
   opened,
@@ -66,7 +64,13 @@ export default function AddBeneficiaryModal({
   defaultCurrency?: string | null;
 }) {
   const { handleSuccess, handleError } = useNotification();
-  const [currency, setCurrency] = useState(defaultCurrency || BENEFICIARY_CURRENCIES[0]);
+  // the "receive" currencies from /send-money/currencies
+  const currencyList = useBeneficiaryCurrencies();
+  const startCurrency = () =>
+    defaultCurrency && currencyList.codes.includes(defaultCurrency)
+      ? defaultCurrency
+      : (currencyList.codes[0] ?? "");
+  const [currency, setCurrency] = useState(startCurrency);
   const [showAddress, setShowAddress] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -79,25 +83,30 @@ export default function AddBeneficiaryModal({
   const form = useForm<{ beneficiary: BeneficiaryFormValues }>({
     initialValues: { beneficiary: emptyValues(currency) },
     validate: (values) =>
-      validateBeneficiary(values.beneficiary, currencyRef.current, showAddressRef.current),
+      validateBeneficiary(
+        values.beneficiary,
+        currencyRef.current,
+        showAddressRef.current,
+      ),
   });
 
   const spec = specFor(currency);
   const b = form.values.beneficiary;
   const method = methodFor(currency, b.method);
   const ngnBanks = useNgnBanks(opened && currency === "NGN");
-  const ngnBankName = (code: string) => ngnBanks.banks.find((x) => x.code === code)?.name ?? "";
+  const ngnBankName = (code: string) =>
+    ngnBanks.banks.find((x) => x.code === code)?.name ?? "";
 
-  // each time it opens: empty, in the currency filtered on
+  // each time it opens (or the list arrives): empty, in the currency filtered on
   useEffect(() => {
     if (!opened) return;
-    const start = defaultCurrency || BENEFICIARY_CURRENCIES[0];
+    const start = startCurrency();
     setCurrency(start);
     setShowAddress(false);
     form.setValues({ beneficiary: emptyValues(start) });
     form.clearErrors();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on open
-  }, [opened]);
+  }, [opened, currencyList.codes.length]);
 
   // a new currency: its first method, and none of the old account details
   const changeCurrency = (next: string | null) => {
@@ -109,6 +118,7 @@ export default function AddBeneficiaryModal({
   };
 
   const save = async () => {
+    if (!currency) return;
     if (form.validate().hasErrors) return;
     setSaving(true);
     try {
@@ -116,9 +126,12 @@ export default function AddBeneficiaryModal({
         beneficiaryRequest(form.values.beneficiary, currency, {
           withAddress: showAddress,
           bankNameFor: ngnBankName,
-        })
+        }),
       );
-      handleSuccess("Beneficiary added", "You can now pick them when you send money.");
+      handleSuccess(
+        "Beneficiary added",
+        "You can now pick them when you send money.",
+      );
       onSaved(currency);
       onClose();
     } catch (err) {
@@ -145,53 +158,77 @@ export default function AddBeneficiaryModal({
     >
       <div className={styles.modalHeader}>
         <div>
-          <h2 id="add-beneficiary-title" className={styles.modalTitle}>Add beneficiary</h2>
-          <p className={styles.modalSub}>The details asked for depend on the currency you pay them in</p>
+          <h2 id="add-beneficiary-title" className={styles.modalTitle}>
+            Add beneficiary
+          </h2>
+          <p className={styles.modalSub}>
+            The details asked for depend on the currency you pay them in
+          </p>
         </div>
-        <UnstyledButton className={styles.modalClose} onClick={onClose} aria-label="Close">
+        <UnstyledButton
+          className={styles.modalClose}
+          onClick={onClose}
+          aria-label="Close"
+        >
           <IconX size={20} color="#667085" />
         </UnstyledButton>
       </div>
 
       <div className={styles.modalScroll}>
         <section className={styles.formCard}>
-          <SelectInputWithInsideLabel
-            label="Currency"
-            data={currencyOptions}
-            value={currency}
-            onChange={changeCurrency}
-            allowDeselect={false}
-            leftSection={<CountryFlag code={currencyFlagCode(currency)} size={24} round />}
-            leftSectionWidth={47}
-            styles={{ label: { paddingLeft: 47 } }}
-            renderOption={renderCurrencyOption}
-          />
-
-          <div className={styles.toggleRow}>
-            <SegmentedControl
-              aria-label="Beneficiary type"
-              radius="xl"
-              classNames={{ root: styles.segment, indicator: styles.segmentIndicator, label: styles.segmentLabel }}
+          <div className={styles.fieldGrid}>
+            <SelectInputWithInsideLabel
+              label={currencyList.loading ? "Loading currencies…" : "Currency"}
+              data={currencyList.options}
+              value={currency || null}
+              onChange={changeCurrency}
+              allowDeselect={false}
+              searchable
+              nothingFoundMessage={
+                currencyList.error ? "Couldn't load the currencies" : "No currency found"
+              }
+              rightSection={currencyList.loading ? <Loader size={14} color="#97ad05" /> : undefined}
+              leftSection={
+                currency ? (
+                  <CountryFlag code={currencyList.flagCode(currency)} size={24} round />
+                ) : undefined
+              }
+              leftSectionWidth={currency ? 47 : undefined}
+              styles={currency ? { label: { paddingLeft: 47 } } : undefined}
+              renderOption={currencyList.renderOption}
+            />
+            <SelectInputWithInsideLabel
+              label="Beneficiary type"
               data={[
                 { value: "INDIVIDUAL", label: "Individual" },
                 { value: "COMPANY", label: "Company" },
               ]}
-              {...form.getInputProps(path("type"))}
+              allowDeselect={false}
+              value={b.type}
+              onChange={(v) => {
+                if (!v) return;
+                form.setFieldValue(path("type"), v);
+                // the other type's name fields aren't checked any more
+                ["firstName", "lastName", "companyName"].forEach((k) =>
+                  form.clearFieldError(path(k)),
+                );
+              }}
             />
-            {spec.methods.length > 1 && (
-              <SegmentedControl
-                aria-label={`How the ${currency} is paid`}
-                radius="xl"
-                classNames={{ root: styles.segment, indicator: styles.segmentIndicator, label: styles.segmentLabel }}
-                data={spec.methods.map((m) => ({ value: m.id, label: m.label }))}
-                value={method.id}
-                onChange={(v) => {
-                  form.setFieldValue(path("method"), v);
-                  form.clearErrors();
-                }}
-              />
-            )}
           </div>
+
+          {spec.methods.length > 1 && (
+            <SelectInputWithInsideLabel
+              label="Payment method"
+              data={spec.methods.map((m) => ({ value: m.id, label: m.label }))}
+              allowDeselect={false}
+              value={method.id}
+              onChange={(v) => {
+                if (!v) return;
+                form.setFieldValue(path("method"), v);
+                form.clearErrors();
+              }}
+            />
+          )}
 
           <div className={styles.fieldGrid}>
             {b.type === "COMPANY" ? (
@@ -202,8 +239,14 @@ export default function AddBeneficiaryModal({
               />
             ) : (
               <>
-                <TextInputWithInsideLabel label="First name" {...form.getInputProps(path("firstName"))} />
-                <TextInputWithInsideLabel label="Last name" {...form.getInputProps(path("lastName"))} />
+                <TextInputWithInsideLabel
+                  label="First name"
+                  {...form.getInputProps(path("firstName"))}
+                />
+                <TextInputWithInsideLabel
+                  label="Last name"
+                  {...form.getInputProps(path("lastName"))}
+                />
               </>
             )}
 
@@ -212,14 +255,24 @@ export default function AddBeneficiaryModal({
                 <SelectInputWithInsideLabel
                   key={f.key}
                   label={ngnBanks.loading ? "Loading banks…" : f.label}
-                  data={ngnBanks.banks.map((x) => ({ value: x.code, label: x.name }))}
+                  data={ngnBanks.banks.map((x) => ({
+                    value: x.code,
+                    label: x.name,
+                  }))}
                   searchable
                   nothingFoundMessage={ngnBanks.error ?? "No bank found"}
-                  rightSection={ngnBanks.loading ? <Loader size={14} color="#97ad05" /> : undefined}
+                  rightSection={
+                    ngnBanks.loading ? (
+                      <Loader size={14} color="#97ad05" />
+                    ) : undefined
+                  }
                   {...form.getInputProps(path(`account.${f.key}`))}
                   onChange={(code: string | null) => {
                     form.setFieldValue(path("account.bankCode"), code ?? "");
-                    form.setFieldValue(path("account.bankName"), code ? ngnBankName(code) : "");
+                    form.setFieldValue(
+                      path("account.bankName"),
+                      code ? ngnBankName(code) : "",
+                    );
                   }}
                 />
               ) : f.input === "operator" ? (
@@ -236,10 +289,13 @@ export default function AddBeneficiaryModal({
                   inputMode={f.check.kind === "digits" ? "numeric" : undefined}
                   {...form.getInputProps(path(`account.${f.key}`))}
                 />
-              )
+              ),
             )}
 
-            <TextInputWithInsideLabel label="Alias (optional)" {...form.getInputProps(path("alias"))} />
+            <TextInputWithInsideLabel
+              label="Alias (optional)"
+              {...form.getInputProps(path("alias"))}
+            />
           </div>
         </section>
 
@@ -250,17 +306,36 @@ export default function AddBeneficiaryModal({
               {spec.addressRequired ? (
                 <span className={styles.badgeRequired}>Required</span>
               ) : (
-                <button type="button" className={styles.linkBtn} onClick={() => setShowAddress(false)}>
+                <button
+                  type="button"
+                  className={styles.linkBtn}
+                  onClick={() => setShowAddress(false)}
+                >
                   Remove
                 </button>
               )}
             </div>
             <div className={styles.fieldGrid}>
-              <TextInputWithInsideLabel label="Address line 1" {...form.getInputProps(path("address.line1"))} />
-              <TextInputWithInsideLabel label="Address line 2" {...form.getInputProps(path("address.line2"))} />
-              <TextInputWithInsideLabel label="City" {...form.getInputProps(path("address.city"))} />
-              <TextInputWithInsideLabel label="State / region" {...form.getInputProps(path("address.state"))} />
-              <TextInputWithInsideLabel label="Postal code" {...form.getInputProps(path("address.postalCode"))} />
+              <TextInputWithInsideLabel
+                label="Address line 1"
+                {...form.getInputProps(path("address.line1"))}
+              />
+              <TextInputWithInsideLabel
+                label="Address line 2"
+                {...form.getInputProps(path("address.line2"))}
+              />
+              <TextInputWithInsideLabel
+                label="City"
+                {...form.getInputProps(path("address.city"))}
+              />
+              <TextInputWithInsideLabel
+                label="State / region"
+                {...form.getInputProps(path("address.state"))}
+              />
+              <TextInputWithInsideLabel
+                label="Postal code"
+                {...form.getInputProps(path("address.postalCode"))}
+              />
               <SelectInputWithInsideLabel
                 label="Country"
                 data={COUNTRY_OPTIONS}
@@ -271,7 +346,11 @@ export default function AddBeneficiaryModal({
           </section>
         ) : (
           <div className={styles.addressRow}>
-            <button type="button" className={styles.linkBtn} onClick={() => setShowAddress(true)}>
+            <button
+              type="button"
+              className={styles.linkBtn}
+              onClick={() => setShowAddress(true)}
+            >
               <IconPlus size={16} />
               Add beneficiary address
             </button>
@@ -281,8 +360,19 @@ export default function AddBeneficiaryModal({
       </div>
 
       <div className={styles.modalFooter}>
-        <SecondaryBtn text="Cancel" action={onClose} fw={600} disabled={saving} />
-        <PrimaryBtn text="Save beneficiary" action={save} loading={saving} fw={600} />
+        <SecondaryBtn
+          text="Cancel"
+          action={onClose}
+          fw={600}
+          disabled={saving}
+        />
+        <PrimaryBtn
+          text="Save beneficiary"
+          action={save}
+          disabled={!currency}
+          loading={saving}
+          fw={600}
+        />
       </div>
     </Modal>
   );

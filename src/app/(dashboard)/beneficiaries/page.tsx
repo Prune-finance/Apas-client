@@ -36,11 +36,8 @@ import {
   savedInitials,
   savedName,
 } from "../send-money/savedBeneficiaries";
-import AddBeneficiaryModal, {
-  BENEFICIARY_CURRENCIES,
-  currencyOptions,
-  renderCurrencyOption,
-} from "./AddBeneficiaryModal";
+import AddBeneficiaryModal from "./AddBeneficiaryModal";
+import { useBeneficiaryCurrencies } from "./currencies";
 import BeneficiaryDrawer from "./BeneficiaryDrawer";
 import { StatusBadge } from "./StatusBadge";
 import styles from "./styles.module.scss";
@@ -60,12 +57,14 @@ const COLUMN_WIDTHS = ["26%", "11%", "23%", "10%", "13%", "11%", "6%"];
 function Beneficiaries() {
   const searchParams = useSearchParams();
   const { handleSuccess, handleError, handleInfo } = useNotification();
+  // the "receive" currencies from /send-money/currencies
+  const currencyList = useBeneficiaryCurrencies();
 
   // ?currency=GBP opens the page filtered on it
   const urlCurrency = searchParams.get("currency")?.toUpperCase() ?? null;
   const startFilters: Filters = {
     ...emptyFilters,
-    currency: urlCurrency && BENEFICIARY_CURRENCIES.includes(urlCurrency) ? urlCurrency : null,
+    currency: urlCurrency,
   };
 
   const [search, setSearch] = useState("");
@@ -148,7 +147,7 @@ function Beneficiaries() {
   const [exporting, setExporting] = useState(false);
 
   const openExport = () => {
-    setExportCurrency(applied.currency ?? BENEFICIARY_CURRENCIES[0]);
+    setExportCurrency(applied.currency ?? currencyList.codes[0] ?? null);
     setDateRange([null, null]);
     setExportOpen(true);
   };
@@ -268,7 +267,7 @@ function Beneficiaries() {
               <FilterChip
                 label={
                   <>
-                    <CountryFlag code={currencyFlagCode(applied.currency)} size={14} round />
+                    <CountryFlag code={currencyList.flagCode(applied.currency)} size={14} round />
                     {applied.currency}
                   </>
                 }
@@ -323,8 +322,8 @@ function Beneficiaries() {
           >
             <SelectBox
               placeholder="Currency"
-              data={currencyOptions}
-              renderOption={renderCurrencyOption}
+              data={currencyList.options}
+              renderOption={currencyList.renderOption}
               clearable
               {...filterForm.getInputProps("currency")}
             />
@@ -421,8 +420,8 @@ function Beneficiaries() {
         <Flex direction="column" gap={16}>
           <SelectInputWithInsideLabel
             label="Currency"
-            data={currencyOptions}
-            renderOption={renderCurrencyOption}
+            data={currencyList.options}
+            renderOption={currencyList.renderOption}
             value={exportCurrency}
             onChange={setExportCurrency}
             allowDeselect={false}

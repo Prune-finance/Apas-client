@@ -687,18 +687,20 @@
 }
 .fileText {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
   line-height: 1;
 }
+// the whole name shows: long names wrap (even without spaces) instead of being cut
 .fileName {
-  overflow: hidden;
   font-size: 16px;
   font-weight: 500;
+  line-height: 1.3;
   color: #344054;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 .fileMeta {
   display: flex;
@@ -1956,4 +1958,10 @@
   font-size: 12px;
   line-height: 1.5;
   color: #d92d20;
+}
+
+// currency picker: the picked currency
+.currencyItem[data-selected] {
+  background: #f8fbe8;
+  color: #344054;
 }

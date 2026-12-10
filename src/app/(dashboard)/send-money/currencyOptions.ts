@@ -106,10 +106,11 @@ export function useCurrencyLists() {
   const [lists, setLists] = useState<Record<string, CurrencyListState>>({});
   const pending = useRef(new Map<string, Promise<CurrencyLists | null>>());
 
-  const load = useCallback((anchor: CurrencyAnchor | null): Promise<CurrencyLists | null> => {
+  /** `fresh`: call again even if this list was already loaded (e.g. after a swap). */
+  const load = useCallback((anchor: CurrencyAnchor | null, fresh = false): Promise<CurrencyLists | null> => {
     const key = listKey(anchor);
     const running = pending.current.get(key);
-    if (running) return running;
+    if (running && !fresh) return running;
 
     setLists((l) => ({ ...l, [key]: { ...(l[key] ?? EMPTY_LISTS), loading: true, error: null } }));
     const request = (

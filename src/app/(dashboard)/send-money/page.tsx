@@ -2,6 +2,7 @@
 
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { IconCheck } from "@tabler/icons-react";
 import { Loader, Menu, NumberInput, Switch, Textarea, UnstyledButton } from "@mantine/core";
 import { useForm } from "@mantine/form";
 
@@ -205,18 +206,29 @@ function CurrencyPill({
         ) : !currencies.length ? (
           <Menu.Item disabled fz={12}>No currencies available</Menu.Item>
         ) : (
-          currencies.map((c) => (
-            <Menu.Item
-              key={c.code}
-              leftSection={<CountryFlag code={currencyFlagCode(c.code, c.countryCode)} size={16} round />}
-              onClick={() => onChange(c.code)}
-              fz={12}
-              title={c.name}
-              fw={c.code === value ? 600 : undefined}
-            >
-              {c.code}
-            </Menu.Item>
-          ))
+          // the picked currency is always listed, and marked
+          (value && !currencies.some((c) => c.code === value)
+            ? [{ code: value } as PillCurrency, ...currencies]
+            : currencies
+          ).map((c) => {
+            const selected = c.code === value;
+            return (
+              <Menu.Item
+                key={c.code}
+                className={styles.currencyItem}
+                data-selected={selected || undefined}
+                aria-current={selected || undefined}
+                leftSection={<CountryFlag code={currencyFlagCode(c.code, c.countryCode)} size={16} round />}
+                rightSection={selected ? <IconCheck size={14} color="#97ad05" aria-hidden /> : undefined}
+                onClick={() => onChange(c.code)}
+                fz={12}
+                title={c.name}
+                fw={selected ? 600 : undefined}
+              >
+                {c.code}
+              </Menu.Item>
+            );
+          })
         )}
       </Menu.Dropdown>
     </Menu>
@@ -625,8 +637,14 @@ export default function SendMoney() {
     setSendAmount(typedSide === "receive" ? receiveInput : quote?.receiveAmount || "");
     setReceiveInput("");
     setTypedSide("send");
-    // the first pick keeps its currency, now on the other side
-    if (anchor) setAnchor({ side: anchor.side === "from" ? "to" : "from", code: anchor.code });
+    // the new "from" currency leads: its pairs fill the "to" list
+    // (GET /send-money/currency-options?from=<new from>, asked again), and the
+    // new "to" currency stays picked: the swap was only offered if they pair
+    if (receiveCurrency) {
+      const next = { side: "from" as const, code: receiveCurrency };
+      setAnchor(next);
+      loadCurrencies(next, true);
+    }
   };
 
   /** Everything Continue and "Save and continue later" need. Shows what's missing. */

@@ -227,7 +227,7 @@ export default function DocumentDetails({
               <span className={styles.fileMain}>
                 <FileIcon name={doc.file.name} />
                 <span className={styles.fileText}>
-                  <span className={styles.fileName}>{doc.file.name}</span>
+                  <span className={styles.fileName} title={doc.file.name}>{doc.file.name}</span>
                   {saving ? (
                     <span className={styles.fileMeta}>
                       <Loader size={12} color="#97ad05" />

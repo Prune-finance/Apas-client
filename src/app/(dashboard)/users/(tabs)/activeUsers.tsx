@@ -43,7 +43,7 @@ import {
   validateInviteUser,
 } from "@/lib/schema";
 import { FilterSchema, FilterType, FilterValues } from "@/lib/schema";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
 
@@ -112,6 +112,17 @@ export default function ActiveUsers() {
     useDisclosure(false);
   const [deactivateOpened, { open: deactivateOpen, close: deactivateClose }] =
     useDisclosure(false);
+
+  // "Invite Member" in the header menu links here with ?invite=1
+  useEffect(() => {
+    if (searchParams.get("invite") !== "1") return;
+    setIsEdit(false);
+    open();
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("invite");
+    window.history.replaceState(null, "", params.toString() ? `?${params}` : window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the link is followed
+  }, [searchParams]);
 
   const form = useForm<InviteUserType>({
     initialValues: inviteUser,

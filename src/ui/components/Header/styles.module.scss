@@ -81,7 +81,8 @@
     }
   }
 
-  .header .search.admin__search {
+  .header .search.admin__search,
+  .header .search {
     display: none;
   }
 
@@ -89,4 +90,274 @@
   .header > :global(.mantine-Switch-root) {
     margin-left: auto;
   }
+}
+
+// ─── Business header (Figma TOP Nav Bar 16007:180797) ───
+.bizHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 100%;
+  padding: 10px 22px;
+  background: #fff; // the 1px bottom line comes from the shell's header (layout.module.scss)
+}
+.bizSearch {
+  display: flex;
+  flex: 0 1 320px;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  opacity: 0.77;
+  cursor: text;
+
+  img { flex-shrink: 0; }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #344054;
+
+    &::placeholder { color: #667085; }
+  }
+
+  &:focus-within { opacity: 1; }
+}
+.bizRight {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  min-width: 0;
+}
+.modeLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--prune-primary-700);
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+// bell: 20px icon, 14px red dot with a 2px ring at its top right
+.bell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 24px;
+  border-radius: 6px;
+
+  &:hover { background: #f2f4f7; }
+}
+.bellDot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #f4f4f4;
+  border-radius: 16px;
+  background: #db340b; // semantic/fg/error
+}
+
+// loyalty chip between two hairlines
+.loyalty {
+  display: flex;
+  padding: 0 16px;
+  border-right: 1px solid rgba(33, 33, 33, 0.14);
+  border-left: 1px solid rgba(33, 33, 33, 0.14);
+}
+.loyaltyPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 32px;
+  background: linear-gradient(180deg, #dce1e5 7.5%, #fafcff 50.5%, #dce0e5 88.4%);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 18px;
+  color: #344054;
+  white-space: nowrap;
+}
+.loyaltyMedal { font-size: 14px; line-height: 20px; }
+
+// business: avatar, name + tier, chevron
+.business {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px;
+  border-radius: 8px;
+
+  &:hover { background: #f9f9f9; }
+}
+.businessAvatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f2f4f7;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #596603; // semantic/accent/intense
+}
+.businessText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: center;
+  gap: 4px;
+  width: 129px;
+  min-width: 0;
+}
+.businessName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: #667085;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tierBadge {
+  padding: 4px 5px;
+  border-radius: 32px;
+  background: #039855;
+  font-size: 12px;
+  line-height: 1;
+  color: #fcfcfd;
+  white-space: nowrap;
+}
+.businessChevron { flex-shrink: 0; }
+
+// business menu (Figma 12339:141077)
+.bizMenu { padding: 0 !important; overflow: hidden; }
+.bizMenuHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+}
+.logoBtn {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 4px;
+  background: #c1dd06;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: #344054;
+  cursor: pointer;
+
+  &:disabled { cursor: not-allowed; opacity: 0.85; }
+}
+.bizMenuItem {
+  gap: 4px;
+  padding: 14px 24px !important;
+  border-radius: 0 !important;
+  font-size: 14px !important;
+  font-weight: 500;
+  color: #344054;
+}
+.bizMenuDivider { margin: 0 !important; border-color: #eaecf0 !important; }
+.signOut { color: #f04438 !important; }
+
+// Rewards Program (12339:134906)
+.rewards {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 24px 24px !important;
+}
+.rewardsClose {
+  position: absolute;
+  top: 28px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #f2f4f7;
+}
+.rewardsHead {
+  margin-top: 28px;
+  text-align: center;
+
+  h2 { margin: 0; font-size: 18px; font-weight: 500; color: #1d2939; }
+  p { margin: 8px 0 0; font-size: 12px; color: #667085; }
+}
+.rewardsStats {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+
+  div { display: flex; flex-direction: column; gap: 12px; }
+  div[data-end] { align-items: flex-end; }
+  span { font-size: 12px; color: #667085; }
+  strong { font-size: 18px; font-weight: 600; color: #1d2939; }
+}
+.benefits {
+  padding: 8px;
+  border-radius: 4px;
+  background: #f9fafb;
+
+  ul { display: flex; flex-direction: column; gap: 16px; margin: 12px 0 0; padding: 0; list-style: none; }
+  li {
+    position: relative;
+    padding-left: 22px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #475467;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 7px;
+      left: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #c1dd06;
+    }
+  }
+}
+.benefitsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 500;
+  color: #1d2939;
+}
+
+// Tablets: tighter; phones: search and the business text go, the avatar stays
+@media (max-width: 62em) {
+  .bizHeader { padding: 8px 16px; gap: 12px; }
+  .bell { margin: 0 8px; }
+}
+@media (max-width: 48em) {
+  .bizSearch { display: none; }
+  .bizRight { flex: 1; gap: 12px; }
+  .businessText, .loyalty { display: none; }
 }

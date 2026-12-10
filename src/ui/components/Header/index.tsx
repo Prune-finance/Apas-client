@@ -19,8 +19,26 @@ import {
   Switch,
   Tooltip,
   Button,
+  Menu,
+  UnstyledButton,
 } from "@mantine/core";
-import { IconSearch, IconBell, IconChecks } from "@tabler/icons-react";
+import {
+  IconSearch,
+  IconBell,
+  IconChecks,
+  IconAt,
+  IconChevronDown,
+  IconGift,
+  IconHeadset,
+  IconLogout,
+  IconSettings,
+  IconUsers,
+} from "@tabler/icons-react";
+import ModalComponent from "../Modal";
+import RewardsModal from "./RewardsModal";
+
+// Where "Support" in the business menu goes: a placeholder until there's a support page
+const SUPPORT_HREF = "https://docs.prunepayments.net/";
 import localFont from "next/font/local";
 import { Fragment, useEffect, useState } from "react";
 import Cookies from "js-cookie";
@@ -310,7 +328,13 @@ export default function Header({
   );
 }
 
-export function UserHeader() {
+export function UserHeader({
+  navOpened = false,
+  onToggleNav,
+}: {
+  navOpened?: boolean;
+  onToggleNav?: () => void;
+} = {}) {
   const { user, setUser } = User();
   const [opened, setOpened] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -393,79 +417,95 @@ export function UserHeader() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-  const searchIcon = <IconSearch style={{ width: 20, height: 20 }} />;
+  // The business, not the person signed in (Figma TOP Nav Bar 16007:180797)
+  const businessName = user?.company?.name || user?.businessName || "Your business";
+  const company = (user?.company ?? {}) as Record<string, unknown>;
+  // Not in the API yet: the chip and badge show once the business record carries them
+  const loyalty = typeof company.loyaltyTier === "string" ? company.loyaltyTier : null;
+  const tier = typeof company.tier === "string" || typeof company.tier === "number" ? String(company.tier) : null;
+
+  const [menuOpened, setMenuOpened] = useState(false);
+  const [rewardsOpened, setRewardsOpened] = useState(false);
+  const rewardsEarned = typeof company.rewardsEarned === "string" ? company.rewardsEarned : null;
+  const benefits = Array.isArray(company.benefits)
+    ? (company.benefits as unknown[]).filter((b): b is string => typeof b === "string")
+    : [];
+  const [logoutOpened, setLogoutOpened] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const logout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "GET", credentials: "include" });
+      Cookies.remove("auth");
+      window.location.replace("/auth/login");
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
   return (
     <>
-      <header className={styles.header}>
-        <div className={`${styles.search} ${switzer.className}`}>
-          <TextInput
-            placeholder="Search here for businesses, payments, accounts, etc"
-            leftSectionPointerEvents="none"
-            leftSection={searchIcon}
-            classNames={{ wrapper: styles.search__input, input: styles.input }}
+      <header className={styles.bizHeader}>
+        {onToggleNav && (
+          <Burger
+            opened={navOpened}
+            onClick={onToggleNav}
+            hiddenFrom="md"
+            size="sm"
+            aria-label={navOpened ? "Close menu" : "Open menu"}
           />
-        </div>
+        )}
 
-        <Switch
-          color="var(--prune-primary-700)"
-          c="var(--prune-primary-700)"
-          fz={14}
-          fw={500}
-          labelPosition="left"
-          checked={stage === "LIVE"}
-          size="xs"
-          tt="capitalize"
-          label={`${(stage ?? "test").toLowerCase()} Mode`}
-          styles={{
-            label: { fontSize: 14, fontWeight: 500, color: "var(--prune-primary-700)" },
-            thumb: { borderColor: "var(--prune-primary-700)" },
-          }}
-          onChange={(event) => {
-            if (!liveModeService && event.currentTarget.checked) {
-              handleInfo(
-                "Contact Admin",
-                "You cannot toggle to LIVE mode because your Live Mode Service is not enabled. Please contact admin to enable it."
-              );
-              event.preventDefault();
-              event.stopPropagation();
-              return;
-            }
-            const newStage = event.currentTarget.checked ? "LIVE" : "TEST";
+        <label className={`${styles.bizSearch} ${switzer.className}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/header/search.svg" width={20} height={20} alt="" aria-hidden="true" />
+          <input type="search" placeholder="Search here for payments, accounts, etc" aria-label="Search" />
+        </label>
 
-            setStage(newStage);
-            localStorage.setItem("stage", newStage);
-            window.location.reload();
-            // router.refresh();
-            // router.push(pathname);
-            // window.history.replaceState(null, "", pathname);
-          }}
-        />
-
-        <div className={styles.notification}>
-          <Divider orientation="vertical" h={26} />
-          {/* <Indicator inline processing color="red" size={15}>
-          <IconBell color="#475467" stroke={1.5} />
-        </Indicator> */}
+        <div className={styles.bizRight}>
+          <Switch
+            color="var(--prune-primary-700)"
+            checked={stage === "LIVE"}
+            size="xs"
+            labelPosition="left"
+            label={`${(stage ?? "test").toLowerCase()} mode`}
+            classNames={{ label: styles.modeLabel }}
+            onChange={(event) => {
+              if (!liveModeService && event.currentTarget.checked) {
+                handleInfo(
+                  "Contact Admin",
+                  "You cannot toggle to LIVE mode because your Live Mode Service is not enabled. Please contact admin to enable it."
+                );
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+              }
+              const newStage = event.currentTarget.checked ? "LIVE" : "TEST";
+              setStage(newStage);
+              localStorage.setItem("stage", newStage);
+              window.location.reload();
+            }}
+          />
 
           <Popover
             width={456}
-            position="bottom"
+            position="bottom-end"
             withArrow
             shadow="md"
-            styles={{ dropdown: { padding: 0 } }}
+            styles={{ dropdown: { padding: 0, maxWidth: "calc(100vw - 16px)" } }}
             opened={opened}
             onChange={setOpened}
           >
             <PopoverTarget>
-              <Indicator
-                inline
-                processing={!!meta?.total}
-                color={!!meta?.total ? "red" : "transparent"}
-                size={15}
+              <UnstyledButton
+                className={styles.bell}
                 onClick={() => setOpened((o) => !o)}
+                aria-label={meta?.total ? `Notifications, ${meta.total} unread` : "Notifications"}
               >
-                <IconBell color="#475467" stroke={1.5} />
-              </Indicator>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/images/header/bell.svg" width={20} height={20} alt="" aria-hidden="true" />
+                {!!meta?.total && <span className={styles.bellDot} aria-hidden="true" />}
+              </UnstyledButton>
             </PopoverTarget>
 
             <PopoverDropdown>
@@ -544,33 +584,111 @@ export function UserHeader() {
             </PopoverDropdown>
           </Popover>
 
-          <Divider orientation="vertical" h={26} />
-        </div>
+          {loyalty && (
+            <UnstyledButton className={styles.loyalty} onClick={() => setRewardsOpened(true)}>
+              <span className={styles.loyaltyPill}>
+                <span className={styles.loyaltyMedal} aria-hidden="true">🥈</span>
+                {loyalty} Loyalty
+              </span>
+            </UnstyledButton>
+          )}
 
-        <div className={styles.profile}>
-          <Avatar
-            size="md"
-            // src={AdminAvatar.src}
-            alt="admin avatar"
+          <Menu
+            opened={menuOpened}
+            onChange={setMenuOpened}
+            position="bottom-end"
+            width={320}
+            radius={8}
+            shadow="md"
+            withinPortal
+            classNames={{ dropdown: styles.bizMenu, item: styles.bizMenuItem, divider: styles.bizMenuDivider }}
           >
-            {getInitials(user?.company?.name ?? "")}
-          </Avatar>
-          <Stack gap={0}>
-            <Text
-              fz={14}
-              fw={600}
-              c="var(--prune-text-gray-600)"
-              component={Link}
-              href={"/settings"}
-            >
-              {user?.company?.name}
-            </Text>
-            <Text fz={10} fw={400} c="var(--prune-text-gray-600)">
-              {user?.email}
-            </Text>
-          </Stack>
+            <Menu.Target>
+              <UnstyledButton className={styles.business} aria-label={`${businessName} menu`}>
+                <span className={styles.businessAvatar} aria-hidden="true">
+                  {getInitials(businessName) || "B"}
+                </span>
+                <span className={styles.businessText}>
+                  <span className={styles.businessName}>{businessName}</span>
+                  {tier && <span className={styles.tierBadge}>🥇Tier {tier}</span>}
+                </span>
+                <IconChevronDown size={24} stroke={1.5} color="#344054" className={styles.businessChevron} />
+              </UnstyledButton>
+            </Menu.Target>
+
+            <Menu.Dropdown>
+              <div className={styles.bizMenuHead}>
+                <span className={styles.businessAvatar} aria-hidden="true">
+                  {getInitials(businessName) || "B"}
+                </span>
+                {/* no logo upload endpoint yet */}
+                <button type="button" className={styles.logoBtn} disabled title="Coming soon">
+                  Change business logo
+                </button>
+              </div>
+              <Menu.Divider />
+              <Menu.Item component={Link} href="/settings" leftSection={<IconSettings size={20} stroke={1.5} />}>
+                Account settings
+              </Menu.Item>
+              <Menu.Divider />
+              <Menu.Item component={Link} href="/users" leftSection={<IconUsers size={20} stroke={1.5} />}>
+                Team members
+              </Menu.Item>
+              <Menu.Item component={Link} href="/users?invite=1" leftSection={<IconAt size={20} stroke={1.5} />}>
+                Invite Member
+              </Menu.Item>
+              {loyalty && (
+                <>
+                  <Menu.Divider />
+                  <Menu.Item leftSection={<IconGift size={20} stroke={1.5} />} onClick={() => setRewardsOpened(true)}>
+                    Rewards
+                  </Menu.Item>
+                </>
+              )}
+              <Menu.Divider />
+              <Menu.Item
+                component="a"
+                href={SUPPORT_HREF}
+                target="_blank"
+                rel="noreferrer"
+                leftSection={<IconHeadset size={20} stroke={1.5} />}
+              >
+                Support
+              </Menu.Item>
+              <Menu.Divider />
+              <Menu.Item
+                className={styles.signOut}
+                leftSection={<IconLogout size={20} stroke={1.5} />}
+                onClick={() => setLogoutOpened(true)}
+              >
+                Sign Out
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
         </div>
       </header>
+
+      {loyalty && (
+        <RewardsModal
+          opened={rewardsOpened}
+          onClose={() => setRewardsOpened(false)}
+          tier={loyalty}
+          rewardsEarned={rewardsEarned}
+          benefits={benefits}
+        />
+      )}
+
+      <ModalComponent
+        action={logout}
+        processing={loggingOut}
+        opened={logoutOpened}
+        close={() => setLogoutOpened(false)}
+        title="Confirm Logout"
+        text="All unsaved changes will be lost"
+        customApproveMessage="Yes, log me out"
+        icon={<IconLogout />}
+        color="#fafafa"
+      />
     </>
   );
 }

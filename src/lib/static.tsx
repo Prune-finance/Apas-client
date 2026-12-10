@@ -126,47 +126,54 @@ export const AdminOtherLinks = [
   },
 ];
 
+// Figma sidenav (15791:300202): 16px line icons at 1px stroke. The five Figma links
+// use the design's own SVGs; the others use Tabler at the same size and weight.
+const figmaNavIcon = (name: string) => (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img src={`/images/nav/${name}.svg`} alt="" width={16} height={16} aria-hidden="true" />
+);
+const NAV_STROKE = 1.5;
+
 export const UserMainLinks = [
   {
     text: "Dashboard",
     link: "/",
-    icon: <IconHome2 size={16} />,
+    icon: figmaNavIcon("dashboard"),
   },
   {
     text: "Send Money",
     link: "/send-money",
-    icon: <IconArrowUpRight size={16} />,
-  },
-  {
-    text: "Accounts",
-    link: "/accounts",
-    icon: <IconUsers size={16} />,
+    icon: figmaNavIcon("send"),
   },
   {
     text: "Beneficiaries",
     link: "/beneficiaries",
-    icon: <IconUsersPlus size={16} />,
-  },
-  {
-    text: "Debit Requests",
-    link: "/debit-requests",
-    icon: <IconCreditCardPay size={16} />,
-  },
-
-  {
-    text: "Account Requests",
-    link: "/account-requests",
-    icon: <IconUserPlus size={16} />,
-  },
-  {
-    text: "Payouts",
-    link: "/payouts",
-    icon: <IconArrowUpRight size={16} />,
+    icon: figmaNavIcon("beneficiaries"),
   },
   {
     text: "Transactions",
     link: "/transactions",
-    icon: <IconArrowsUpDown size={16} />,
+    icon: figmaNavIcon("transactions"),
+  },
+  {
+    text: "Accounts",
+    link: "/accounts",
+    icon: <IconUsers size={16} stroke={NAV_STROKE} />,
+  },
+  {
+    text: "Debit Requests",
+    link: "/debit-requests",
+    icon: <IconCreditCardPay size={16} stroke={NAV_STROKE} />,
+  },
+  {
+    text: "Account Requests",
+    link: "/account-requests",
+    icon: <IconUserPlus size={16} stroke={NAV_STROKE} />,
+  },
+  {
+    text: "Payouts",
+    link: "/payouts",
+    icon: <IconMoneybag size={16} stroke={NAV_STROKE} />,
   },
 ];
 
@@ -174,17 +181,17 @@ export const UserOtherLinks = [
   {
     text: "User Management",
     link: "/users",
-    icon: <IconUsers size={16} />,
+    icon: <IconUsers size={16} stroke={NAV_STROKE} />,
   },
-  // {
-  //   text: "Roles & Permissions",
-  //   link: "/roles",
-  //   icon: <IconSettings size={16} />,
-  // },
+  {
+    text: "Roles and Permission",
+    link: "/roles",
+    icon: figmaNavIcon("roles"),
+  },
   {
     text: "Settings",
     link: "/settings",
-    icon: <IconSettings size={16} />,
+    icon: <IconSettings size={16} stroke={NAV_STROKE} />,
   },
 ];
 

@@ -389,6 +389,29 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
+
+// Beneficiary: Individual / Company, and how the currency is paid (e.g. Sort code / IBAN)
+.toggleRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.segment {
+  padding: 4px;
+  background: #f2f4f7;
+}
+.segmentIndicator {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+.segmentLabel {
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #667085;
+
+  &[data-active] { color: #344054; }
+}
 .narration {
   min-height: 78px !important;
   padding: 15px !important;
@@ -903,6 +926,116 @@
   color: #0a69fa;
 
   img { flex-shrink: 0; }
+}
+
+// ─── Saved beneficiaries (16071:212102) ───
+.savedBody {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 40px 24px !important;
+
+  h2, p { margin: 0; }
+}
+.savedSearch {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 48px;
+  padding: 12px 16px;
+  border-radius: 32px;
+  background: #f2f4f7;
+  cursor: text;
+
+  img { flex-shrink: 0; width: 20px; height: 20px; }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    color: #344054;
+
+    &::placeholder { color: #98a2b3; }
+    &::-webkit-search-cancel-button { cursor: pointer; }
+  }
+
+  &:focus-within { box-shadow: 0 0 0 2px #d9e68a; }
+}
+.savedList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: min(624px, 60vh);
+  overflow-y: auto;
+  padding-right: 10px;
+  margin-right: -14px;
+  transition: opacity 0.15s;
+
+  &[data-loading] { opacity: 0.6; }
+
+  // the design's thin rounded scrollbar
+  scrollbar-width: thin;
+  scrollbar-color: #eaecf0 transparent;
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-thumb { border-radius: 1234px; background: #eaecf0; }
+  &::-webkit-scrollbar-track { background: #fcfcfd; border-radius: 1234px; }
+}
+.savedRow {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: #fff;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover:not(:disabled), &:focus-visible { border-color: #d9e68a; background: #fdfff2; }
+  &:disabled:not([data-picking]) { opacity: 0.6; cursor: default; }
+}
+.savedAvatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #eaecf0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #1d2939;
+}
+.savedText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 1px 0;
+  line-height: 1;
+}
+.savedName {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  color: #344054;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.savedMeta {
+  overflow: hidden;
+  font-size: 12px;
+  color: #667085;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 // ─── Choose bank to deposit to (16007:183726) ───

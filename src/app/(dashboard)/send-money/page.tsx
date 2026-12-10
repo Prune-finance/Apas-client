@@ -2,7 +2,7 @@
 
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader, Menu, NumberInput, SegmentedControl, Switch, Textarea, UnstyledButton } from "@mantine/core";
+import { Loader, Menu, NumberInput, Switch, Textarea, UnstyledButton } from "@mantine/core";
 import { useForm } from "@mantine/form";
 
 import { PrimaryBtn } from "@/ui/components/Buttons";
@@ -15,18 +15,18 @@ import countries from "@/assets/countries.json";
 import { Icon } from "./Icon";
 import DocumentDetails, {
   isDocumentComplete,
-  isDocumentFilled,
-  isDocumentSaved,
   PaymentDocument,
 } from "./DocumentDetails";
 import useNotification from "@/lib/hooks/notification";
-// Bank lookup (POST /accounts/validate/dashboard) is off for now: the bank name is typed in.
-// import { bankLabels, useBeneficiaryBank } from "./beneficiaryBank";
+// Bank check: POST /accounts/validate/dashboard (EUR IBAN, GBP account number + sort code)
+import { useBeneficiaryBank } from "./beneficiaryBank";
+import { BankCheckMessage, bankCheckBlocks, bankFieldExtras, useFillBankName } from "./bankCheckUi";
 import {
   BeneficiaryFormValues,
   MOBILE_OPERATORS,
   beneficiaryDisplayName,
   beneficiaryRequest,
+  canAddBeneficiary,
   cleanCode,
   emptyAccount,
   methodFor,
@@ -35,6 +35,7 @@ import {
   useNgnBanks,
   validateBeneficiary,
 } from "./beneficiaryForm";
+import { UnsupportedCurrencyNote } from "./UnsupportedCurrencyNote";
 import {
   apiErrorMessage,
   CollectionBank,
@@ -480,16 +481,21 @@ export default function SendMoney() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on load
   }, []);
 
-  // Bank lookup, off for now (the BIC is optional, so the bank name is typed in):
-  // EUR: IBAN + BIC, GBP: account number + sort code → POST /accounts/validate/dashboard
-  // const bankCheck = useBeneficiaryBank(receiveCurrency ?? "", code, account);
 
   // The beneficiary: fields for the "to" currency and the method picked
   const beneficiary = form.values.beneficiary;
   const beneficiarySpec = specFor(receiveCurrency);
+  const beneficiarySupported = canAddBeneficiary(receiveCurrency);
   const beneficiaryMethod = methodFor(receiveCurrency, beneficiary.method);
   const ngnBanks = useNgnBanks(receiveCurrency === "NGN");
   const ngnBankName = (code: string) => ngnBanks.banks.find((b) => b.code === code)?.name ?? "";
+
+  // EUR: the IBAN, GBP: account number + sort code → POST /accounts/validate/dashboard.
+  // The bank it finds fills in the bank name.
+  const bankCheck = useBeneficiaryBank(receiveCurrency ?? "", beneficiaryMethod.id, beneficiary.account);
+  useFillBankName(bankCheck, beneficiary.account.bankName, (name) =>
+    form.setFieldValue("beneficiary.account.bankName", name)
+  );
 
   // a new "to" currency: its first method, and none of the old account details
   useEffect(() => {
@@ -555,36 +561,24 @@ export default function SendMoney() {
       ? null
       : rateError;
 
-  const documentError = !submitted
-    ? null
-    : documents.length === 0
-      ? "Add a document to continue"
-      : documents.some((d) => d.upload === "uploading")
-        ? "Wait for the documents to finish saving"
-        : documents.some((d) => !isDocumentFilled(d))
-          ? "Choose a type and add a number for each document"
-          : documents.some((d) => !isDocumentSaved(d))
-            ? "Save each document before you continue"
-            : null;
+  // Figma 16022:194589: an unsaved document shows its error only in its own
+  // red pill, so the card speaks up only when there's no document at all
+  const documentError = submitted && documents.length === 0 ? "Add a document to continue" : null;
 
   const { handleError, handleSuccess } = useNotification();
 
   /**
    * Every document has to be saved (its own Save button) before Continue or
-   * Submit. If one isn't, say so, open it and stop.
+   * Submit. If one isn't, open it and bring it into view: its red pill says
+   * what's missing (no toast, as in the design).
    */
   const ensureDocumentsSaved = () => {
     const pending = documents.find((d) => !isDocumentComplete(d));
     if (!pending) return true;
     setSubmitted(true);
     setExpandedDoc(pending.id);
-    handleError(
-      "Save your documents first",
-      pending.upload === "uploading"
-        ? "A document is still saving. Wait for it to finish."
-        : !isDocumentFilled(pending)
-          ? "Choose a type, add its number and click Save on each document."
-          : "Click Save on each document before you continue."
+    requestAnimationFrame(() =>
+      document.getElementById("document-title")?.scrollIntoView({ behavior: "smooth", block: "start" })
     );
     return false;
   };
@@ -641,8 +635,9 @@ export default function SendMoney() {
     const formInvalid = form.validate().hasErrors;
     // unsaved documents: notify and open the first one
     const docsInvalid = documents.length === 0 || !ensureDocumentsSaved();
-    // (the EUR/GBP bank check is off for now: see useBeneficiaryBank)
-    return !(!receiveCurrency || formInvalid || docsInvalid || !amount || !rateReady || !rateInfo || amountError || (rateError && !liveRate));
+    // the EUR/GBP bank check must have passed (or not apply)
+    const bankInvalid = bankCheckBlocks(bankCheck);
+    return !(!receiveCurrency || !beneficiarySupported || formInvalid || bankInvalid || docsInvalid || !amount || !rateReady || !rateInfo || amountError || (rateError && !liveRate));
   };
 
   // POST /send-money/transfers body, from the form
@@ -1164,7 +1159,18 @@ export default function SendMoney() {
           </section>
 
           {/* Beneficiary details: the fields follow the "to" currency, so only once there is one */}
-          {receiveCurrency && checkingSide !== "to" && (
+          {receiveCurrency && checkingSide !== "to" && !beneficiarySupported && (
+            <section className={`${styles.card} ${styles.cardRoomy}`} aria-labelledby="beneficiary-title">
+              <div className={styles.fields}>
+                <div className={styles.cardHead}>
+                  <h2 id="beneficiary-title" className={styles.cardTitle}>Beneficiary details</h2>
+                  <div className={styles.divider} />
+                </div>
+                <UnsupportedCurrencyNote currency={receiveCurrency} />
+              </div>
+            </section>
+          )}
+          {receiveCurrency && checkingSide !== "to" && beneficiarySupported && (
           <section className={`${styles.card} ${styles.cardRoomy}`} aria-labelledby="beneficiary-title">
             <div className={styles.fields}>
               <div className={styles.cardHead}>
@@ -1178,25 +1184,35 @@ export default function SendMoney() {
                 <div className={styles.divider} />
               </div>
 
-              <div className={styles.toggleRow}>
-                <SegmentedControl
-                  aria-label="Beneficiary type"
-                  radius="xl"
-                  classNames={{ root: styles.segment, indicator: styles.segmentIndicator, label: styles.segmentLabel }}
+              {/* type, and how the money is paid when the currency has more than one way */}
+              <div className={beneficiarySpec.methods.length > 1 ? styles.fieldRow : undefined}>
+                <SelectInputWithInsideLabel
+                  label="Beneficiary type"
                   data={[
                     { value: "INDIVIDUAL", label: "Individual" },
                     { value: "COMPANY", label: "Company" },
                   ]}
-                  {...form.getInputProps("beneficiary.type")}
+                  allowDeselect={false}
+                  rightSection={<Icon name="select-chevron" />}
+                  rightSectionPointerEvents="none"
+                  value={beneficiary.type}
+                  onChange={(v) => {
+                    if (!v) return;
+                    form.setFieldValue("beneficiary.type", v as typeof beneficiary.type);
+                    // the other type's name fields aren't checked any more
+                    ["firstName", "lastName", "companyName"].forEach((k) => form.clearFieldError(`beneficiary.${k}`));
+                  }}
                 />
                 {beneficiarySpec.methods.length > 1 && (
-                  <SegmentedControl
-                    aria-label={`How the ${receiveCurrency} is paid`}
-                    radius="xl"
-                    classNames={{ root: styles.segment, indicator: styles.segmentIndicator, label: styles.segmentLabel }}
+                  <SelectInputWithInsideLabel
+                    label="Payment method"
                     data={beneficiarySpec.methods.map((m) => ({ value: m.id, label: m.label }))}
+                    allowDeselect={false}
+                    rightSection={<Icon name="select-chevron" />}
+                    rightSectionPointerEvents="none"
                     value={beneficiaryMethod.id}
                     onChange={(m) => {
+                      if (!m) return;
                       form.setFieldValue("beneficiary.method", m);
                       Object.keys(form.errors)
                         .filter((k) => k.startsWith("beneficiary.account."))
@@ -1247,11 +1263,13 @@ export default function SendMoney() {
                       label={f.label}
                       inputMode={f.check.kind === "digits" ? "numeric" : undefined}
                       {...form.getInputProps(`beneficiary.account.${f.key}`)}
+                      {...bankFieldExtras(bankCheck, f.key, form.errors[`beneficiary.account.${f.key}`])}
                     />
                   )
                 )}
                 <TextInputWithInsideLabel label="Alias (optional)" {...form.getInputProps("beneficiary.alias")} />
               </div>
+              <BankCheckMessage check={bankCheck} />
 
               <Textarea
                 aria-label="Narration"
@@ -1383,7 +1401,7 @@ export default function SendMoney() {
             type="button"
             className={`${styles.pillBtn} ${styles.laterBtn}`}
             onClick={handleSaveForLater}
-            disabled={savingDraft || active !== 0}
+            disabled={savingDraft || active !== 0 || (!!receiveCurrency && !beneficiarySupported)}
           >
             {savingDraft ? "Saving…" : "Save and continue later"}
           </button>
@@ -1408,6 +1426,7 @@ export default function SendMoney() {
             fz={16}
             fw={500}
             action={handleContinue}
+            disabled={!!receiveCurrency && !beneficiarySupported}
             loading={savingDraft}
           />
         )}

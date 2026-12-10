@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import createAxiosInstance from "@/lib/axios";
 import { parseError } from "@/lib/actions/auth";
+import type { AccountKey, AccountValues } from "./beneficiaryForm";
 
-// POST /accounts/validate/dashboard (accounts service, v2): checks the
+// POST /accounts/validate/dashboard (accounts service, v1): checks the
 // beneficiary's bank details and returns the bank they belong to.
-const api = createAxiosInstance("sendMoney");
+const api = createAxiosInstance("accounts");
 
 /** Bank found from the beneficiary details (Figma 16007:181884). */
 export type ResolvedBank = {
@@ -19,19 +20,25 @@ export type ResolvedBank = {
   countryCode: string;
 };
 
-/** Which details each currency is validated with. Others aren't validated. */
+/**
+ * Which details are sent for the currency and payment method:
+ * EUR → the IBAN (the BIC is optional), GBP sort code → account number + sort code.
+ * Other currencies and methods aren't validated.
+ */
 export type BankScheme = "IBAN" | "SORT_CODE";
 
-export const bankSchemeFor = (currency: string): BankScheme | null =>
-  currency === "EUR" ? "IBAN" : currency === "GBP" ? "SORT_CODE" : null;
+export const bankSchemeFor = (currency: string, methodId: string): BankScheme | null =>
+  currency === "EUR" && methodId === "iban"
+    ? "IBAN"
+    : currency === "GBP" && methodId === "sortCode"
+      ? "SORT_CODE"
+      : null;
 
-/** Field labels for the two beneficiary bank inputs. */
-export const bankLabels = (scheme: BankScheme | null) =>
-  scheme === "IBAN"
-    ? { code: "SWIFT/BIC", account: "IBAN" }
-    : scheme === "SORT_CODE"
-      ? { code: "Sort code", account: "Beneficiary account number" }
-      : { code: "SWIFT/BIC or routing number", account: "Beneficiary account number" };
+/** The fields that start the check, where its loader / tick is shown. */
+export const BANK_TRIGGER: Record<BankScheme, AccountKey> = {
+  IBAN: "iban",
+  SORT_CODE: "accountNumber",
+};
 
 type EurResult = {
   swiftCodes: string;
@@ -64,37 +71,53 @@ const clean = (v: string) => v.replace(/[\s-]/g, "").toUpperCase();
 export type BankCheck = {
   status: "idle" | "validating" | "valid" | "invalid";
   bank: ResolvedBank | null;
-  /** errors for the code field (BIC / sort code) and the account field (IBAN / account number) */
-  fieldErrors: { code?: string; account?: string };
+  /** errors from the API, on the form field they belong to */
+  fieldErrors: Partial<Record<AccountKey, string>>;
   /** an error not tied to one field */
   message: string | null;
 };
 
 const IDLE: BankCheck = { status: "idle", bank: null, fieldErrors: {}, message: null };
 
-// "body.iban" → which input it belongs to
-const FIELD_OF: Record<string, "code" | "account"> = {
-  "body.bic": "code",
-  "body.sortCode": "code",
-  "body.iban": "account",
-  "body.accountNumber": "account",
+// "body.iban" → the form field it belongs to
+const FIELD_OF: Record<string, AccountKey> = {
+  "body.bic": "swiftBic",
+  "body.sortCode": "sortCode",
+  "body.iban": "iban",
+  "body.accountNumber": "accountNumber",
 };
 
 /**
- * Validates the beneficiary bank as it's typed (after a short pause), for
- * EUR (IBAN + BIC) and GBP (account number + sort code).
+ * Validates the beneficiary bank as it's typed (after a short pause):
+ * EUR once the IBAN looks complete (with the BIC if one was given),
+ * GBP once the account number and sort code are complete.
  */
-export function useBeneficiaryBank(currency: string, code: string, account: string) {
-  const scheme = bankSchemeFor(currency);
+export function useBeneficiaryBank(currency: string, methodId: string, account: AccountValues) {
+  const scheme = bankSchemeFor(currency, methodId);
   const [check, setCheck] = useState<BankCheck>(IDLE);
   const request = useRef(0);
 
-  const codeValue = clean(code);
-  const accountValue = clean(account);
+  const iban = clean(account.iban);
+  const bic = clean(account.swiftBic);
+  const accountNumber = clean(account.accountNumber);
+  const sortCode = clean(account.sortCode);
+
+  // what's sent, once the details are long enough to check
+  const body =
+    scheme === "IBAN"
+      ? iban.length >= 15
+        ? { currency, iban, ...(bic ? { bic } : {}) }
+        : null
+      : scheme === "SORT_CODE"
+        ? /^\d{8}$/.test(accountNumber) && /^\d{6}$/.test(sortCode)
+          ? { currency, accountNumber, sortCode }
+          : null
+        : null;
+  const bodyKey = body ? JSON.stringify(body) : "";
 
   useEffect(() => {
     const id = ++request.current;
-    if (!scheme || !codeValue || !accountValue) {
+    if (!scheme || !bodyKey) {
       setCheck(IDLE);
       return;
     }
@@ -102,13 +125,10 @@ export function useBeneficiaryBank(currency: string, code: string, account: stri
 
     const timer = setTimeout(async () => {
       try {
-        const body =
-          scheme === "IBAN"
-            ? { currency, iban: accountValue, bic: codeValue }
-            : { currency, accountNumber: accountValue, sortCode: codeValue };
+        const sent = JSON.parse(bodyKey) as { iban?: string; bic?: string };
         const { data } = await api.post<{ data: EurResult | GbpResult }>(
           "/accounts/validate/dashboard",
-          body
+          sent
         );
         if (id !== request.current) return;
 
@@ -120,8 +140,8 @@ export function useBeneficiaryBank(currency: string, code: string, account: stri
                   name: r.bankName,
                   address: join(r.bankBranch, r.address, r.city, r.state, r.zipCode, r.country),
                   rail: r.supportPaymentMethod ?? "",
-                  bic: r.swiftCodes || codeValue,
-                  iban: accountValue,
+                  bic: r.swiftCodes || sent.bic || "",
+                  iban: sent.iban ?? "",
                   countryCode: r.countryCode ?? "",
                 };
               })()
@@ -151,7 +171,7 @@ export function useBeneficiaryBank(currency: string, code: string, account: stri
           if (field) fieldErrors[field] ??= i.message;
           else loose.push(i.message);
         });
-        const hasFieldError = !!(fieldErrors.code || fieldErrors.account);
+        const hasFieldError = Object.keys(fieldErrors).length > 0;
         setCheck({
           status: "invalid",
           bank: null,
@@ -167,7 +187,7 @@ export function useBeneficiaryBank(currency: string, code: string, account: stri
     }, 600);
 
     return () => clearTimeout(timer);
-  }, [scheme, currency, codeValue, accountValue]);
+  }, [scheme, bodyKey]);
 
   return { scheme, ...check };
 }

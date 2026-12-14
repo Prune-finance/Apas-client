@@ -44,7 +44,7 @@ export default function BeneficiaryDrawer({
   onClose,
   onDelete,
 }: {
-  /** the row clicked; its full record is loaded with GET /accounts/beneficiaries/:id */
+  /** the row clicked; its full record is loaded with GET /beneficiaries/:id */
   beneficiary: SavedBeneficiary | null;
   onClose: () => void;
   onDelete: (b: SavedBeneficiary) => void;

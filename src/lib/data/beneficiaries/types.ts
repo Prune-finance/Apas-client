@@ -55,7 +55,7 @@ export type BankCheck = {
 /**
  * Beneficiary details by the currency the recipient gets: each currency is
  * paid one or more ways ("methods"), and each method collects its own account
- * details. Saved with POST /accounts/beneficiaries; the transfer then refers to it.
+ * details. Saved with POST /beneficiaries; the transfer then refers to it.
  */
 
 export type BeneficiaryType = "INDIVIDUAL" | "COMPANY";
@@ -136,7 +136,7 @@ export type BodyAddress = {
 export type RequestAccountKey = Exclude<AccountKey, "iban"> | "accountIban";
 
 /**
- * POST /accounts/beneficiaries body. The account details sit at the top level:
+ * POST /beneficiaries body. The account details sit at the top level:
  * GBP { type, companyName, currency, accountNumber, sortCode, bankName },
  * EUR { type, firstName, lastName, currency, accountIban, swiftBic, bankName, isFavorite }.
  */
@@ -161,7 +161,7 @@ export type BeneficiaryRequest = {
 
 export type NgnBank = { code: string; name: string };
 
-/** One row of GET /accounts/beneficiaries (and GET /accounts/beneficiaries/:id). */
+/** One row of GET /beneficiaries (and GET /beneficiaries/:id). */
 export type SavedBeneficiary = {
   id: string;
   alias: string | null;

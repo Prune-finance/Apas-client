@@ -1,4 +1,4 @@
-// Beneficiary form: validation and the POST /accounts/beneficiaries body.
+// Beneficiary form: validation and the POST /beneficiaries body.
 import {
   ACCOUNT_KEYS,
   account,
@@ -124,7 +124,7 @@ export type BeneficiaryExtras = {
 };
 
 /**
- * The POST /accounts/beneficiaries body: type, the names for that type, currency, the
+ * The POST /beneficiaries body: type, the names for that type, currency, the
  * method's account details and isFavorite, as in the API samples. With `extras`
  * (send money) the alias, address, intermediary bank and ultimate debtor go too.
  */

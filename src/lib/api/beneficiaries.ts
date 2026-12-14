@@ -9,9 +9,16 @@ import {
   SavedBeneficiary,
 } from "@/lib/data/beneficiaries/types";
 
-/** GET v2 /accounts/beneficiaries/export?date=&endDate=&currency= */
+/** GET v2 /beneficiaries/export?date=&endDate=&currency= */
 export const exportBeneficiaries = (config: AxiosRequestConfig) =>
-  sendMoneyApi.get("/accounts/beneficiaries/export", config);
+  sendMoneyApi.get("/beneficiaries/export", config);
+
+/**
+ * GET v2 /beneficiaries/requirements: the fields each currency's beneficiary needs.
+ * Not wired in yet: the forms still use CURRENCY_SPECS (lib/data/beneficiaries).
+ */
+export const fetchBeneficiaryRequirements = (config?: AxiosRequestConfig) =>
+  sendMoneyApi.get("/beneficiaries/requirements", config);
 
 /** GET v2 /send-money/currencies: beneficiaries use its `receive` list. */
 export const fetchBeneficiaryCurrencies = () =>
@@ -19,12 +26,12 @@ export const fetchBeneficiaryCurrencies = () =>
     "/send-money/currencies",
   );
 
-/** Saves the beneficiary (POST v2 /accounts/beneficiaries) and returns its id. */
+/** Saves the beneficiary (POST v2 /beneficiaries) and returns its id. */
 export async function saveBeneficiary(
   body: BeneficiaryRequest,
 ): Promise<string> {
   const { data } = await sendMoneyApi.post<{ data?: Record<string, unknown> }>(
-    "/accounts/beneficiaries",
+    "/beneficiaries",
     body,
   );
   const saved = (data?.data ?? data) as Record<string, unknown>;
@@ -38,7 +45,7 @@ export async function saveBeneficiary(
 // NGN bank list. The path isn't confirmed yet: change it here.
 export const NGN_BANKS_ENDPOINT = "/send-money/banks";
 
-/** GET v2 /accounts/beneficiaries?currency=GBP&search=&type=&isFavourite=&page=&limit=&sort= */
+/** GET v2 /beneficiaries?currency=GBP&search=&type=&isFavourite=&page=&limit=&sort= */
 export async function fetchSavedBeneficiaries({
   currency,
   search,
@@ -51,7 +58,7 @@ export async function fetchSavedBeneficiaries({
   const { data } = await sendMoneyApi.get<{
     data?: SavedBeneficiary[];
     meta?: { total?: number; page?: number; limit?: number };
-  }>("/accounts/beneficiaries", {
+  }>("/beneficiaries", {
     params: {
       page,
       limit,
@@ -71,22 +78,22 @@ export async function fetchSavedBeneficiaries({
   };
 }
 
-/** GET v2 /accounts/beneficiaries/:id: the full record, to fill the form with. */
+/** GET v2 /beneficiaries/:id: the full record, to fill the form with. */
 export async function fetchSavedBeneficiary(
   id: string,
 ): Promise<SavedBeneficiary> {
   const { data } = await sendMoneyApi.get<{ data?: SavedBeneficiary }>(
-    `/accounts/beneficiaries/${encodeURIComponent(id)}`,
+    `/beneficiaries/${encodeURIComponent(id)}`,
   );
   const saved = (data?.data ?? data) as SavedBeneficiary;
   if (!saved?.id) throw new Error("The beneficiary wasn't found");
   return saved;
 }
 
-/** DELETE v2 /accounts/beneficiaries/:id/delete */
+/** DELETE v2 /beneficiaries/:id */
 export async function deleteSavedBeneficiary(id: string): Promise<void> {
   await sendMoneyApi.delete(
-    `/accounts/beneficiaries/${encodeURIComponent(id)}/delete`,
+    `/beneficiaries/${encodeURIComponent(id)}`,
   );
 }
 

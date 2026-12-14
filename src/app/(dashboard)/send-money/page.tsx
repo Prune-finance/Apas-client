@@ -504,11 +504,11 @@ export default function SendMoney() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the currency changes
   }, [receiveCurrency]);
 
-  // POST /accounts/beneficiaries: the id saved last time, and what was saved, so the
+  // POST /beneficiaries: the id saved last time, and what was saved, so the
   // same beneficiary isn't saved twice
   const [savedBeneficiary, setSavedBeneficiary] = useState<{ id: string; signature: string } | null>(null);
 
-  // "Choose saved beneficiary": GET /accounts/beneficiaries?currency=<to>. The
+  // "Choose saved beneficiary": GET /beneficiaries?currency=<to>. The
   // one picked fills the form; while it's left as picked it isn't saved again.
   const [savedOpen, setSavedOpen] = useState(false);
   const [pickingSaved, setPickingSaved] = useState<string | null>(null);
@@ -519,7 +519,7 @@ export default function SendMoney() {
     setPickingSaved(row.id);
     let saved = row;
     try {
-      // GET /accounts/beneficiaries/:id for the full record; the list row will do if it fails
+      // GET /beneficiaries/:id for the full record; the list row will do if it fails
       saved = await fetchSavedBeneficiary(row.id);
     } catch {
       // keep the row from the list
@@ -671,7 +671,7 @@ export default function SendMoney() {
       targetCurrency: receiveCurrency ?? "",
       amount: fixedAmount.toFixed(2),
       fixedSide,
-      // saved first with POST /accounts/beneficiaries; the details are repeated here
+      // saved first with POST /beneficiaries; the details are repeated here
       beneficiary: {
         savedBeneficiaryId,
         save: false,
@@ -726,7 +726,7 @@ export default function SendMoney() {
   const saveDraft = async (): Promise<Transfer | null> => {
     setSavingDraft(true);
     try {
-      // 1. POST /accounts/beneficiaries (again only if the beneficiary changed)
+      // 1. POST /beneficiaries (again only if the beneficiary changed)
       const v = form.values;
       const beneficiaryBody = beneficiaryRequest(v.beneficiary, receiveCurrency ?? "", {
         bankNameFor: ngnBankName,

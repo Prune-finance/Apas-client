@@ -86,18 +86,18 @@ export const fetchAdminCurrencyAccount = (
 export const fetchCompanyCurrencyAccounts = (config?: AxiosRequestConfig) =>
   accountsApi.get("/currency-accounts/list?type=COMPANY_ACCOUNT", config);
 
-/** GET v2 /accounts/beneficiaries?${params}&currency=${currency} */
+/** GET v2 /beneficiaries?${params}&currency=${currency} */
 export const fetchBeneficiaryAccounts = (
   params: PathPart,
   currency: PathPart,
   config?: AxiosRequestConfig,
 ) =>
   sendMoneyApi.get(
-    `/accounts/beneficiaries?${params}&currency=${currency}`,
+    `/beneficiaries?${params}&currency=${currency}`,
     config,
   );
 
-/** GET v2 /accounts/beneficiaries?search=${search}&currency=${currency}&type=${type} */
+/** GET v2 /beneficiaries?search=${search}&currency=${currency}&type=${type} */
 export const searchBeneficiaryAccounts = (
   search: PathPart,
   currency: PathPart,
@@ -105,7 +105,7 @@ export const searchBeneficiaryAccounts = (
   config?: AxiosRequestConfig,
 ) =>
   sendMoneyApi.get(
-    `/accounts/beneficiaries?search=${search}&currency=${currency}&type=${type}`,
+    `/beneficiaries?search=${search}&currency=${currency}&type=${type}`,
     config,
   );
 

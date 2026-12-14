@@ -72,7 +72,7 @@ function Beneficiaries() {
   const [limit, setLimit] = useState<string | null>("10");
   const pageSize = Number(limit ?? 10);
 
-  // GET /accounts/beneficiaries with the search, filters and page
+  // GET /beneficiaries with the search, filters and page
   const [rows, setRows] = useState<SavedBeneficiary[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -135,7 +135,7 @@ function Beneficiaries() {
     }
   };
 
-  // Export: GET /accounts/beneficiaries/export?date=&endDate=&currency= → CSV
+  // Export: GET /beneficiaries/export?date=&endDate=&currency= → CSV
   const [exportOpen, setExportOpen] = useState(false);
   const [exportCurrency, setExportCurrency] = useState<string | null>(null);
   const [dateRange, setDateRange] = useState<[Date | null, Date | null]>([null, null]);

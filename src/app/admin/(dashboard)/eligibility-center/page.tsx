@@ -2,7 +2,7 @@
 
 import React, { Suspense, useState } from "react";
 import styles from "@/ui/styles/accounts.module.scss";
-import classes from "./style.module.scss";
+import classes from "@/components/admin/eligibility-center/styles/style.module.scss";
 import {
   Badge,
   Box,
@@ -45,7 +45,7 @@ import PaginationComponent from "@/ui/components/Pagination";
 import CountryFlag from "@/ui/components/CountryFlag";
 import { IconListTree } from "@tabler/icons-react";
 import { SelectBox, TextBox } from "@/ui/components/Inputs";
-import OnboardedBusinesses from "../businesses/(tabs)/Onboarded";
+import OnboardedBusinesses from "@/components/admin/businesses/tabs/Onboarded";
 import TabsComponent from "@/ui/components/Tabs";
 import { PrimaryBtn } from "@/ui/components/Buttons";
 import { IconPlus } from "@tabler/icons-react";

@@ -11,7 +11,7 @@ import {
 import { IconEdit, IconUserCheck, IconUserX } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
-import { closeButtonProps } from "@/app/admin/(dashboard)/businesses/[id]/(tabs)/utils";
+import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 import { useAdminAccess } from "@/lib/hooks/privileges";
 import { BadgeComponent } from "@/ui/components/Badge";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";

@@ -2,9 +2,9 @@
 
 import TabsComponent from "@/ui/components/Tabs";
 import { Paper, TabsPanel, Text } from "@mantine/core";
-import { Users } from "./(tabs)/Users";
-import { PayoutTransactions } from "./(tabs)/PayoutTransactions";
-import { InquiriesTab } from "./(tabs)/Inquiries";
+import { Users } from "@/components/admin/payouts/tabs/Users";
+import { PayoutTransactions } from "@/components/admin/payouts/tabs/PayoutTransactions";
+import { InquiriesTab } from "@/components/admin/payouts/tabs/Inquiries";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useAdminAccess } from "@/lib/hooks/privileges";

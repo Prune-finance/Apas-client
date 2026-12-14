@@ -1,5 +1,5 @@
 import { FormValues } from "@/app/(dashboard)/payouts/[id]/inquiry/page";
-import { closeButtonProps } from "@/app/admin/(dashboard)/businesses/[id]/(tabs)/utils";
+import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 import {
   ActionIcon,
   Box,

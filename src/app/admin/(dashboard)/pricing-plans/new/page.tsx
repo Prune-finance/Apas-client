@@ -1,6 +1,6 @@
 "use client";
-import Cookies from "js-cookie";
 
+import { createPricingPlan } from "@/lib/api/pricingPlans";
 import { BackBtn, PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import { MultiSelectCreatable } from "@/ui/components/SelectCreatable";
@@ -30,9 +30,8 @@ import ModalComponent from "@/ui/components/Modal";
 import { IconSearch, IconX } from "@tabler/icons-react";
 import useNotification from "@/lib/hooks/notification";
 import { useState } from "react";
-import axios from "axios";
 import { parseError } from "@/lib/actions/auth";
-import classes from "../styles.module.scss";
+import classes from "@/components/admin/pricing-plans/styles/styles.module.scss";
 
 export default function CreateNewPlan() {
   const [opened, { open, close }] = useDisclosure(false);
@@ -52,10 +51,7 @@ export default function CreateNewPlan() {
     setProcessing(true);
     const { description, ...rest } = form.values;
     try {
-      await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/admin/pricing-plan`,
-        { ...rest, description, features: selectedValues },
-        { headers: { Authorization: `Bearer ${Cookies.get("auth")}` } }
+      await createPricingPlan({ ...rest, description, features: selectedValues }
       );
 
       push("/admin/pricing-plans");

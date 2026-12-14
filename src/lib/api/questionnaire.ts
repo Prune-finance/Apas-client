@@ -1,5 +1,5 @@
 import type { AxiosRequestConfig } from "axios";
-import { authApi, questionnaireApi } from "./clients";
+import { PathPart, authApi, questionnaireApi } from "./clients";
 
 type Id = string | number | undefined | null;
 const resume = (token: string | null | undefined) => ({
@@ -77,3 +77,9 @@ export const fetchOnboardingByQuestionnaire = (
     url: `/onboarding/get-questionnaire-by-id/${id}`,
     ...config,
   });
+
+// Admin dashboard
+
+/** GET /business/questionnaire/reference-data */
+export const fetchQuestionnaireReferenceData = (config?: AxiosRequestConfig) =>
+  questionnaireApi.get("/business/questionnaire/reference-data", config);

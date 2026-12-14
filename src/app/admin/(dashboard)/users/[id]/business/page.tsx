@@ -1,5 +1,6 @@
 "use client";
 
+import { addCompanyUser } from "@/lib/api/businesses";
 import { Group, Skeleton, TableTd, TableTr, Text } from "@mantine/core";
 import {
   IconListTree,
@@ -35,10 +36,9 @@ import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import EmptyTable from "@/ui/components/EmptyTable";
 
 import useNotification from "@/lib/hooks/notification";
-import createAxiosInstance from "@/lib/axios";
 import { parseError } from "@/lib/actions/auth";
 import { calculateTotalPages } from "@/lib/utils";
-import AddUserModal from "./modals/AddUserModal";
+import AddUserModal from "@/components/admin/users/id/business/modals/AddUserModal";
 import { usePaginationReset } from "@/lib/hooks/pagination-reset";
 import { switzer } from "@/ui/fonts";
 
@@ -46,7 +46,6 @@ import { Can } from "@/lib/hooks/privileges";
 export default function AllBusinessUsers() {
   const searchParams = useSearchParams();
   const { id } = useParams<{ id: string }>();
-  const axios = createAxiosInstance("auth");
 
   const [active, setActive] = useState(1);
   const [limit, setLimit] = useState<string | null>("10");
@@ -108,7 +107,7 @@ export default function AllBusinessUsers() {
 
       const { email } = new_form.values;
 
-      await axios.post(`/admin/company/${id}/users/add`, { email });
+      await addCompanyUser(id, { email });
 
       revalidate();
       close();

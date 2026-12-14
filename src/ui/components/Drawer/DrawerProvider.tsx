@@ -1,4 +1,4 @@
-import { closeButtonProps } from "@/app/admin/(dashboard)/businesses/[id]/(tabs)/utils";
+import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 import { Box, Divider, Drawer, DrawerProps, Text } from "@mantine/core";
 
 interface DrawerProviderProps extends DrawerProps {

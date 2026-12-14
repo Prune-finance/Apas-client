@@ -1,5 +1,6 @@
 "use client";
 
+import { approveDebitRequest, rejectDebitRequest } from "@/lib/api/requests";
 import { Suspense } from "react";
 
 import dayjs from "dayjs";
@@ -41,7 +42,7 @@ import {
   BusinessFilterType,
   businessFilterValues,
   businessFilterSchema,
-} from "../../businesses/schema";
+} from "@/lib/data/admin/businesses/schema";
 import Filter from "@/ui/components/Filter";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { filteredSearch } from "@/lib/search";
@@ -55,14 +56,12 @@ import { SearchInput } from "@/ui/components/Inputs";
 import DebitDrawer from "@/ui/section/requests/Drawers/drawer";
 import { useSingleBusiness } from "@/lib/hooks/businesses";
 import { debitTableHeaders } from "@/lib/static";
-import createAxiosInstance from "@/lib/axios";
 
 import { Can } from "@/lib/hooks/privileges";
 function CompanyRequestType() {
   const searchParams = useSearchParams();
   const params = useParams<{ slug?: string[] }>();
   const [id, tab] = params.slug ?? [];
-  const axios = createAxiosInstance("payouts");
 
   const { status, createdAt, sort } = Object.fromEntries(
     searchParams.entries()
@@ -96,9 +95,7 @@ function CompanyRequestType() {
     if (!selectedRequest) return;
     setProcessing(true);
     try {
-      await axios.post(
-        `/admin/debit/requests/${selectedRequest.id}/reject`,
-        {}
+      await rejectDebitRequest(selectedRequest.id, {}
       );
 
       await revalidate();
@@ -117,9 +114,7 @@ function CompanyRequestType() {
     setProcessing(true);
 
     try {
-      await axios.post(
-        `/admin/debit/requests/${selectedRequest.id}/approve`,
-        {}
+      await approveDebitRequest(selectedRequest.id, {}
       );
 
       await revalidate();

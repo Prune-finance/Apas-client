@@ -1,5 +1,7 @@
 "use client";
 
+import { handOverOnboarding } from "@/lib/api/eligibility";
+import { fetchOnboardingReferenceData } from "@/lib/api/onboarding";
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { IconHandStop } from "@tabler/icons-react";
@@ -7,12 +9,11 @@ import { Box, Center, Divider, Flex, Loader, Modal, Paper, Stack, Text, ThemeIco
 import { useDisclosure } from "@mantine/hooks";
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
-import styles from "./styles.module.scss";
+import styles from "@/components/admin/eligibility-center/styles/id/business/new/styles.module.scss";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import ModalComponent from "@/ui/components/Modal";
 import SuccessModal from "@/ui/components/SuccessModal";
 import SuccessModalImage from "@/assets/img/success-modal-image.png";
-import createAxiosInstance from "@/lib/axios";
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
 import useAxios from "@/lib/hooks/useAxios";
@@ -24,7 +25,6 @@ import AdminStep3Financials from "@/ui/section/admin-new-business/AdminStep3Fina
 import AdminStep4People from "@/ui/section/admin-new-business/AdminStep4People";
 import AdminStep5Documents from "@/ui/section/admin-new-business/AdminStep5Documents";
 
-const questAxios = createAxiosInstance("questionnaire");
 
 const STEP_LABELS = [
   "Business Information",
@@ -136,8 +136,7 @@ function NewBusiness() {
     useDisclosure(false);
 
   useAxios<ReferenceData>({
-    baseURL: "questionnaire",
-    endpoint: "/business/onboarding/reference-data",
+    request: (config) => fetchOnboardingReferenceData(config),
     method: "GET",
     dependencies: [],
     onSuccess: (data) => setRefData(data),
@@ -175,9 +174,7 @@ function NewBusiness() {
     if (!adminReference) return;
     setHandingOver(true);
     try {
-      await questAxios.post(
-        `/business/onboarding/admin/${adminReference}/hand-over`
-      );
+      await handOverOnboarding(adminReference);
       handleSuccess("Application Handed Over", "The application has been handed over to the user");
       closeHandOver();
       closeFinalStep();

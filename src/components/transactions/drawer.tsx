@@ -23,7 +23,7 @@ dayjs.extend(advancedFormat);
 import styles from "@/components/transactions/styles/styles.module.scss";
 import { BadgeComponent } from "@/ui/components/Badge";
 import { PrimaryBtn } from "@/ui/components/Buttons";
-import { closeButtonProps } from "@/app/admin/(dashboard)/businesses/[id]/(tabs)/utils";
+import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 import {
   ReceiptDetails,
   TransactionReceipt,

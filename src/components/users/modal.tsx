@@ -17,7 +17,7 @@ import { Dispatch, SetStateAction } from "react";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { HeaderAndSubtitle } from "./HeaderAndSubtitle";
 import { useUserRoles } from "@/lib/hooks/roles";
-import { closeButtonProps } from "@/app/admin/(dashboard)/businesses/[id]/(tabs)/utils";
+import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 import { useDisclosure } from "@mantine/hooks";
 import PermissionsModal from "./PermissionsModal";
 

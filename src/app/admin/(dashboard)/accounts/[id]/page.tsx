@@ -1,5 +1,6 @@
 "use client";
 
+import { updateAdminAccountStatus } from "@/lib/api/accounts";
 import { useParams, useSearchParams } from "next/navigation";
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
@@ -23,7 +24,6 @@ import { IconBrandLinktree } from "@tabler/icons-react";
 import { useSingleBusiness } from "@/lib/hooks/businesses";
 import dayjs from "dayjs";
 import PaginationComponent from "@/ui/components/Pagination";
-import createAxiosInstance from "@/lib/axios";
 
 export default function Account() {
   const params = useParams<{ id: string }>();
@@ -75,7 +75,6 @@ export default function Account() {
     meta,
   } = useTransactions(params.id, customParams);
   const { handleSuccess, handleError } = useNotification();
-  const axios = createAxiosInstance("accounts");
 
   const { loading, account, revalidate } = useSingleAccount(params.id);
 
@@ -104,7 +103,7 @@ export default function Account() {
 
       const { reason, supportingDocumentName, supportingDocumentUrl } =
         requestForm.values;
-      await axios.patch(`/admin/accounts/${params.id}/${type}`, {
+      await updateAdminAccountStatus(params.id, type, {
         reason,
         ...(supportingDocumentName && { supportingDocumentName }),
         ...(supportingDocumentUrl && { supportingDocumentUrl }),

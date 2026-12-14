@@ -1,5 +1,6 @@
 "use client";
 
+import { sendAdminInquiryMessage, updateAdminInquiryStatus, uploadInquiryFile } from "@/lib/api/inquiries";
 import { parseError } from "@/lib/actions/auth";
 import { useSingleInquiry } from "@/lib/hooks/inquiries";
 import useNotification from "@/lib/hooks/notification";
@@ -56,12 +57,10 @@ import { useRef, useState } from "react";
 import { z } from "zod";
 
 import { useForm, zodResolver } from "@mantine/form";
-import createAxiosInstance from "@/lib/axios";
 
 import { Can, useAdminAccess } from "@/lib/hooks/privileges";
 export default function InquiryPage() {
   const { id } = useParams<{ id: string }>();
-  const axios = createAxiosInstance("payouts");
   const [opened, { toggle }] = useDisclosure(true);
   const [closeOpened, { open, close }] = useDisclosure(false);
   const { can } = useAdminAccess();
@@ -97,7 +96,7 @@ export default function InquiryPage() {
       const { text, file, extension } = form.values;
       const type = getMsgType(text, file);
 
-      await axios.put(`/admin/inquiries/${id}/message`, {
+      await sendAdminInquiryMessage(id, {
         type,
         ...(file && { file }),
         ...(extension && { extension }),
@@ -118,7 +117,7 @@ export default function InquiryPage() {
   const handleInquiryStatus = async (type: "close" | "open") => {
     setProcessing(true);
     try {
-      await axios.patch(`/admin/inquiries/${id}/${type}`, {});
+      await updateAdminInquiryStatus(id, type, {});
 
       const title = `${camelCaseToTitleCase(
         inquiry?.type.toLowerCase() ?? ""
@@ -143,7 +142,7 @@ export default function InquiryPage() {
       const formData = new FormData();
       formData.append("file", file);
 
-      const { data: res } = await axios.post(`/admin/upload`, formData);
+      const { data: res } = await uploadInquiryFile(formData);
 
       form.setFieldValue("file", res.data.url);
       form.setFieldValue("extension", file.type);

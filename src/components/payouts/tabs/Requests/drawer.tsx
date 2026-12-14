@@ -18,7 +18,7 @@ import advancedFormat from "dayjs/plugin/advancedFormat";
 
 dayjs.extend(advancedFormat);
 import { BadgeComponent } from "@/ui/components/Badge";
-import { closeButtonProps } from "@/app/admin/(dashboard)/businesses/[id]/(tabs)/utils";
+import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 import { ReceiptDetails } from "@/ui/components/TransactionReceipt";
 import { ReactNode, useRef } from "react";
 import { useSingleUserAccountByIBAN } from "@/lib/hooks/accounts";

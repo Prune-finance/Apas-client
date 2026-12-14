@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchAdminPayoutAccount } from "@/lib/api/accounts";
 import {
   DefaultAccount,
   useBusinessDefaultAccount,
@@ -83,8 +84,7 @@ export default function BusinessPayoutAccount() {
     data: account,
     queryFn: revalidate,
   } = useAxios<DefaultAccount>({
-    endpoint: `/admin/accounts/payout/${params.id}`,
-    baseURL: "accounts",
+    request: (config) => fetchAdminPayoutAccount(params.id, config),
   });
 
   const { loading: loadingBiz, business } = useSingleBusiness(

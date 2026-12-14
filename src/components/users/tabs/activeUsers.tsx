@@ -59,7 +59,7 @@ import { BadgeComponent } from "@/ui/components/Badge";
 import ModalComponent from "@/ui/components/Modal";
 
 import React from "react";
-import { closeButtonProps } from "@/app/admin/(dashboard)/businesses/[id]/(tabs)/utils";
+import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 import useAxios from "@/lib/hooks/useAxios";
 import { calculateTotalPages } from "@/lib/utils";
 import { Permission, transformPermissionsToCategory } from "@/lib/hooks/roles";

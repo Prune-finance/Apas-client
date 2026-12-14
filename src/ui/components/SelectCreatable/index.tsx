@@ -7,7 +7,7 @@ import {
   PillsInput,
   useCombobox,
 } from "@mantine/core";
-import classes from "@/app/admin/(dashboard)/pricing-plans/styles.module.scss";
+import classes from "@/components/admin/pricing-plans/styles/styles.module.scss";
 
 const groceries = ["Enterprise", "Startup", "Business"];
 

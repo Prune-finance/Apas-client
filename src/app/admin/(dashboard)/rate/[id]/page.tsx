@@ -1,5 +1,6 @@
 "use client";
 
+import { updateRatePairStatus } from "@/lib/api/rates";
 import { useState } from "react";
 import Link from "next/link";
 import { Box, Center, Flex, Loader, Skeleton, Text, UnstyledButton } from "@mantine/core";
@@ -112,7 +113,7 @@ export default function PairPage({ params }: { params: { id: string } }) {
   const setEnabled = async (enabled: boolean, reason?: string) => {
     setToggling(true);
     try {
-      await ratesAxios.patch(`/pairs/${pair.id}/status`, { enabled, ...(reason ? { reason } : {}) });
+      await updateRatePairStatus(pair.id, { enabled, ...(reason ? { reason } : {}) });
       handleSuccess(enabled ? "Pair enabled" : "Pair disabled", `${pair.code} is now ${enabled ? "enabled" : "disabled"}.`);
       setDisableOpen(false);
       setEnableOpen(false);

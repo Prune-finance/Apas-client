@@ -198,3 +198,69 @@ export const requestCurrencyAccount = (body: unknown) =>
     `/currency-accounts/requests/request-business-currency-account`,
     body,
   );
+
+// Admin dashboard
+
+/** GET /admin/accounts (for useAxios: pass `request`) */
+export const fetchAdminIssuedAccounts = (config?: AxiosRequestConfig) =>
+  accountsApi.request({ url: "/admin/accounts", ...config });
+
+/** GET /admin/accounts/all (for useAxios: pass `request`) */
+export const fetchAdminAllAccounts = (config?: AxiosRequestConfig) =>
+  accountsApi.request({ url: "/admin/accounts/all", ...config });
+
+/** GET /admin/accounts/default (for useAxios: pass `request`) */
+export const fetchAdminDefaultAccounts = (config?: AxiosRequestConfig) =>
+  accountsApi.request({ url: "/admin/accounts/default", ...config });
+
+/** GET /admin/accounts/default?limit=:limit */
+export const fetchAdminDefaultAccountsUpTo = (
+  limit: PathPart,
+  config?: AxiosRequestConfig,
+) => accountsApi.get(`/admin/accounts/default?limit=${limit}`, config);
+
+/** GET /admin/accounts/payout (for useAxios: pass `request`) */
+export const fetchAdminPayoutAccountList = (config?: AxiosRequestConfig) =>
+  accountsApi.request({ url: "/admin/accounts/payout", ...config });
+
+/** GET /admin/accounts/payout/:id (for useAxios: pass `request`) */
+export const fetchAdminPayoutAccount = (
+  id: PathPart,
+  config?: AxiosRequestConfig,
+) => accountsApi.request({ url: `/admin/accounts/payout/${id}`, ...config });
+
+/** GET /admin/accounts?limit=:limit */
+export const fetchAdminIssuedAccountsUpTo = (
+  limit: PathPart,
+  config?: AxiosRequestConfig,
+) => accountsApi.get(`/admin/accounts?limit=${limit}`, config);
+
+/** PATCH /admin/accounts/:id/activate (for useAxios: pass `request`) */
+export const activateAdminAccount = (
+  id: PathPart,
+  config?: AxiosRequestConfig,
+) => accountsApi.request({ url: `/admin/accounts/${id}/activate`, method: "PATCH", ...config });
+
+/** PATCH /admin/accounts/:id/deactivate (for useAxios: pass `request`) */
+export const deactivateAdminAccount = (
+  id: PathPart,
+  config?: AxiosRequestConfig,
+) => accountsApi.request({ url: `/admin/accounts/${id}/deactivate`, method: "PATCH", ...config });
+
+/** PATCH /admin/accounts/:id/freeze (for useAxios: pass `request`) */
+export const freezeAdminAccount = (id: PathPart, config?: AxiosRequestConfig) =>
+  accountsApi.request({ url: `/admin/accounts/${id}/freeze`, method: "PATCH", ...config });
+
+/** PATCH /admin/accounts/:id/unfreeze (for useAxios: pass `request`) */
+export const unfreezeAdminAccount = (
+  id: PathPart,
+  config?: AxiosRequestConfig,
+) => accountsApi.request({ url: `/admin/accounts/${id}/unfreeze`, method: "PATCH", ...config });
+
+/** PATCH /admin/accounts/:id/:action */
+export const updateAdminAccountStatus = (
+  id: PathPart,
+  action: PathPart,
+  body?: unknown,
+  config?: AxiosRequestConfig,
+) => accountsApi.patch(`/admin/accounts/${id}/${action}`, body, config);

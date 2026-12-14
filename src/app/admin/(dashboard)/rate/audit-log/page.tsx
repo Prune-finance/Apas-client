@@ -1,5 +1,6 @@
 "use client";
 
+import { exportRateAuditLogs } from "@/lib/api/rates";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Box, Text } from "@mantine/core";
@@ -20,7 +21,7 @@ export default function AuditLogPage() {
   const exportFile = async () => {
     setExporting(true);
     try {
-      const { data } = await ratesAxios.get("/audit-logs/export", { params: auditExportParams(query.current) });
+      const { data } = await exportRateAuditLogs({ params: auditExportParams(query.current) });
       if (data.data?.url) await downloadExport(data.data);
       else handleError("Nothing to export", data.message ?? "No events match the current filters.");
     } catch (error) {

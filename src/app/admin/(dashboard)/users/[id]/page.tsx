@@ -2,7 +2,7 @@
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import { useParams, useRouter } from "next/navigation";
-import styles from "../styles.module.scss";
+import styles from "@/components/admin/users/styles/styles.module.scss";
 import {
   Badge,
   Button,

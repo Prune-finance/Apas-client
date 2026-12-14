@@ -1,4 +1,4 @@
-import { closeButtonProps } from "@/app/admin/(dashboard)/businesses/[id]/(tabs)/utils";
+import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 import { AdminData } from "@/lib/hooks/admins";
 import User from "@/lib/store/user";
 import { activeBadgeColor } from "@/lib/utils";

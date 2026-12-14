@@ -1,4 +1,4 @@
-import { closeButtonProps } from "@/app/admin/(dashboard)/businesses/[id]/(tabs)/utils";
+import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 import { Box, Divider, Modal, ModalProps, Text } from "@mantine/core";
 import { extend } from "dayjs";
 

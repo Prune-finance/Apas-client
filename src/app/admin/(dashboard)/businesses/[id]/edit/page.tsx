@@ -1,5 +1,7 @@
 "use client";
 
+import { handOverOnboarding } from "@/lib/api/eligibility";
+import { fetchOnboardingReferenceData } from "@/lib/api/onboarding";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { IconHandStop } from "@tabler/icons-react";
@@ -8,12 +10,11 @@ import { useForm, zodResolver } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
-import styles from "./styles.module.scss";
+import styles from "@/components/admin/businesses/styles/id/edit/styles.module.scss";
 import { BackBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import ModalComponent from "@/ui/components/Modal";
 import SuccessModal from "@/ui/components/SuccessModal";
 import SuccessModalImage from "@/assets/img/success-modal-image.png";
-import createAxiosInstance from "@/lib/axios";
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
 import useAxios from "@/lib/hooks/useAxios";
@@ -44,7 +45,6 @@ import {
   DEFAULT_REF_DATA,
 } from "@/ui/section/onboarding/shared";
 
-const questAxios = createAxiosInstance("questionnaire");
 
 const STEP_LABELS = [
   "Business Information",
@@ -163,8 +163,7 @@ export default function EditBusiness() {
   });
 
   useAxios<ReferenceData>({
-    baseURL: "questionnaire",
-    endpoint: "/business/onboarding/reference-data",
+    request: (config) => fetchOnboardingReferenceData(config),
     method: "GET",
     dependencies: [],
     onSuccess: (data) => setRefData(data),
@@ -189,9 +188,7 @@ export default function EditBusiness() {
   const handleHandOver = async () => {
     if (!adminReference) return;
     try {
-      await questAxios.post(
-        `/business/onboarding/admin/${adminReference}/hand-over`
-      );
+      await handOverOnboarding(adminReference);
       handleSuccess(
         "Application Handed Over",
         "The application has been handed over to the user"

@@ -4,10 +4,10 @@ import { Tab } from "@/lib/schema";
 import TabsComponent from "@/ui/components/Tabs";
 import { Box, Flex, Text, TabsPanel, Title } from "@mantine/core";
 import { Suspense } from "react";
-import OnboardedBusinesses from "./(tabs)/Onboarded";
-// import OnboardingBusinesses from "./(tabs)/Onboarding";
-import ApiActiveBusinesses from "./(tabs)/ApiActive";
-import AccountActiveBusinesses from "./(tabs)/AccountActive";
+import OnboardedBusinesses from "@/components/admin/businesses/tabs/Onboarded";
+// import OnboardingBusinesses from "@/components/admin/businesses/tabs/Onboarding";
+import ApiActiveBusinesses from "@/components/admin/businesses/tabs/ApiActive";
+import AccountActiveBusinesses from "@/components/admin/businesses/tabs/AccountActive";
 import { useRouter, useSearchParams } from "next/navigation";
 
 function Businesses() {

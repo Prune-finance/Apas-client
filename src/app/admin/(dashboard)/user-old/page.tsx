@@ -4,13 +4,13 @@
 // Not linked in the nav; open /admin/user-old directly.
 
 import { TabsPanel, Text } from "@mantine/core";
-import styles from "../users/styles.module.scss";
+import styles from "@/components/admin/users/styles/styles.module.scss";
 import TabsComponent from "@/ui/components/Tabs";
 import { IconUsers } from "@tabler/icons-react";
 import { Suspense } from "react";
-import Users from "../users/(tabs)/Users";
+import Users from "@/components/admin/users/tabs/Users";
 import EmptyTable from "@/ui/components/EmptyTable";
-import BusinessUsers from "../users/(tabs)/BusinessUsers";
+import BusinessUsers from "@/components/admin/users/tabs/BusinessUsers";
 import { useSearchParams } from "next/navigation";
 
 function UsersManagement() {

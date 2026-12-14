@@ -1,22 +1,21 @@
 "use client";
 
+import { markAllAdminNotificationsRead } from "@/lib/api/notifications";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import TabsComponent from "@/ui/components/Tabs";
 import { Flex, Tabs, TabsPanel, Title } from "@mantine/core";
 import { DatePickerInput, DatesRangeValue } from "@mantine/dates";
 import { IconCalendarMonth, IconChecks } from "@tabler/icons-react";
 import { useState } from "react";
-import { AllNotification } from "./(tabs)/All";
-import { UnreadNotification } from "./(tabs)/Unread";
-import { ReadNotification } from "./(tabs)/Read";
+import { AllNotification } from "@/components/admin/notifications/tabs/All";
+import { UnreadNotification } from "@/components/admin/notifications/tabs/Unread";
+import { ReadNotification } from "@/components/admin/notifications/tabs/Read";
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
 import { useDebouncedValue } from "@mantine/hooks";
-import createAxiosInstance from "@/lib/axios";
 
 import { Can } from "@/lib/hooks/privileges";
 export default function AdminNotification() {
-  const axios = createAxiosInstance("auth");
   const [processing, setProcessing] = useState(false);
 
   const initialDateRange: [Date | null, Date | null] = [null, null];
@@ -28,7 +27,7 @@ export default function AdminNotification() {
   const markAllNotificationAsRead = async () => {
     setProcessing(true);
     try {
-      await axios.patch(`/admin/notifications/mark-all-as-read`, {});
+      await markAllAdminNotificationsRead({});
 
       handleSuccess(
         "Mark All Notifications",

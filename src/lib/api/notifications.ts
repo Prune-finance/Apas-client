@@ -18,3 +18,11 @@ export const fetchUserNotifications = (
 /** PATCH /notifications/mark-all-as-read */
 export const markAllNotificationsRead = () =>
   authApi.patch(`/notifications/mark-all-as-read`, {});
+
+// Admin dashboard
+
+/** PATCH /admin/notifications/mark-all-as-read */
+export const markAllAdminNotificationsRead = (
+  body?: unknown,
+  config?: AxiosRequestConfig,
+) => authApi.patch("/admin/notifications/mark-all-as-read", body, config);

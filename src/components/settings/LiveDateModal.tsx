@@ -1,4 +1,4 @@
-import { closeButtonProps } from "@/app/admin/(dashboard)/businesses/[id]/(tabs)/utils";
+import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 import { PrimaryBtn } from "@/ui/components/Buttons";
 import { Box, Modal, Stack, Text } from "@mantine/core";
 import { DateInput } from "@mantine/dates";

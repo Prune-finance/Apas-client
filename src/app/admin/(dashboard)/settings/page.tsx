@@ -5,10 +5,10 @@ import { Text, Tabs, TabsList, TabsTab, TabsPanel } from "@mantine/core";
 import styles from "@/ui/styles/settings.module.scss";
 import { IconCoins, IconLogs, IconNotification } from "@tabler/icons-react";
 
-import Logs from "./(tabs)/logs";
+import Logs from "@/components/admin/settings/tabs/logs";
 import { useState } from "react";
-import Notifications from "./(tabs)/notifications";
-import RateCurrencies from "./(tabs)/currencies";
+import Notifications from "@/components/admin/settings/tabs/notifications";
+import RateCurrencies from "@/components/admin/settings/tabs/currencies";
 import { useAdminAccess } from "@/lib/hooks/privileges";
 
 export default function DebitRequests() {

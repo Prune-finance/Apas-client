@@ -1,7 +1,7 @@
 "use client";
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
-import styles from "../styles.module.scss";
+import styles from "@/components/admin/businesses/styles/id/default/styles.module.scss";
 import { useAdminGetCompanyCurrencyAccountByID } from "@/lib/hooks/accounts";
 import {
   TransactionType,

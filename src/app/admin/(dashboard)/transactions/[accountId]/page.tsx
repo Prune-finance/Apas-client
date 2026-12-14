@@ -25,7 +25,7 @@ import advancedFormat from "dayjs/plugin/advancedFormat";
 
 dayjs.extend(advancedFormat);
 import { useState } from "react";
-import styles from "../styles.module.scss";
+import styles from "@/components/admin/transactions/styles/styles.module.scss";
 
 import { useParams, useSearchParams } from "next/navigation";
 import { useSingleAccountByIBAN } from "@/lib/hooks/accounts";

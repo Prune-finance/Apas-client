@@ -17,7 +17,7 @@ dayjs.extend(advancedFormat);
 import { BadgeComponent } from "@/ui/components/Badge";
 import { PrimaryBtn } from "@/ui/components/Buttons";
 import Transaction from "@/lib/store/transaction";
-import { closeButtonProps } from "@/app/admin/(dashboard)/businesses/[id]/(tabs)/utils";
+import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 
 type Props = {
   close?: () => void;

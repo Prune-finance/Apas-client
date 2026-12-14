@@ -1,10 +1,9 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useState, useEffect, useMemo } from "react";
 import { IParams } from "@/lib/schema";
+import { fetchAdminNotifications, fetchUserNotifications } from "@/lib/api/notifications";
 
-import createAxiosInstance from "@/lib/axios";
 
-const axios = createAxiosInstance("auth");
 
 export function useAdminNotifications(customParams: IParams = {}) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -32,11 +31,7 @@ export function useAdminNotifications(customParams: IParams = {}) {
         obj as Record<string, string>
       ).toString();
 
-      const { data } = await axios.get(
-        `/admin/notifications?${params}${
-          !params && limit ? `limit=${limit}` : ""
-        }`
-      );
+      const { data } = await fetchAdminNotifications(params, !params && limit ? `limit=${limit}` : "");
 
       setMeta(data.meta);
       setNotifications(data.data);
@@ -88,9 +83,7 @@ export function useUserNotifications(customParams: IParams = {}) {
         obj as Record<string, string>
       ).toString();
 
-      const { data } = await axios.get(
-        `/notifications?${params}${!params && limit ? `limit=${limit}` : ""}`
-      );
+      const { data } = await fetchUserNotifications(params, !params && limit ? `limit=${limit}` : "");
 
       setMeta(data.meta);
       setNotifications(data.data);

@@ -1,12 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
-import createAxiosInstance from "@/lib/axios";
 import { BusinessData } from "./businesses";
 import { IParams } from "@/lib/schema";
 import useAxios from "./useAxios";
 import { sanitizedQueryParams, sanitizeURL, downloadFileFromUrl } from "../utils";
+import { exportAccountTransactionsFile, exportAllAccountTransactionsFile, exportCompanyAccountTransactionsFile, exportIssuedAccountTransactionsByIdFile, exportIssuedAccountTransactionsFile, exportOwnerAccountTransactionsFile, exportPayoutAccountTransactionsFile, exportPayoutTransactionsFile, exportUserAllTransactionsFile, exportUserBusinessTransactionsFile, exportUserIssuedAccountTransactionsFile, exportUserPayoutTransactionsFile, fetchAdminAccountTransactions, fetchAdminCurrencyTransactions, fetchAdminPayoutTransactions, fetchAdminTransactionData, fetchAdminTransactionsByAccountNumber, fetchAllAccountTransactions, fetchBusinessTransactions, fetchCompanyAccountTransactions, fetchCurrencyAccountTransactions, fetchGbpTransactions, fetchIssuedAccountTransactions, fetchOwnerAccountTransactions, fetchOwnerAccountTransactionsList, fetchPayoutAccountTransactions, fetchPayoutCurrencyTransactions, fetchTransactionData, fetchTransactionsByAccountNumber, fetchUsdTransactions, fetchUserAllTransactions, fetchUserBusinessTransactions, fetchUserCurrencyTransactions, fetchUserDefaultTransactions, fetchUserIssuedAccountTransactions, fetchUserPayoutTransactions, fetchUserTransactions } from "@/lib/api/transactions";
 
-const axios = createAxiosInstance("accounts");
-const payoutAxiosInstance = createAxiosInstance("payouts");
 
 export function useTransactions(id: string = "", customParams: IParams = {}) {
   const [transactions, setTransactions] = useState<TransactionType[]>([]);
@@ -38,7 +36,7 @@ export function useTransactions(id: string = "", customParams: IParams = {}) {
       setLoading(true);
       const path = id ? `${id}/transactions` : "transactions";
 
-      const { data } = await axios.get(`/admin/accounts/${path}`, {
+      const { data } = await fetchAdminAccountTransactions(path, {
         params,
       });
 
@@ -100,7 +98,7 @@ export function useSingleTransactions(
       setLoading(true);
       // const path = id ? `${id}/transactions` : "transactions";
 
-      const { data } = await axios.get(`/accounts/transactions/${id}/data`, {
+      const { data } = await fetchTransactionData(id, {
         params,
       });
 
@@ -152,12 +150,9 @@ export function useSingleCompanyTransactions(
     try {
       setLoading(true);
 
-      const { data } = await axios.get(
-        `/admin/accounts/businesses/transactions/${trxId}/data`,
-        {
+      const { data } = await fetchAdminTransactionData(trxId, {
           params,
-        }
-      );
+        });
 
       setTransaction(data.data);
       setMeta(data.meta);
@@ -230,12 +225,9 @@ export function useBusinessTransactions(
       setLoading(true);
       // const path = id ? `` : "transactions";
 
-      const { data } = await axios.get(
-        `/admin/accounts/business/${id}/transactions`,
-        {
+      const { data } = await fetchBusinessTransactions(id, {
           params,
-        }
-      );
+        });
 
       setTransactions(data.data);
       setMeta(data.meta);
@@ -326,19 +318,13 @@ export function useBusinessAccountTransactions(
 
       if ((accountType === "ISSUED_ACCOUNT" || accountType === "PAYOUT_ACCOUNT") && currencyCode != 'EUR') {
         // Add any specific logic for ISSUED_ACCOUNT type here
-        const { data } = await axios.get(
-          `/currency-account-transactions/${id}/${currencyCode}`,
-          { params }
-        );
+        const { data } = await fetchCurrencyAccountTransactions(id, currencyCode, { params });
 
         setTransactions(data.data);
         setMeta(data.meta);
       } else {
 
-        const { data } = await axios.get(
-          `/admin/accounts/business/company-account/${id}/transactions`,
-          { params }
-        );
+        const { data } = await fetchCompanyAccountTransactions(id, { params });
 
         setTransactions(data.data);
         setMeta(data.meta);
@@ -431,10 +417,7 @@ export function usePayoutAccountTransactions(
     try {
       setLoading(true);
 
-      const { data } = await axios.get(
-        `/admin/accounts/business/payout-account/${id}/transactions`,
-        { params }
-      );
+      const { data } = await fetchPayoutAccountTransactions(id, { params });
 
       setTransactions(data.data);
       setMeta(data.meta);
@@ -540,10 +523,7 @@ export function useDefaultAccountTransactions(customParams: IParams = {}) {
     try {
       setLoading(true);
 
-      const { data } = await axios.get(
-        `/admin/accounts/businesses/transactions`,
-        { params }
-      );
+      const { data } = await fetchOwnerAccountTransactions({ params });
 
       setTransactions(data.data);
       setMeta(data.meta);
@@ -608,7 +588,7 @@ export function useDefaultAccountTransactionsGBP(customParams: IParams = {}) {
     try {
       setLoading(true);
 
-      const { data } = await axios.get(`/admin/accounts/transactions/gbp`, {
+      const { data } = await fetchGbpTransactions({
         params,
       });
 
@@ -678,7 +658,7 @@ export function useDefaultAccountTransactionsUSD(customParams: IParams = {}) {
     try {
       setLoading(true);
 
-      const { data } = await axios.get(`/admin/accounts/transactions/usd`, {
+      const { data } = await fetchUsdTransactions({
         params,
       });
 
@@ -766,7 +746,7 @@ export function usePayoutTransactions(customParams: IParams = {}) {
     try {
       setLoading(true);
 
-      const { data } = await payoutAxiosInstance.get(`/admin/transactions`, {
+      const { data } = await fetchAdminPayoutTransactions({
         params,
       });
 
@@ -836,8 +816,7 @@ export function useUserTransactions(
     loading,
     queryFn: revalidate,
   } = useAxios<TransactionType[], Meta>({
-    endpoint: `/accounts/${path}`,
-    baseURL: "accounts",
+    request: (config) => fetchUserTransactions(path, config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -852,8 +831,7 @@ export function useUserDefaultTransactions(customParams: ITrx = {}) {
     loading,
     queryFn: revalidate,
   } = useAxios<TransactionType[], Meta>({
-    endpoint: "/accounts/company/transactions",
-    baseURL: "accounts",
+    request: (config) => fetchUserDefaultTransactions(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -871,8 +849,7 @@ export function useUserCurrencyTransactions(
     loading: boolean,
     queryFn: revalidate,
   } = useAxios<TransactionType[], Meta>({
-    endpoint: `currency-accounts/transactions/get-company-currency-account-transactions/${currency}`,
-    baseURL: "accounts",
+    request: (config) => fetchUserCurrencyTransactions(currency, config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -884,19 +861,14 @@ export function useUserAccountTransactionsByCurrency(
   customParams: ITrx = {},
   currency: "EUR" | "GBP" | "USD"
 ) {
-  const endpoint =
-    currency === "EUR"
-      ? "/accounts/company/transactions"
-      : `currency-accounts/transactions/get-company-currency-account-transactions/${currency}`;
-
   const {
     data,
     meta,
     loading,
     queryFn: revalidate,
   } = useAxios<TransactionType[], Meta>({
-    endpoint,
-    baseURL: "accounts",
+    request: (config) =>
+      currency === "EUR" ? fetchUserDefaultTransactions(config) : fetchUserCurrencyTransactions(currency, config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams), currency],
   });
@@ -906,8 +878,7 @@ export function useUserAccountTransactionsByCurrency(
 
 export function useOwnerAccountTransactions(customParams: ITrx = {}) {
   const { data, meta, loading, queryFn: revalidate } = useAxios<TransactionType[], Meta>({
-    endpoint: "admin/accounts/businesses/transactions",
-    baseURL: "accounts",
+    request: (config) => fetchOwnerAccountTransactionsList(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -916,8 +887,7 @@ export function useOwnerAccountTransactions(customParams: ITrx = {}) {
 
 export function useIssuedAccountTransactions(customParams: ITrx = {}) {
   const { data, meta, loading, queryFn: revalidate } = useAxios<TransactionType[], Meta>({
-    endpoint: "admin/accounts/transactions",
-    baseURL: "accounts",
+    request: (config) => fetchIssuedAccountTransactions(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -926,8 +896,7 @@ export function useIssuedAccountTransactions(customParams: ITrx = {}) {
 
 export function usePayoutCurrencyTransactions(customParams: ITrx = {}) {
   const { data, meta, loading, queryFn: revalidate } = useAxios<TransactionType[], Meta>({
-    endpoint: "admin/transactions",
-    baseURL: "payouts",
+    request: (config) => fetchPayoutCurrencyTransactions(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -936,8 +905,7 @@ export function usePayoutCurrencyTransactions(customParams: ITrx = {}) {
 
 export function useAllAccountTransactions(customParams: ITrx = {}) {
   const { data, meta, loading, queryFn: revalidate } = useAxios<TransactionType[], Meta>({
-    endpoint: "admin/accounts/transactions/all",
-    baseURL: "accounts",
+    request: (config) => fetchAllAccountTransactions(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -947,8 +915,7 @@ export function useAllAccountTransactions(customParams: ITrx = {}) {
 // Customer-side transaction hooks
 export function useUserBusinessTransactions(customParams: ITrx = {}) {
   const { data, meta, loading, queryFn: revalidate } = useAxios<TransactionType[], Meta>({
-    endpoint: "accounts/company/transactions",
-    baseURL: "accounts",
+    request: (config) => fetchUserBusinessTransactions(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -957,8 +924,7 @@ export function useUserBusinessTransactions(customParams: ITrx = {}) {
 
 export function useUserIssuedAccountTransactions(customParams: ITrx = {}) {
   const { data, meta, loading, queryFn: revalidate } = useAxios<TransactionType[], Meta>({
-    endpoint: "accounts/transactions",
-    baseURL: "accounts",
+    request: (config) => fetchUserIssuedAccountTransactions(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -967,8 +933,7 @@ export function useUserIssuedAccountTransactions(customParams: ITrx = {}) {
 
 export function useUserAllTransactions(customParams: ITrx = {}) {
   const { data, meta, loading, queryFn: revalidate } = useAxios<TransactionType[], Meta>({
-    endpoint: "accounts/company/transactions/all",
-    baseURL: "accounts",
+    request: (config) => fetchUserAllTransactions(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -987,8 +952,7 @@ export function useAdminGetCurrencyTransactions(
     loading,
     queryFn: revalidate,
   } = useAxios<TransactionType[], Meta>({
-    endpoint: `currency-accounts/admin-get-account-transactions-by-id/${id}/${symbol}`,
-    baseURL: "accounts",
+    request: (config) => fetchAdminCurrencyTransactions(id, symbol, config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -998,8 +962,7 @@ export function useAdminGetCurrencyTransactions(
 
 export function useUserPayoutTransactions(customParams: ITrx = {}) {
   const { data, meta, loading, queryFn } = useAxios<TransactionType[], Meta>({
-    endpoint: "/payout/transactions",
-    baseURL: "payouts",
+    request: (config) => fetchUserPayoutTransactions(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -1029,10 +992,7 @@ export function useTransactionsByIBAN(iban: string, customParams: ITrx = {}) {
     const params = new URLSearchParams(obj as Record<string, string>);
 
     try {
-      const { data } = await axios.get(
-        `/admin/accounts/number/${iban}/transactions`,
-        { params }
-      );
+      const { data } = await fetchAdminTransactionsByAccountNumber(iban, { params });
 
       setTransactions(data.data);
       setMeta(data.meta);
@@ -1080,10 +1040,7 @@ export function useUserTransactionsByIBAN(
     const params = new URLSearchParams(obj as Record<string, string>);
 
     try {
-      const { data } = await axios.get(
-        `/accounts/number/${iban}/transactions`,
-        { params }
-      );
+      const { data } = await fetchTransactionsByAccountNumber(iban, { params });
 
       setTransactions(data.data);
       setMeta(data.meta);
@@ -1198,7 +1155,7 @@ async function openExportUrl(promise: Promise<{ data: { data: ExportResult } }>)
 
 export function exportOwnerAccountTransactions(params: IParams) {
   return openExportUrl(
-    axios.get("admin/accounts/businesses/transactions/export", {
+    exportOwnerAccountTransactionsFile({
       params: sanitizedQueryParams(params),
     })
   );
@@ -1206,7 +1163,7 @@ export function exportOwnerAccountTransactions(params: IParams) {
 
 export function exportIssuedAccountTransactions(params: IParams) {
   return openExportUrl(
-    axios.get("admin/accounts/transactions/export", {
+    exportIssuedAccountTransactionsFile({
       params: sanitizedQueryParams(params),
     })
   );
@@ -1214,7 +1171,7 @@ export function exportIssuedAccountTransactions(params: IParams) {
 
 export function exportPayoutTransactions(params: IParams) {
   return openExportUrl(
-    payoutAxiosInstance.get("admin/transactions/export", {
+    exportPayoutTransactionsFile({
       params: sanitizedQueryParams(params),
     })
   );
@@ -1222,7 +1179,7 @@ export function exportPayoutTransactions(params: IParams) {
 
 export function exportAllAccountTransactions(params: IParams) {
   return openExportUrl(
-    axios.get("admin/accounts/transactions/all/export", {
+    exportAllAccountTransactionsFile({
       params: sanitizedQueryParams(params),
     })
   );
@@ -1231,7 +1188,7 @@ export function exportAllAccountTransactions(params: IParams) {
 // Customer-side export functions
 export function exportUserBusinessTransactions(params: IParams) {
   return openExportUrl(
-    axios.get("accounts/company/transactions/export", {
+    exportUserBusinessTransactionsFile({
       params: sanitizedQueryParams(params),
     })
   );
@@ -1239,7 +1196,7 @@ export function exportUserBusinessTransactions(params: IParams) {
 
 export function exportUserIssuedAccountTransactions(params: IParams) {
   return openExportUrl(
-    axios.get("accounts/transactions/export", {
+    exportUserIssuedAccountTransactionsFile({
       params: sanitizedQueryParams(params),
     })
   );
@@ -1247,7 +1204,7 @@ export function exportUserIssuedAccountTransactions(params: IParams) {
 
 export function exportUserPayoutTransactions(params: IParams) {
   return openExportUrl(
-    payoutAxiosInstance.get("payout/transactions/export", {
+    exportUserPayoutTransactionsFile({
       params: sanitizedQueryParams(params),
     })
   );
@@ -1255,7 +1212,7 @@ export function exportUserPayoutTransactions(params: IParams) {
 
 export function exportUserAllTransactions(params: IParams) {
   return openExportUrl(
-    axios.get("accounts/company/transactions/all/export", {
+    exportUserAllTransactionsFile({
       params: sanitizedQueryParams(params),
     })
   );
@@ -1263,7 +1220,7 @@ export function exportUserAllTransactions(params: IParams) {
 
 export function exportSingleUserAccountTransactions(accountID: string, params: IParams) {
   return openExportUrl(
-    axios.get(`accounts/${accountID}/export`, {
+    exportAccountTransactionsFile(accountID, {
       params: sanitizedQueryParams(params),
     })
   );
@@ -1271,7 +1228,7 @@ export function exportSingleUserAccountTransactions(accountID: string, params: I
 
 export function exportAdminSingleAccountTransactions(accountID: string, params: IParams) {
   return openExportUrl(
-    axios.get(`admin/accounts/business/company-account/${accountID}/transactions/export`, {
+    exportCompanyAccountTransactionsFile(accountID, {
       params: sanitizedQueryParams(params),
     })
   );
@@ -1279,7 +1236,7 @@ export function exportAdminSingleAccountTransactions(accountID: string, params: 
 
 export function exportAdminPayoutAccountTransactions(accountID: string, params: IParams) {
   return openExportUrl(
-    axios.get(`admin/accounts/business/payout-account/${accountID}/transactions/export`, {
+    exportPayoutAccountTransactionsFile(accountID, {
       params: sanitizedQueryParams(params),
     })
   );
@@ -1287,7 +1244,7 @@ export function exportAdminPayoutAccountTransactions(accountID: string, params: 
 
 export function exportAdminIssuedAccountTransactions(accountID: string, params: IParams) {
   return openExportUrl(
-    axios.get(`admin/accounts/issued/${accountID}/transactions/export`, {
+    exportIssuedAccountTransactionsByIdFile(accountID, {
       params: sanitizedQueryParams(params),
     })
   );

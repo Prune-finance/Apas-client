@@ -18,10 +18,10 @@ dayjs.extend(advancedFormat);
 import { useRouter } from "next/navigation";
 import { BadgeComponent } from "../../Badge";
 import Transaction from "@/lib/store/transaction";
-import { PayoutDrawer } from "@/app/(dashboard)/payouts/drawer";
+import { PayoutDrawer } from "@/components/payouts/drawer";
 import { IssuedAccountTableHeaders } from "@/lib/static";
 import { AmountGroup } from "../../AmountGroup";
-import { TransactionDrawer } from "@/app/(dashboard)/transactions/drawer";
+import { TransactionDrawer } from "@/components/transactions/drawer";
 
 import { CanInAdmin } from "@/lib/hooks/privileges";
 interface Props {

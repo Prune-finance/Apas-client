@@ -5,7 +5,9 @@ import useNotification from "./notification";
 import { parseError } from "../actions/auth";
 
 interface Props<T, M = unknown> {
-  endpoint: string;
+  /** the URL on `baseURL`'s client, or pass `request` (a function from lib/api) */
+  endpoint?: string;
+  request?: (config: AxiosRequestConfig) => Promise<AxiosResponse>;
   // method?: AxiosRequestConfig["method"];
   method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
   body?: AxiosRequestConfig["data"];
@@ -26,6 +28,7 @@ interface ResponseType<T, M = unknown> {
 
 const useAxios = <T, M = unknown>({
   endpoint,
+  request,
   baseURL = "accounts",
   method = "GET",
   body = null,
@@ -51,12 +54,14 @@ const useAxios = <T, M = unknown>({
     try {
       const {
         data: { data, meta },
-      }: AxiosResponse<ResponseType<T, M>> = await axios({
-        url: endpoint,
-        method: method,
-        data: body,
-        params,
-      });
+      }: AxiosResponse<ResponseType<T, M>> = request
+        ? await request({ method, data: body, params })
+        : await axios({
+            url: endpoint,
+            method: method,
+            data: body,
+            params,
+          });
 
       setData(data);
       setMeta(meta);

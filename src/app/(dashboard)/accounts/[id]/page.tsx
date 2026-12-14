@@ -3,7 +3,7 @@
 import { useParams, useSearchParams } from "next/navigation";
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
-import styles from "./styles.module.scss";
+import styles from "@/components/accounts/styles/id/styles.module.scss";
 import {
   Avatar,
   Flex,
@@ -20,11 +20,11 @@ import { useSingleUserAccount } from "@/lib/hooks/accounts";
 import { TransactionType, useUserTransactions } from "@/lib/hooks/transactions";
 
 import { useDisclosure } from "@mantine/hooks";
-import DebitRequestModal from "../../debit-requests/new/modal";
+import DebitRequestModal from "@/components/debit-requests/new/modal";
 import { BadgeComponent } from "@/ui/components/Badge";
 import { SingleAccountBody } from "@/ui/components/SingleAccount";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
-import ModalComponent from "../modal";
+import ModalComponent from "@/components/accounts/modal";
 import useNotification from "@/lib/hooks/notification";
 import { useForm, zodResolver } from "@mantine/form";
 import { validateRequest } from "@/lib/schema";
@@ -37,8 +37,8 @@ import {
 } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import PaginationComponent from "@/ui/components/Pagination";
-import createAxiosInstance from "@/lib/axios";
 import { useUserBusiness } from "@/lib/hooks/businesses";
+import { updateAccountStatus } from "@/lib/api/accounts";
 
 export default function Account() {
   const params = useParams<{ id: string }>();
@@ -47,7 +47,6 @@ export default function Account() {
   const accountType = searchParams.get('accountType') || "";
   const [active, setActive] = useState(1);
   const [limit, setLimit] = useState<string | null>("10");
-  const axios = createAxiosInstance("accounts");
 
   const {
     status,
@@ -115,7 +114,7 @@ export default function Account() {
         requestForm.values;
       const { hasErrors } = requestForm.validate();
       if (hasErrors) return;
-      await axios.patch(`/accounts/${params.id}/${type}`, {
+      await updateAccountStatus(params.id, type, {
         reason,
         ...(supportingDocumentName && { supportingDocumentName }),
         ...(supportingDocumentUrl && { supportingDocumentUrl }),

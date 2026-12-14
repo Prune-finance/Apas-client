@@ -55,7 +55,8 @@ import { parseError } from "@/lib/actions/auth";
 import { useForm, zodResolver } from "@mantine/form";
 import { z } from "zod";
 import { FileUploadModal } from "@/ui/components/TicketChat/FileUploadModal";
-import createAxiosInstance from "@/lib/axios";
+import { sendInquiryMessage, updateInquiryStatus } from "@/lib/api/payouts";
+import { uploadFile } from "@/lib/api/shared";
 
 export default function InquiryPage() {
   const { id } = useParams<{ id: string }>();
@@ -69,8 +70,6 @@ export default function InquiryPage() {
   const { inquiry, loading, revalidate } = useUserSingleInquiry(id);
   const { handleError, handleSuccess } = useNotification();
   const resetFileInputRef = useRef<() => void>(null);
-  const axios = createAxiosInstance("payouts");
-  const authAxios = createAxiosInstance("auth");
 
   const { scrollIntoView, targetRef, scrollableRef } = useScrollIntoView<
     HTMLDivElement,
@@ -102,7 +101,7 @@ export default function InquiryPage() {
       const { text, file, extension } = form.values;
       const type = getMsgType(text, file);
 
-      await axios.put(`/payout/inquiries/${id}/message`, {
+      await sendInquiryMessage(id, {
         type,
         ...(file && { file }),
         ...(extension && { extension }),
@@ -123,7 +122,7 @@ export default function InquiryPage() {
   const handleInquiryStatus = async (type: "close" | "open") => {
     setProcessing(true);
     try {
-      await axios.patch(`/payout/inquiries/${id}/${type}`, {});
+      await updateInquiryStatus(id, type);
 
       const title = `${camelCaseToTitleCase(
         inquiry?.type.toLowerCase() ?? ""
@@ -148,7 +147,7 @@ export default function InquiryPage() {
       const formData = new FormData();
       formData.append("file", file);
 
-      const { data: res } = await authAxios.post(`/auth/upload`, formData);
+      const { data: res } = await uploadFile(formData);
 
       form.setFieldValue("file", res.data.url);
       form.setFieldValue("extension", file.type);

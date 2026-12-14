@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
-import createAxiosInstance from "@/lib/axios";
+import { fetchBalances } from "@/lib/api/balance";
 
-const axios = createAxiosInstance("accounts");
 
 export function useUserBalances(id: string = "") {
   const [balance, setBalance] = useState<number>(0);
@@ -10,7 +9,7 @@ export function useUserBalances(id: string = "") {
   async function fetchBalance() {
     setLoading(true);
     try {
-      const { data } = await axios.get(`/accounts/balances`);
+      const { data } = await fetchBalances();
 
       setBalance(data.data);
     } catch (error) {

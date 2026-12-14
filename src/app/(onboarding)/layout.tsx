@@ -4,7 +4,7 @@ import "@/ui/styles/globals.scss";
 
 import { AppShell, Box, Container, Text } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import Header from "./Header";
+import Header from "@/components/onboarding/layout/Header";
 
 export default function QuestionnaireLayout({
   children,

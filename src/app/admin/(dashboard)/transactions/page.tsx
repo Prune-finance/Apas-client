@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Transaction from "@/lib/store/transaction";
 import { Suspense, useState } from "react";
 
-import { TransactionDrawer } from "@/app/(dashboard)/transactions/drawer";
+import { TransactionDrawer } from "@/components/transactions/drawer";
 import TabsComponent from "@/ui/components/Tabs";
 
 import { BusinessAccountTransactions } from "./(tabs)/business";

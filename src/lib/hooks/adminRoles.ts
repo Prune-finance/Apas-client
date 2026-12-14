@@ -1,8 +1,7 @@
-import createAxiosInstance from "@/lib/axios";
 import User from "@/lib/store/user";
 import useAxios from "./useAxios";
+import { activateAdminRole, createAdminRole, deactivateAdminRole, fetchAdminAccess, fetchAdminMe, fetchAdminPermissions, fetchAdminRole, fetchAdminRoles, setAdminPrivileges, setAdminRoles, updateAdminRole } from "@/lib/api/adminRoles";
 
-const axios = createAxiosInstance("auth");
 
 // Access checks live in ./privileges; re-exported for existing imports
 export { useAdminAccess } from "./privileges";
@@ -10,7 +9,7 @@ export { useAdminAccess } from "./privileges";
 /** Re-fetch /admin/me so stored roles and privileges stay current. */
 export async function refreshAdminMe() {
   try {
-    const { data } = await axios.get("/admin/me");
+    const { data } = await fetchAdminMe();
     if (data?.data) User.getState().setUser(data.data);
   } catch {
     // keep the stored copy; the server still enforces access
@@ -74,8 +73,7 @@ export const isRoleActive = (role: AdminRole) => !role.deletedAt;
 
 export function useAdminRoles(paging: { page?: number; limit?: number } = {}) {
   const { data, loading, queryFn } = useAxios<AdminRole[]>({
-    baseURL: "auth",
-    endpoint: "/admin/roles",
+    request: (config) => fetchAdminRoles(config),
     params: { audience: ADMIN_AUDIENCE, ...paging },
     dependencies: [paging.page, paging.limit],
   });
@@ -85,8 +83,7 @@ export function useAdminRoles(paging: { page?: number; limit?: number } = {}) {
 
 export function useAdminRole(id: string) {
   const { data, loading, queryFn } = useAxios<AdminRole>({
-    baseURL: "auth",
-    endpoint: `/admin/roles/${id}`,
+    request: (config) => fetchAdminRole(id, config),
     dependencies: [id],
     // useAxios skips the automatic fetch when `enabled` is true
     enabled: !id,
@@ -125,8 +122,7 @@ export interface AdminAccess {
 
 export function useAdminAccessById(adminId: string | undefined) {
   const { data, loading, queryFn } = useAxios<AdminAccess>({
-    baseURL: "auth",
-    endpoint: `/admin/roles/admins/${adminId}`,
+    request: (config) => fetchAdminAccess(adminId, config),
     dependencies: [adminId],
     enabled: !adminId,
   });
@@ -136,8 +132,7 @@ export function useAdminAccessById(adminId: string | undefined) {
 
 export function useAdminPermissions() {
   const { data, loading } = useAxios<AdminPermission[]>({
-    baseURL: "auth",
-    endpoint: "/admin/permissions",
+    request: (config) => fetchAdminPermissions(config),
     params: { audience: ADMIN_AUDIENCE },
     dependencies: [],
   });
@@ -147,13 +142,13 @@ export function useAdminPermissions() {
 
 export const adminRolesApi = {
   create: (body: AdminRolePayload) =>
-    axios.post("/admin/roles", { ...body, audience: ADMIN_AUDIENCE }),
+    createAdminRole({ ...body, audience: ADMIN_AUDIENCE }),
   update: (id: string, body: AdminRolePayload) =>
-    axios.patch(`/admin/roles/${id}`, body),
-  activate: (id: string) => axios.patch(`/admin/roles/${id}/activate`),
-  deactivate: (id: string) => axios.patch(`/admin/roles/${id}/deactivate`),
+    updateAdminRole(id, body),
+  activate: (id: string) => activateAdminRole(id),
+  deactivate: (id: string) => deactivateAdminRole(id),
   assignToAdmin: (adminId: string, roleIds: string[]) =>
-    axios.patch(`/admin/roles/admins/${adminId}`, { roles: roleIds }),
+    setAdminRoles(adminId, { roles: roleIds }),
   /**
    * Special access for one admin (not allowed for a Super Admin). Values are
    * privilege ids; each list sent replaces the stored one, so always send
@@ -163,10 +158,7 @@ export const adminRolesApi = {
     adminId: string,
     body: { granted: string[]; revoked: string[] }
   ) =>
-    axios.patch<{ data: AdminAccess }>(
-      `/admin/roles/admins/${adminId}/privileges`,
-      body
-    ),
+    setAdminPrivileges<{ data: AdminAccess }>(adminId, body),
 };
 
 export const isSuperAdminRole = (role: string | null | undefined) =>

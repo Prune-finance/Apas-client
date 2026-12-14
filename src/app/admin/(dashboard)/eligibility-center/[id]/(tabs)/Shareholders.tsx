@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { NewDirectorOrShareholderModal, PanelWrapper } from "./utils";
-import { DocumentPreview } from "@/app/(onboarding)/onboarding/DocumentPreview";
+import { DocumentPreview } from "@/components/onboarding/DocumentPreview";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import {
   ProfileTextInput,

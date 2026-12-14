@@ -1,11 +1,9 @@
 import { IParams } from "@/lib/schema";
 
 import { useState, useEffect, useMemo } from "react";
-import createAxiosInstance from "@/lib/axios";
 import { sanitizeURL } from "../utils";
+import { fetchAdminBusiness, fetchBusinessServices, fetchBusinessStats, fetchCompanies, fetchCompanyServices, fetchOnboardedBusiness, fetchOnboardedBusinesses } from "@/lib/api/businesses";
 
-const axios = createAxiosInstance("auth");
-const questAxios = createAxiosInstance("questionnaire");
 
 export function useBusiness(
   customParams: IParams = {},
@@ -60,9 +58,7 @@ export function useBusiness(
 
     try {
       setLoading(true);
-      const { data } = await questAxios.get(
-        `/business/businesses?${params.toString()}`
-      );
+      const { data } = await fetchOnboardedBusinesses(params.toString());
 
       setMeta(data.meta);
       setBusinesses(data.data);
@@ -80,7 +76,7 @@ export function useBusiness(
 
     const params = new URLSearchParams(queryParams as Record<string, string>);
     try {
-      const { data } = await axios.get(`/admin/business-stats?${params}`);
+      const { data } = await fetchBusinessStats(params);
       setStats(data.data);
       setStatsMeta(data.meta);
     } catch (error) {
@@ -111,7 +107,7 @@ export function useSingleBusiness(id: string) {
   async function fetchBusiness() {
     setLoading(true);
     try {
-      const { data } = await axios.get(`/admin/businesses/${id}`);
+      const { data } = await fetchAdminBusiness(id);
 
       setBusiness(data.data);
       setMeta(data.meta);
@@ -146,7 +142,7 @@ export function useBusinessDetail(id: string) {
     if (!id) return;
     setLoading(true);
     try {
-      const { data } = await questAxios.get(`/business/businesses/${id}`);
+      const { data } = await fetchOnboardedBusiness(id);
       setBusiness(data.data);
     } catch (error) {
       console.log(error);
@@ -176,7 +172,7 @@ export function useBusinessServices(id: string) {
   async function fetchServices() {
     try {
       setLoading(true);
-      const { data } = await axios.get(`/admin/services/business/${id}`);
+      const { data } = await fetchBusinessServices(id);
 
       setMeta(data.meta);
       setServices(data.data);
@@ -208,7 +204,7 @@ export function useUserBusinessServices() {
   async function fetchServices() {
     try {
       setLoading(true);
-      const { data } = await axios.get(`/auth/company/services`);
+      const { data } = await fetchCompanyServices();
 
       setServices(data.data);
     } catch (error) {
@@ -250,7 +246,7 @@ export function useUserBusiness(customParams: IParams = {}) {
 
     try {
       setLoading(true);
-      const { data } = await axios.get(`/auth/company?${params.toString()}`);
+      const { data } = await fetchCompanies(params.toString());
 
       setMeta(data.meta);
       setBusiness(data.data);

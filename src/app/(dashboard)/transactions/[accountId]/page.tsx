@@ -31,8 +31,8 @@ import advancedFormat from "dayjs/plugin/advancedFormat";
 
 dayjs.extend(advancedFormat);
 import { useState } from "react";
-import styles from "../styles.module.scss";
-import { TransactionDrawer } from "../drawer";
+import styles from "@/components/transactions/styles/styles.module.scss";
+import { TransactionDrawer } from "@/components/transactions/drawer";
 import { useParams, useSearchParams } from "next/navigation";
 import { useSingleUserAccountByIBAN } from "@/lib/hooks/accounts";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";

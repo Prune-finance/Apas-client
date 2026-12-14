@@ -1,20 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import createAxiosInstance, { BASEURL } from "@/lib/axios";
+import { ratesApi } from "@/lib/api/clients";
+import { fetchRateCurrencies, fetchRatesMeta, fetchRatePairs, fetchRateAuditLogs, fetchRatePair, fetchRateChanges, fetchRatePairChart } from "@/lib/api/rates";
 
-// Rates lives on the accounts service under /v2/rates (the accounts base URL is /v1)
-const accountsRoot = (BASEURL.accounts ?? "").replace(/\/v\d+\/?$/, "");
-export const ratesAxios = createAxiosInstance("accounts");
-ratesAxios.defaults.baseURL = `${accountsRoot}/v2/rates`;
-
-// 401 = not signed in as an admin: send them to sign in, then back to this page
-ratesAxios.interceptors.response.use(undefined, (error) => {
-  if (isAxiosError(error) && error.response?.status === 401 && typeof window !== "undefined") {
-    const back = encodeURIComponent(window.location.pathname + window.location.search);
-    window.location.href = `/auth/admin/login?redirect=${back}`;
-  }
-  return Promise.reject(error);
-});
+// The rates client (base URL /v2/rates, admin login on 401) lives in lib/api/clients.
+// Kept under its old name for the admin rate pages that use it directly.
+export const ratesAxios = ratesApi;
 
 // ─── Shapes (see "Prune Rates - Frontend Integration Guide") ────────────────
 
@@ -55,7 +46,7 @@ export function useCurrencyList(query: CurrencyQuery) {
   const fetchList = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await ratesAxios.get("/currencies", { params: clean(JSON.parse(key)) });
+      const { data } = await fetchRateCurrencies({ params: clean(JSON.parse(key)) });
       setCurrencies(data.data ?? []);
       setMeta(data.meta ?? null);
     } catch {
@@ -220,8 +211,7 @@ let metaRequest: Promise<RatesMeta | null> | null = null;
 const metaListeners = new Set<(meta: RatesMeta | null) => void>();
 
 const loadRatesMeta = () => {
-  metaRequest ??= ratesAxios
-    .get("/meta")
+  metaRequest ??= fetchRatesMeta()
     .then(({ data }) => data.data as RatesMeta)
     .catch(() => {
       metaRequest = null; // try again next time a screen needs it
@@ -276,7 +266,7 @@ export function useRatePairs(query: PairQuery) {
   const fetchPairs = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await ratesAxios.get("/pairs", { params: clean(JSON.parse(key)) });
+      const { data } = await fetchRatePairs({ params: clean(JSON.parse(key)) });
       setPairs(data.data ?? []);
       setMeta(data.meta ?? null);
     } catch {
@@ -299,8 +289,7 @@ export function useAuditLogs(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     setLoading(true);
-    ratesAxios
-      .get("/audit-logs", { params: { page: 1, limit: 50 } })
+    fetchRateAuditLogs({ params: { page: 1, limit: 50 } })
       .then(({ data }) => setLogs(data.data ?? []))
       .catch(() => setLogs([]))
       .finally(() => setLoading(false));
@@ -332,7 +321,7 @@ export function usePairDetail(id: string) {
   const fetchPair = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await ratesAxios.get(`/pairs/${id}`);
+      const { data } = await fetchRatePair(id);
       setPair(data.data);
       setNotFound(false);
     } catch (error) {
@@ -355,8 +344,7 @@ export function usePairChanges(pairId: string, page: number, limit: number, vers
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     setLoading(true);
-    ratesAxios
-      .get("/changes", { params: { pairId, page, limit } })
+    fetchRateChanges({ params: { pairId, page, limit } })
       .then(({ data }) => {
         setChanges(data.data ?? []);
         setMeta(data.meta ?? null);
@@ -373,8 +361,7 @@ export function usePairAuditLogs(pairId: string, page: number, limit: number) {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     setLoading(true);
-    ratesAxios
-      .get("/audit-logs", { params: { pairId, page, limit } })
+    fetchRateAuditLogs({ params: { pairId, page, limit } })
       .then(({ data }) => {
         setLogs(data.data ?? []);
         setMeta(data.meta ?? null);
@@ -416,8 +403,7 @@ export function useAuditLogPage(query: AuditQuery) {
 
   useEffect(() => {
     setLoading(true);
-    ratesAxios
-      .get("/audit-logs", { params: clean(JSON.parse(key)) })
+    fetchRateAuditLogs({ params: clean(JSON.parse(key)) })
       .then(({ data }) => {
         setLogs(data.data ?? []);
         setMeta(data.meta ?? null);
@@ -451,8 +437,7 @@ export function useChangesQuery(query: ChangeQuery, version = 0) {
   const key = JSON.stringify(query);
   useEffect(() => {
     setLoading(true);
-    ratesAxios
-      .get("/changes", { params: clean(JSON.parse(key)) })
+    fetchRateChanges({ params: clean(JSON.parse(key)) })
       .then(({ data }) => {
         setChanges(data.data ?? []);
         setMeta(data.meta ?? null);
@@ -478,8 +463,7 @@ export function usePairChart(pairId: string, range: ChartRange, version = 0) {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     setLoading(true);
-    ratesAxios
-      .get(`/pairs/${pairId}/chart`, { params: { range } })
+    fetchRatePairChart(pairId, { params: { range } })
       .then(({ data }) => setChart(data.data ?? null))
       .catch(() => setChart(null))
       .finally(() => setLoading(false));

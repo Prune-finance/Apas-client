@@ -9,20 +9,20 @@ import { z } from "zod";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDisclosure } from "@mantine/hooks";
 
-import Services from "./Services";
-import { QuestionnaireNav } from "./QuestionnaireNav";
-import OperationsAccount from "./OperationsAccount";
-import VirtualAccount from "./VirtualAccount";
-import BasicInfo, { SUPPORTED_ISO_CODES } from "./BasicInfo";
-import ConsentModal from "./ConsentModal";
-import ContactEntry from "./ContactEntry";
-import SubmittedSummary, { SubmittedContact } from "./SubmittedSummary";
+import Services from "@/components/questionnaire/Services";
+import { QuestionnaireNav } from "@/components/questionnaire/QuestionnaireNav";
+import OperationsAccount from "@/components/questionnaire/OperationsAccount";
+import VirtualAccount from "@/components/questionnaire/VirtualAccount";
+import BasicInfo, { SUPPORTED_ISO_CODES } from "@/components/questionnaire/BasicInfo";
+import ConsentModal from "@/components/questionnaire/ConsentModal";
+import ContactEntry from "@/components/questionnaire/ContactEntry";
+import SubmittedSummary, { SubmittedContact } from "@/components/questionnaire/SubmittedSummary";
 
 import {
   QuestionnaireFormProvider,
   useQuestionnaireForm,
 } from "@/lib/store/questionnaire";
-import Turnover from "./Turnover";
+import Turnover from "@/components/questionnaire/Turnover";
 import {
   BizBasicInfoSchema,
   OperationsAccountSchema,
@@ -34,9 +34,9 @@ import {
 } from "@/lib/schema";
 import useAxios from "@/lib/hooks/useAxios";
 import { Onboarding } from "@/lib/interface";
-import createAxiosInstance from "@/lib/axios";
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
+import { completeQuestionnaireSection, fetchOnboardingByQuestionnaire, fetchQuestionnaire, saveQuestionnaireSection } from "@/lib/api/questionnaire";
 
 const DRAFT_KEY = "questionnaire_draft";
 
@@ -46,7 +46,6 @@ const STEP_TITLES: Record<number, string> = {
   3: "Virtual Accounts Service",
   4: "Operations Account",
 };
-const questAxios = createAxiosInstance("questionnaire");
 
 const errorStatus = (err: unknown) =>
   (err as { response?: { status?: number } })?.response?.status;
@@ -166,10 +165,7 @@ export default function Questionnaire() {
 
     const load = async () => {
       try {
-        const { data: res } = await questAxios.get(
-          `/business/questionnaire/${questionnaireId}`,
-          { params: { token: resumeToken }, headers: { "X-Resume-Token": resumeToken } }
-        );
+        const { data: res } = await fetchQuestionnaire(questionnaireId, resumeToken);
 
         const a = res.data?.answers ?? {};
         const progress = res.data?.progress;
@@ -275,8 +271,7 @@ export default function Questionnaire() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useAxios<Onboarding>({
-    baseURL: "auth",
-    endpoint: `/onboarding/get-questionnaire-by-id/${questionnaireId}`,
+    request: (config) => fetchOnboardingByQuestionnaire(questionnaireId, config),
     enabled: !!!questionnaireId,
     dependencies: [questionnaireId],
     onSuccess: (data) => {
@@ -380,11 +375,7 @@ export default function Questionnaire() {
 
     setSavingDraft(true);
     try {
-      await questAxios.patch(
-        `/business/questionnaire/${reference}/sections/${active + 2}`,
-        buildSectionPayload(active),
-        { headers: { "X-Resume-Token": token } }
-      );
+      await saveQuestionnaireSection(reference, active + 2, buildSectionPayload(active), token);
       handleSuccess("Progress saved", "Your progress has been saved successfully.");
     } catch (err: unknown) {
       if (isAlreadySubmitted(err)) {
@@ -460,11 +451,7 @@ export default function Questionnaire() {
 
       if (reference && token) {
         const completeSection = active + 2;
-        const { data: apiRes } = await questAxios.post(
-          `/business/questionnaire/${reference}/sections/${completeSection}/complete`,
-          buildSectionPayload(active),
-          { headers: { "X-Resume-Token": token } }
-        );
+        const { data: apiRes } = await completeQuestionnaireSection(reference, completeSection, buildSectionPayload(active), token);
         const progress = apiRes?.data?.progress;
         if (progress?.isComplete === true || progress?.nextSection === null) {
           open();

@@ -9,7 +9,7 @@ import {
   ProfileTextInput,
 } from "@/ui/components/InputWithLabel";
 import dayjs from "dayjs";
-import { DocumentPreview } from "@/app/(onboarding)/onboarding/DocumentPreview";
+import { DocumentPreview } from "@/components/onboarding/DocumentPreview";
 import { OnboardingBusiness } from "@/lib/interface";
 import {
   DirectorType,

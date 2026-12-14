@@ -3,8 +3,8 @@
 import { Alert, Box, Flex, Loader, ThemeIcon } from "@mantine/core";
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CustomPaper } from "../CustomPaper";
-import Navbar from "../Navbar";
+import { CustomPaper } from "@/components/onboarding/layout/CustomPaper";
+import Navbar from "@/components/onboarding/layout/Navbar";
 import {
   BusinessInfo,
   CEOInfo,
@@ -15,8 +15,8 @@ import {
   ReferenceData,
   DEFAULT_REF_DATA,
 } from "@/ui/section/onboarding/shared";
-import { ReviewInfo } from "./ReviewInfo";
-import ChangesRequestedScreen from "./ChangesRequestedScreen";
+import { ReviewInfo } from "@/components/onboarding/ReviewInfo";
+import ChangesRequestedScreen from "@/components/onboarding/ChangesRequestedScreen";
 import { useForm, zodResolver } from "@mantine/form";
 import {
   CEOSchema,
@@ -128,7 +128,8 @@ export interface OnboardingProfile {
 import { IconCheck, IconExclamationMark } from "@tabler/icons-react";
 import Cookies from "js-cookie";
 import { PrimaryBtn } from "@/ui/components/Buttons";
-import classes from "./styles.module.scss";
+import classes from "@/components/onboarding/styles/styles.module.scss";
+import { fetchOnboardingProfile, fetchOnboardingReferenceData } from "@/lib/api/onboarding";
 
 function parseDDMMYYYY(dateStr: string | null | undefined): Date | null {
   if (!dateStr) return null;
@@ -186,16 +187,14 @@ function OnboardingPage() {
   });
 
   useAxios<ReferenceData>({
-    baseURL: "questionnaire",
-    endpoint: "/business/onboarding/reference-data",
+    request: (config) => fetchOnboardingReferenceData(config),
     method: "GET",
     dependencies: [],
     onSuccess: (data) => setRefData(data),
   });
 
   const { data: profile, loading: profileLoading, queryFn: refreshProfile } = useAxios<OnboardingProfile>({
-    baseURL: "questionnaire",
-    endpoint: "/business/onboarding/profile",
+    request: (config) => fetchOnboardingProfile(config),
     method: "GET",
     dependencies: [],
     enabled: false,

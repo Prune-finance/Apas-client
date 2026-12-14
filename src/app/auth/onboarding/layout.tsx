@@ -1,6 +1,6 @@
 "use client";
 
-import Navbar from "@/app/(questionnaire)/Navbar";
+import Navbar from "@/components/questionnaire/layout/Navbar";
 import { AppShell, Box, Center, Container } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 

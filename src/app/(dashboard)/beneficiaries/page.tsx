@@ -26,21 +26,16 @@ import PaginationComponent from "@/ui/components/Pagination";
 import ModalComponent from "@/ui/components/Modal";
 import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import useNotification from "@/lib/hooks/notification";
-import createAxiosInstance from "@/lib/axios";
 import { handleBeneficiariesCsvDownload, parseError } from "@/lib/actions/auth";
-import {
-  SavedBeneficiary,
-  deleteSavedBeneficiary,
-  fetchSavedBeneficiaries,
-  savedAccountLine,
-  savedInitials,
-  savedName,
-} from "../send-money/savedBeneficiaries";
-import AddBeneficiaryModal from "./AddBeneficiaryModal";
-import { useBeneficiaryCurrencies } from "./currencies";
-import BeneficiaryDrawer from "./BeneficiaryDrawer";
-import { StatusBadge } from "./StatusBadge";
-import styles from "./styles.module.scss";
+import { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
+import { deleteSavedBeneficiary, fetchSavedBeneficiaries } from "@/lib/api/beneficiaries";
+import { savedAccountLine, savedInitials, savedName } from "@/lib/data/beneficiaries/savedBeneficiary";
+import AddBeneficiaryModal from "@/components/beneficiaries/AddBeneficiaryModal";
+import { useBeneficiaryCurrencies } from "@/lib/hooks/beneficiaries/useBeneficiaryCurrencies";
+import BeneficiaryDrawer from "@/components/beneficiaries/BeneficiaryDrawer";
+import { StatusBadge } from "@/components/beneficiaries/StatusBadge";
+import styles from "@/components/beneficiaries/styles/styles.module.scss";
+import { exportBeneficiaries } from "@/lib/api/beneficiaries";
 
 type Filters = { currency: string | null; type: string | null; order: string | null };
 const emptyFilters: Filters = { currency: null, type: null, order: null };
@@ -157,7 +152,7 @@ function Beneficiaries() {
     if (!dateRange[0] || !dateRange[1]) return handleInfo("Export beneficiaries", "Choose a date range");
     setExporting(true);
     try {
-      const { data } = await createAxiosInstance("accounts").get("/accounts/beneficiaries/export", {
+      const { data } = await exportBeneficiaries({
         params: {
           date: dayjs(dateRange[0]).format("YYYY-MM-DD"),
           endDate: dayjs(dateRange[1]).format("YYYY-MM-DD"),

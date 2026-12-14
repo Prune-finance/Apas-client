@@ -2,12 +2,11 @@
 // import axios from "axios";
 import { useState, useEffect, useMemo } from "react";
 import { IParams } from "@/lib/schema";
-import createAxiosInstance from "@/lib/axios";
 import { Permission, Role } from "./roles";
 import { sanitizedQueryParams, sanitizeURL } from "../utils";
 import useAxios from "./useAxios";
+import { fetchAdmin, fetchAdmins, fetchBusinessUser, fetchBusinessUsers, fetchTeamUsers } from "@/lib/api/admins";
 
-const axios = createAxiosInstance("auth");
 
 export function useAdmins(customParams: IParams = {}) {
   const [users, setUsers] = useState<AdminData[]>([]);
@@ -20,7 +19,7 @@ export function useAdmins(customParams: IParams = {}) {
   async function fetchUsers() {
     setLoading(true);
     try {
-      const { data } = await axios.get(`/admin/admins?${params}`);
+      const { data } = await fetchAdmins(params);
 
       console.log(data);
 
@@ -55,7 +54,7 @@ export function useSingleAdmin(id: string) {
   async function fetchUsers() {
     setLoading(true);
     try {
-      const { data } = await axios.get(`/admin/admins/${id}`);
+      const { data } = await fetchAdmin(id);
 
       setUser(data.data);
     } catch (error) {
@@ -91,9 +90,7 @@ export function useBusinessUsers(customParams: IParams = {}, id: string) {
 
     setLoading(true);
     try {
-      const { data } = await axios.get(
-        `/admin/businesses/${id}/users?${params}`
-      );
+      const { data } = await fetchBusinessUsers(id, params);
 
       setUsers(data.data);
       setMeta(data.meta);
@@ -125,9 +122,7 @@ export function useSingleBusinessUser(businessId: string, userId: string) {
   async function fetchUsers() {
     setLoading(true);
     try {
-      const { data } = await axios.get(
-        `/admin/businesses/${businessId}/users/${userId}`
-      );
+      const { data } = await fetchBusinessUser(businessId, userId);
 
       setUser(data.data);
     } catch (error) {
@@ -157,8 +152,7 @@ export function useUsers(customParams: IParams = {}) {
     loading,
     queryFn: revalidate,
   } = useAxios<AdminData[], { total: number }>({
-    endpoint: `/auth/users`,
-    baseURL: "auth",
+    request: (config) => fetchTeamUsers(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });

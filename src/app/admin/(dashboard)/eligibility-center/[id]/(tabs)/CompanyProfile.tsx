@@ -16,7 +16,7 @@ import {
   ProfileTextarea,
   ProfileTextInput,
 } from "@/ui/components/InputWithLabel";
-import { DocumentPreview } from "@/app/(onboarding)/onboarding/DocumentPreview";
+import { DocumentPreview } from "@/components/onboarding/DocumentPreview";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { PanelWrapper } from "./utils";
 import { IconPencilMinus } from "@tabler/icons-react";

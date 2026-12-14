@@ -16,7 +16,7 @@ import { TextInput, Select, Button, UnstyledButton } from "@mantine/core";
 import { useForm, zodResolver } from "@mantine/form";
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
-import styles from "./styles.module.scss";
+import styles from "@/components/debit-requests/styles/new/styles.module.scss";
 
 import { validateDebitRequest } from "@/lib/schema";
 import useNotification from "@/lib/hooks/notification";
@@ -24,9 +24,7 @@ import { parseError } from "@/lib/actions/auth";
 import { useUserAccounts } from "@/lib/hooks/accounts";
 import { formatNumber } from "@/lib/utils";
 
-import createAxiosInstance from "@/lib/axios";
-
-const axios = createAxiosInstance("payouts");
+import { postDebitRequest } from "@/lib/api/debit-requests";
 
 export default function DebitRequest() {
   const router = useRouter();
@@ -73,7 +71,7 @@ export default function DebitRequest() {
       const { hasErrors } = form.validate();
       if (hasErrors) return;
 
-      await axios.post(`/payout/debit/request`, form.values);
+      await postDebitRequest(form.values);
 
       handleSuccess("Action Completed", "Debit request created");
       router.push("/debit-requests");

@@ -29,7 +29,7 @@ import {
 import User from "@/lib/store/user";
 import dayjs from "dayjs";
 import { useDisclosure } from "@mantine/hooks";
-import DebitRequestModal from "./debit-requests/new/modal";
+import DebitRequestModal from "@/components/debit-requests/new/modal";
 import { BadgeComponent } from "@/ui/components/Badge";
 import { AccountCard } from "@/ui/components/Cards/AccountCard";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";

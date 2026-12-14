@@ -13,61 +13,45 @@ import {
   TextInputWithInsideLabel,
 } from "@/ui/components/InputWithLabel";
 import countries from "@/assets/countries.json";
-import { Icon } from "./Icon";
+import { Icon } from "@/components/send-money/Icon";
 import DocumentDetails, {
   isDocumentComplete,
   PaymentDocument,
-} from "./DocumentDetails";
+} from "@/components/send-money/DocumentDetails";
 import useNotification from "@/lib/hooks/notification";
 // Bank check: POST /accounts/validate/dashboard (EUR IBAN, GBP account number + sort code)
-import { useBeneficiaryBank } from "./beneficiaryBank";
-import { BankCheckMessage, bankCheckBlocks, bankFieldExtras, useFillBankName } from "./bankCheckUi";
-import {
-  BeneficiaryFormValues,
-  MOBILE_OPERATORS,
-  beneficiaryDisplayName,
-  beneficiaryRequest,
-  canAddBeneficiary,
-  cleanCode,
-  emptyAccount,
-  methodFor,
-  saveBeneficiary,
-  specFor,
-  useNgnBanks,
-  validateBeneficiary,
-} from "./beneficiaryForm";
-import { UnsupportedCurrencyNote } from "./UnsupportedCurrencyNote";
-import {
-  apiErrorMessage,
-  CollectionBank,
-  fetchSenderProfile,
-  saveTransferDraft,
-  SenderProfile,
-  submitTransfer,
-  Transfer,
-  TransferRequest,
-} from "./transfers";
-import ChooseBankModal from "./ChooseBankModal";
-import SavedBeneficiariesModal from "./SavedBeneficiariesModal";
-import { SavedBeneficiary, fetchSavedBeneficiary, savedToForm } from "./savedBeneficiaries";
-import AuthorizeModal from "./AuthorizeModal";
-import {
-  convert,
-  CurrencyAnchor,
-  PillCurrency,
-  quoteFor,
-  RATE_REFRESH_SECONDS,
-  useCurrencyLists,
-  useSendMoneyRate,
-  uploadSendMoneyDocument,
-  deleteSendMoneyDocument,
-} from "./currencyOptions";
+import { useBeneficiaryBank } from "@/lib/hooks/beneficiaries/useBeneficiaryBank";
+import { BankCheckMessage, bankFieldExtras } from "@/components/beneficiaries/BankCheck";
+import { bankCheckBlocks } from "@/lib/data/beneficiaries/bankCheck";
+import { useFillBankName } from "@/lib/hooks/beneficiaries/useFillBankName";
+import { BeneficiaryFormValues } from "@/lib/data/beneficiaries/types";
+import { MOBILE_OPERATORS, canAddBeneficiary, methodFor, specFor } from "@/lib/data/beneficiaries/accountFields";
+import { beneficiaryDisplayName, beneficiaryRequest, cleanCode, emptyAccount, validateBeneficiary } from "@/lib/data/beneficiaries/beneficiaryForm";
+import { saveBeneficiary } from "@/lib/api/beneficiaries";
+import { useNgnBanks } from "@/lib/hooks/beneficiaries/useNgnBanks";
+import { UnsupportedCurrencyNote } from "@/components/send-money/UnsupportedCurrencyNote";
+import { apiErrorMessage } from "@/lib/api/errors";
+import { toCountryCode } from "@/lib/data/send-money/country";
+import { CollectionBank, SenderProfile, Transfer, TransferRequest } from "@/lib/data/send-money/types";
+import { fetchSenderProfile, saveTransferDraft, submitTransfer } from "@/lib/api/send-money";
+import ChooseBankModal from "@/components/send-money/ChooseBankModal";
+import SavedBeneficiariesModal from "@/components/send-money/SavedBeneficiariesModal";
+import { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
+import { fetchSavedBeneficiary } from "@/lib/api/beneficiaries";
+import { savedToForm } from "@/lib/data/beneficiaries/savedBeneficiary";
+import AuthorizeModal from "@/components/send-money/AuthorizeModal";
+import { convert, quoteFor } from "@/lib/data/send-money/currency";
+import { CurrencyAnchor, PillCurrency } from "@/lib/data/send-money/types";
+import { RATE_REFRESH_SECONDS } from "@/lib/data/send-money/rates";
+import { useCurrencyLists } from "@/lib/hooks/send-money/useCurrencyLists";
+import { useSendMoneyRate } from "@/lib/hooks/send-money/useSendMoneyRate";
+import { uploadSendMoneyDocument, deleteSendMoneyDocument } from "@/lib/api/send-money";
 import { parseError } from "@/lib/actions/auth";
-import ReviewAndPay, { ReviewData } from "./ReviewAndPay";
-import PaymentStatus, { openEvidencePicker, PaymentState, StatusData, TimelineStep } from "./PaymentStatus";
+import ReviewAndPay, { ReviewData } from "@/components/send-money/ReviewAndPay";
+import PaymentStatus, { openEvidencePicker, PaymentState, StatusData, TimelineStep } from "@/components/send-money/PaymentStatus";
 import dayjs from "dayjs";
 import User from "@/lib/store/user";
-import styles from "./styles.module.scss";
+import styles from "@/components/send-money/styles/styles.module.scss";
 
 // Figma: Send Money (16007:180702) · full form (16007:181754)
 // · document states (16022:193369, 16022:192614) · bank choice (16007:183726)
@@ -520,7 +504,7 @@ export default function SendMoney() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the currency changes
   }, [receiveCurrency]);
 
-  // POST /beneficiaries: the id saved last time, and what was saved, so the
+  // POST /accounts/beneficiaries: the id saved last time, and what was saved, so the
   // same beneficiary isn't saved twice
   const [savedBeneficiary, setSavedBeneficiary] = useState<{ id: string; signature: string } | null>(null);
 
@@ -687,7 +671,7 @@ export default function SendMoney() {
       targetCurrency: receiveCurrency ?? "",
       amount: fixedAmount.toFixed(2),
       fixedSide,
-      // saved first with POST /beneficiaries; the details are repeated here
+      // saved first with POST /accounts/beneficiaries; the details are repeated here
       beneficiary: {
         savedBeneficiaryId,
         save: false,
@@ -722,7 +706,8 @@ export default function SendMoney() {
         name: v.sender.name.trim() || senderProfile?.name || businessName,
         tradingName: senderProfile?.tradingName ?? null,
         address: oneLine(v.sender) ?? senderProfile?.address ?? null,
-        country: v.sender.country || senderProfile?.country || null,
+        // 2-letter code, e.g. "NG"
+        country: toCountryCode(v.sender.country) || senderProfile?.country || null,
         email: senderProfile?.email ?? null,
         phone: senderProfile?.phone ?? null,
       },
@@ -741,13 +726,15 @@ export default function SendMoney() {
   const saveDraft = async (): Promise<Transfer | null> => {
     setSavingDraft(true);
     try {
-      // 1. POST /beneficiaries (again only if the beneficiary changed)
+      // 1. POST /accounts/beneficiaries (again only if the beneficiary changed)
       const v = form.values;
       const beneficiaryBody = beneficiaryRequest(v.beneficiary, receiveCurrency ?? "", {
-        withAddress: showAddress,
         bankNameFor: ngnBankName,
-        intermediary: moreDetails ? v.intermediary : null,
-        ultimateDebtor: moreDetails ? v.debtor : null,
+        extras: {
+          withAddress: showAddress,
+          intermediary: moreDetails ? v.intermediary : null,
+          ultimateDebtor: moreDetails ? v.debtor : null,
+        },
       });
       const beneficiarySignature = JSON.stringify(beneficiaryBody);
       // a saved beneficiary picked and left as it was: no need to save it again

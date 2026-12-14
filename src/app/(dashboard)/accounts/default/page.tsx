@@ -1,7 +1,7 @@
 "use client";
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
-import styles from "./styles.module.scss";
+import styles from "@/components/accounts/styles/default/styles.module.scss";
 import { useUserDefaultAccount } from "@/lib/hooks/accounts";
 import {
   TransactionType,

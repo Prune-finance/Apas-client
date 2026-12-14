@@ -1,10 +1,10 @@
 import { IParams } from "@/lib/schema";
 import useAxios from "./useAxios";
+import { fetchDeactivatedRoles, fetchPermissionsByCategory, fetchRole, fetchRoles } from "@/lib/api/roles";
 
 export function useUserRoles(customParams: IParams = {}) {
   const { data, loading, meta, queryFn } = useAxios<Role[], RoleMeta>({
-    baseURL: "auth",
-    endpoint: "roles",
+    request: (config) => fetchRoles(config),
     params: customParams,
     dependencies: [...Object.values(customParams)],
   });
@@ -14,8 +14,7 @@ export function useUserRoles(customParams: IParams = {}) {
 
 export function useSingleUserRoles(id: string) {
   const { data, loading, queryFn } = useAxios<Role>({
-    baseURL: "auth",
-    endpoint: `roles/${id}`,
+    request: (config) => fetchRole(id, config),
     dependencies: [id],
     enabled: !!!id,
   });
@@ -25,8 +24,7 @@ export function useSingleUserRoles(id: string) {
 
 export function useDeactivatedUserRoles(customParams: IParams = {}) {
   const { data, loading, queryFn } = useAxios<Role[]>({
-    baseURL: "auth",
-    endpoint: "roles/deactivated",
+    request: (config) => fetchDeactivatedRoles(config),
     params: customParams,
     dependencies: [...Object.values(customParams)],
   });
@@ -36,8 +34,7 @@ export function useDeactivatedUserRoles(customParams: IParams = {}) {
 
 export function useUserPermissionsByCategory({ search }: { search?: string }) {
   const { data, loading, queryFn } = useAxios<PermissionsByCategory>({
-    baseURL: "auth",
-    endpoint: "roles/permissions",
+    request: (config) => fetchPermissionsByCategory(config),
     params: { category: true, search },
     dependencies: [search],
   });

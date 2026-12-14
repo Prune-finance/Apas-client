@@ -2,7 +2,7 @@
 
 import { Group, Text, TabsPanel, Skeleton, Alert } from "@mantine/core";
 
-import styles from "./styles.module.scss";
+import styles from "@/components/payouts/styles/styles.module.scss";
 import { IconCheck, IconInfoCircle } from "@tabler/icons-react";
 
 import { useSearchParams } from "next/navigation";
@@ -14,15 +14,16 @@ import { parseError } from "@/lib/actions/auth";
 
 import { useUserBusiness } from "@/lib/hooks/businesses";
 import TabsComponent from "@/ui/components/Tabs";
-import { PayoutAccount } from "./(tabs)/Account";
-import { InquiriesTab } from "./(tabs)/Inquiries";
+import { PayoutAccount } from "@/components/payouts/tabs/Account";
+import { InquiriesTab } from "@/components/payouts/tabs/Inquiries";
 import { notifications } from "@mantine/notifications";
 import { useDisclosure } from "@mantine/hooks";
-import { LiveDateModal } from "../settings/LiveDateModal";
+import { LiveDateModal } from "@/components/settings/LiveDateModal";
 import { AlertStore } from "@/lib/store/alert";
-import { PayoutTransactions } from "./(tabs)/PayoutTransactions";
-import PayoutRequests from "./(tabs)/Requests";
-import createAxiosInstance from "@/lib/axios";
+import { PayoutTransactions } from "@/components/payouts/tabs/PayoutTransactions";
+import PayoutRequests from "@/components/payouts/tabs/Requests";
+import { requestPayoutAccess } from "@/lib/api/payouts";
+import { requestLiveKeys } from "@/lib/api/shared";
 
 function PayoutTrx() {
   const searchParams = useSearchParams();
@@ -40,8 +41,6 @@ function PayoutTrx() {
 
   const { business, meta, revalidate, loading } = useUserBusiness();
   const { close: closeAlert, opened: openedAlert } = AlertStore();
-  const axios = createAxiosInstance("accounts");
-  const authAxios = createAxiosInstance("auth");
 
   useEffect(() => {
     setTabValue(tab);
@@ -51,7 +50,7 @@ function PayoutTrx() {
     setProcessing(true);
 
     try {
-      await axios.get(`/accounts/payout/request`);
+      await requestPayoutAccess();
       revalidate();
       handleSuccess(
         "Request Sent",
@@ -71,7 +70,7 @@ function PayoutTrx() {
 
     setProcessingLKReq(true);
     try {
-      const { data: res } = await authAxios.post(`/key/secrets/live/request`, {
+      const { data: res } = await requestLiveKeys({
         date: liveDate,
       });
 

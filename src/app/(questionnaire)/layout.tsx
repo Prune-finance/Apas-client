@@ -3,7 +3,7 @@
 import "@/ui/styles/globals.scss";
 import { AppShell } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import Navbar from "./Navbar";
+import Navbar from "@/components/questionnaire/layout/Navbar";
 
 export default function QuestionnaireLayout({
   children,

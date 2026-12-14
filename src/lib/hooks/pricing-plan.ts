@@ -1,10 +1,9 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useState, useEffect, useMemo } from "react";
-import createAxiosInstance from "@/lib/axios";
 import { IParams } from "@/lib/schema";
 import { sanitizeURL } from "../utils";
+import { fetchPricingPlan, fetchPricingPlanList } from "@/lib/api/pricingPlans";
 
-const axios = createAxiosInstance("auth");
 
 export function usePricingPlan(customParams: IParams = {}) {
   const params = sanitizeURL(customParams);
@@ -18,7 +17,7 @@ export function usePricingPlan(customParams: IParams = {}) {
     try {
       setLoading(true);
 
-      const { data } = await axios.get(`/admin/pricing-plans?${params}`);
+      const { data } = await fetchPricingPlanList(params);
 
       setMeta(data.meta);
       setPricingPlan(data.data);
@@ -50,7 +49,7 @@ export function useSinglePricingPlan(id: string) {
     try {
       setLoading(true);
 
-      const { data } = await axios.get(`/admin/pricing-plans/${id}`);
+      const { data } = await fetchPricingPlan(id);
 
       setPricingPlan(data.data);
     } catch (error) {

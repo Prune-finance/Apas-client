@@ -1,6 +1,6 @@
 "use client";
 
-import { PayoutTransactionDrawer } from "@/app/(dashboard)/payouts/PayoutDrawer";
+import { PayoutTransactionDrawer } from "@/components/payouts/PayoutDrawer";
 import { usePayoutTransactions } from "@/lib/hooks/transactions";
 import { FilterSchema, FilterType, FilterValues } from "@/lib/schema";
 

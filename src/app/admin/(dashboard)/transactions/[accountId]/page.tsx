@@ -32,7 +32,7 @@ import { useSingleAccountByIBAN } from "@/lib/hooks/accounts";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import { IssuedAccountTableHeaders } from "@/lib/static";
 import { useSingleBusiness } from "@/lib/hooks/businesses";
-import { TransactionDrawer } from "@/app/(dashboard)/transactions/drawer";
+import { TransactionDrawer } from "@/components/transactions/drawer";
 import Link from "next/link";
 import { IssuedTransactionTableRows } from "@/ui/components/TableRows";
 

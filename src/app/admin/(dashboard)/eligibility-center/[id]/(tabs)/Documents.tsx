@@ -10,7 +10,7 @@ import {
 } from "@mantine/core";
 
 import PaperContainer from "../PaperContainer";
-import { DocumentPreview } from "@/app/(onboarding)/onboarding/DocumentPreview";
+import { DocumentPreview } from "@/components/onboarding/DocumentPreview";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import {
   IconAlertTriangle,

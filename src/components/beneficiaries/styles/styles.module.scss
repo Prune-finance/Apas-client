@@ -25,7 +25,19 @@
 }
 
 // ─── Table ───
-.tableWrap { border-radius: 16px; overflow: hidden; }
+.tableWrap {
+  border-radius: 16px;
+  overflow: hidden;
+  // no visible scrollbar on the table; it still scrolls (trackpad / touch) on narrow screens
+  :global(.mantine-ScrollArea-scrollbar),
+  :global(.mantine-ScrollArea-corner) { display: none; }
+  :global(.mantine-ScrollArea-viewport) {
+    scrollbar-width: none;
+    // the room kept for the scrollbar (offsetScrollbars) isn't needed
+    padding-bottom: 0 !important;
+  }
+  :global(.mantine-ScrollArea-viewport)::-webkit-scrollbar { display: none; }
+}
 .table {
   margin-top: 0;
   min-width: 960px;

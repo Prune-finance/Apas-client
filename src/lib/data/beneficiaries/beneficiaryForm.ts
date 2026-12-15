@@ -14,6 +14,7 @@ import {
   BeneficiaryFormValues,
   BeneficiaryRequest,
   BodyAddress,
+  BodyParty,
 } from "./types";
 
 export const emptyAccount = (): AccountValues =>
@@ -66,12 +67,12 @@ const ADDRESS_LABEL: Record<keyof BeneficiaryAddress, string> = {
 
 /**
  * The beneficiary's form errors, keyed by input path under `prefix`
- * (e.g. "beneficiary.account.iban"). `withAddress`: the address is shown.
+ * (e.g. "beneficiary.account.iban"). The address is checked where the
+ * currency asks for it.
  */
 export function validateBeneficiary(
   v: BeneficiaryFormValues,
   currency: string | null,
-  withAddress: boolean,
   prefix = "beneficiary",
 ): Record<string, string> {
   const errors: Record<string, string> = {};
@@ -90,10 +91,7 @@ export function validateBeneficiary(
     if (error) at(`account.${f.key}`, error);
   });
 
-  // a required address, or an optional one that was started, needs its main parts
-  const spec = specFor(currency);
-  const started = Object.values(v.address).some((p) => p.trim());
-  if (spec.addressRequired || (withAddress && started)) {
+  if (specFor(currency).addressRequired) {
     ADDRESS_REQUIRED.forEach((k) => {
       if (!v.address[k].trim())
         at(`address.${k}`, `${ADDRESS_LABEL[k]} is required`);
@@ -102,7 +100,7 @@ export function validateBeneficiary(
   return errors;
 }
 
-const optional = (v: string) => v.trim() || undefined;
+const optional = (v: string | undefined) => v?.trim() || undefined;
 
 const toBodyAddress = (
   a: Omit<BeneficiaryAddress, "state"> & { state?: string },
@@ -110,23 +108,52 @@ const toBodyAddress = (
   line1: a.line1.trim(),
   line2: optional(a.line2),
   city: a.city.trim(),
-  state: optional(a.state ?? ""),
+  state: optional(a.state),
   postalCode: a.postalCode.trim(),
   country: a.country,
 });
 
-/** Send money's extra beneficiary details; the Beneficiaries page leaves them out. */
+/** A name and an address, as the form keeps them. */
+export type PartyValues = { name: string } & Omit<BeneficiaryAddress, "state">;
+
+export const emptyParty = (): PartyValues => ({
+  name: "",
+  line1: "",
+  line2: "",
+  city: "",
+  postalCode: "",
+  country: "",
+});
+
+/** The extra USD details (CurrencySpec.fullDetails), all optional. */
 export type BeneficiaryExtras = {
-  withAddress: boolean;
-  intermediary?: { bankName: string; bic: string; country: string } | null;
-  ultimateDebtor?:
-    ({ name: string } & Omit<BeneficiaryAddress, "state">) | null;
+  bank?: { address: string; country: string } | null;
+  intermediary?: {
+    bankName: string;
+    bic: string;
+    address?: string;
+    country: string;
+  } | null;
+  ultimateCreditor?: PartyValues | null;
+  ultimateDebtor?: PartyValues | null;
+};
+
+const toBodyParty = (p: PartyValues): BodyParty | undefined => {
+  if (!p.name.trim()) return undefined;
+  return {
+    name: p.name.trim(),
+    line1: optional(p.line1),
+    line2: optional(p.line2),
+    city: optional(p.city),
+    postalCode: optional(p.postalCode),
+    country: p.country || undefined,
+  };
 };
 
 /**
  * The POST /beneficiaries body: type, the names for that type, currency, the
- * method's account details and isFavorite, as in the API samples. With `extras`
- * (send money) the alias, address, intermediary bank and ultimate debtor go too.
+ * method's account details, the alias, and the address where the currency
+ * asks for it. For USD (fullDetails) the `extras` filled in go too.
  */
 export function beneficiaryRequest(
   v: BeneficiaryFormValues,
@@ -138,55 +165,55 @@ export function beneficiaryRequest(
   } = {},
 ): BeneficiaryRequest {
   const method = methodFor(currency, v.method);
+  const spec = specFor(currency);
   const details: Partial<Record<RequestAccountKey, string>> = {};
   method.fields.forEach((f) => {
     const raw = v.account[f.key];
     const value = f.check.kind === "text" ? raw.trim() : cleanCode(raw);
     if (!value) return;
     if (f.key === "iban") details.accountIban = value;
-    // the API takes UK sort codes as 20-00-00
-    else if (f.key === "sortCode" && /^\d{6}$/.test(value))
-      details.sortCode = value.replace(/(\d{2})(?=\d)/g, "$1-");
     else details[f.key] = value;
   });
   // NGN: the bank list gives the code; its name goes with it
   if (details.bankCode && !details.bankName)
-    details.bankName = opts.bankNameFor?.(details.bankCode) || undefined;
+    details.bankName =
+      opts.bankNameFor?.(details.bankCode) ||
+      v.account.bankName.trim() ||
+      undefined;
 
   const body: BeneficiaryRequest = {
+    currency,
     type: v.type,
     ...(v.type === "COMPANY"
       ? { companyName: v.companyName.trim() }
       : { firstName: v.firstName.trim(), lastName: v.lastName.trim() }),
-    currency,
     ...details,
+    ...(optional(v.alias) ? { alias: v.alias.trim() } : {}),
     ...(opts.isFavorite ? { isFavorite: true } : {}),
   };
+  if (spec.addressRequired) body.address = toBodyAddress(v.address);
 
   const x = opts.extras;
-  if (!x) return body;
+  if (!spec.fullDetails || !x) return body;
 
-  body.alias = optional(v.alias);
-  const addressGiven =
-    (specFor(currency).addressRequired || x.withAddress) &&
-    Object.values(v.address).some((p) => p.trim());
-  if (addressGiven) body.address = toBodyAddress(v.address);
+  if (x.bank && (x.bank.address.trim() || x.bank.country))
+    body.bank = {
+      address: optional(x.bank.address),
+      country: x.bank.country || undefined,
+    };
 
   const i = x.intermediary;
   if (i && (i.bankName.trim() || i.bic.trim()))
     body.intermediaryBank = {
       swiftBic: cleanCode(i.bic),
       name: i.bankName.trim(),
+      address: optional(i.address),
       country: i.country || undefined,
     };
 
-  const d = x.ultimateDebtor;
-  if (d && d.name.trim()) {
-    const hasAddress = [d.line1, d.city, d.postalCode].some((p) => p.trim());
-    body.ultimateDebtor = {
-      name: d.name.trim(),
-      ...(hasAddress ? toBodyAddress(d) : {}),
-    };
-  }
+  const creditor = x.ultimateCreditor && toBodyParty(x.ultimateCreditor);
+  if (creditor) body.ultimateCreditor = creditor;
+  const debtor = x.ultimateDebtor && toBodyParty(x.ultimateDebtor);
+  if (debtor) body.ultimateDebtor = debtor;
   return body;
 }

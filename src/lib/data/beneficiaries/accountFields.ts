@@ -68,6 +68,26 @@ const ibanMethod: PaymentMethod = {
   fields: [IBAN, BANK_NAME],
 };
 
+/**
+ * GBP account number + sort code. Hidden for now: add it back to
+ * CURRENCY_SPECS.GBP.methods (first, to make it the default) to show it again.
+ */
+export const GBP_SORT_CODE: PaymentMethod = {
+  id: "sortCode",
+  label: "Sort code",
+  fields: [
+    account(8),
+    { key: "sortCode", label: "Sort code", check: { kind: "digits", min: 6 } },
+    BANK_NAME,
+  ],
+};
+
+/**
+ * Per currency: the ways to pay and their fields. `addressRequired`: the
+ * beneficiary's address is asked for (other currencies don't show it).
+ * `fullDetails`: the bank's address, intermediary bank, ultimate creditor and
+ * ultimate debtor can be added too.
+ */
 export const CURRENCY_SPECS: Record<string, CurrencySpec> = {
   NGN: {
     addressRequired: false,
@@ -88,25 +108,8 @@ export const CURRENCY_SPECS: Record<string, CurrencySpec> = {
       },
     ],
   },
-  GBP: {
-    addressRequired: false,
-    methods: [
-      {
-        id: "sortCode",
-        label: "Sort code",
-        fields: [
-          account(8),
-          {
-            key: "sortCode",
-            label: "Sort code",
-            check: { kind: "digits", min: 6 },
-          },
-          BANK_NAME,
-        ],
-      },
-      ibanMethod,
-    ],
-  },
+  // GBP: IBAN only for now (the sort code option is hidden, see GBP_SORT_CODE)
+  GBP: { addressRequired: false, methods: [ibanMethod] },
   // EUR: the BIC is required with the IBAN (both go to the bank check)
   EUR: {
     addressRequired: false,
@@ -114,6 +117,7 @@ export const CURRENCY_SPECS: Record<string, CurrencySpec> = {
   },
   USD: {
     addressRequired: true,
+    fullDetails: true,
     methods: [
       {
         id: "routing",

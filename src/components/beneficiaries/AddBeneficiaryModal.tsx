@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader, Modal, UnstyledButton } from "@mantine/core";
+import { Loader, Modal, Switch, UnstyledButton } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { IconPlus, IconX } from "@tabler/icons-react";
+import { IconX } from "@tabler/icons-react";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import {
   SelectInputWithInsideLabel,
@@ -14,7 +14,7 @@ import countries from "@/assets/countries.json";
 import useNotification from "@/lib/hooks/notification";
 import { BeneficiaryFormValues } from "@/lib/data/beneficiaries/types";
 import { MOBILE_OPERATORS, canAddBeneficiary, methodFor, specFor } from "@/lib/data/beneficiaries/accountFields";
-import { beneficiaryRequest, emptyAccount, validateBeneficiary } from "@/lib/data/beneficiaries/beneficiaryForm";
+import { PartyValues, beneficiaryRequest, emptyAccount, emptyParty, validateBeneficiary } from "@/lib/data/beneficiaries/beneficiaryForm";
 import { saveBeneficiary } from "@/lib/api/beneficiaries";
 import { useNgnBanks } from "@/lib/hooks/beneficiaries/useNgnBanks";
 import { apiErrorMessage } from "@/lib/api/errors";
@@ -49,6 +49,21 @@ const emptyValues = (currency: string): BeneficiaryFormValues => ({
   },
 });
 
+/** USD only (CurrencySpec.fullDetails): all optional */
+type ExtraValues = {
+  bank: { address: string; country: string };
+  intermediary: { bankName: string; bic: string; address: string; country: string };
+  creditor: PartyValues;
+  debtor: PartyValues;
+};
+
+const emptyExtras = (): ExtraValues => ({
+  bank: { address: "", country: "" },
+  intermediary: { bankName: "", bic: "", address: "", country: "" },
+  creditor: emptyParty(),
+  debtor: emptyParty(),
+});
+
 export default function AddBeneficiaryModal({
   opened,
   onClose,
@@ -70,23 +85,18 @@ export default function AddBeneficiaryModal({
       ? defaultCurrency
       : (currencyList.codes[0] ?? "");
   const [currency, setCurrency] = useState(startCurrency);
-  const [showAddress, setShowAddress] = useState(false);
+  // USD: the bank's address, intermediary bank, ultimate creditor and debtor
+  const [moreDetails, setMoreDetails] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // the validator reads these, so it always checks the fields on screen
   const currencyRef = useRef(currency);
   currencyRef.current = currency;
-  const showAddressRef = useRef(showAddress);
-  showAddressRef.current = showAddress;
 
-  const form = useForm<{ beneficiary: BeneficiaryFormValues }>({
-    initialValues: { beneficiary: emptyValues(currency) },
+  const form = useForm<{ beneficiary: BeneficiaryFormValues } & ExtraValues>({
+    initialValues: { beneficiary: emptyValues(currency), ...emptyExtras() },
     validate: (values) =>
-      validateBeneficiary(
-        values.beneficiary,
-        currencyRef.current,
-        showAddressRef.current,
-      ),
+      validateBeneficiary(values.beneficiary, currencyRef.current),
   });
 
   const spec = specFor(currency);
@@ -112,8 +122,8 @@ export default function AddBeneficiaryModal({
     if (!opened) return;
     const start = startCurrency();
     setCurrency(start);
-    setShowAddress(false);
-    form.setValues({ beneficiary: emptyValues(start) });
+    setMoreDetails(false);
+    form.setValues({ beneficiary: emptyValues(start), ...emptyExtras() });
     form.clearErrors();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on open
   }, [opened, currencyList.codes.length]);
@@ -132,9 +142,16 @@ export default function AddBeneficiaryModal({
     if (form.validate().hasErrors || bankCheckBlocks(bankCheck)) return;
     setSaving(true);
     try {
+      const v = form.values;
       await saveBeneficiary(
-        beneficiaryRequest(form.values.beneficiary, currency, {
+        beneficiaryRequest(v.beneficiary, currency, {
           bankNameFor: ngnBankName,
+          extras: {
+            bank: v.bank,
+            intermediary: moreDetails ? v.intermediary : null,
+            ultimateCreditor: moreDetails ? v.creditor : null,
+            ultimateDebtor: moreDetails ? v.debtor : null,
+          },
         }),
       );
       handleSuccess(
@@ -151,6 +168,39 @@ export default function AddBeneficiaryModal({
   };
 
   const path = (k: string) => `beneficiary.${k}`;
+
+  const partyFields = (prefix: "creditor" | "debtor", nameLabel: string) => (
+    <div className={styles.fieldGrid}>
+      <TextInputWithInsideLabel
+        label={nameLabel}
+        className={styles.full}
+        {...form.getInputProps(`${prefix}.name`)}
+      />
+      <TextInputWithInsideLabel
+        label="Address line 1"
+        {...form.getInputProps(`${prefix}.line1`)}
+      />
+      <TextInputWithInsideLabel
+        label="Address line 2"
+        {...form.getInputProps(`${prefix}.line2`)}
+      />
+      <TextInputWithInsideLabel
+        label="City"
+        {...form.getInputProps(`${prefix}.city`)}
+      />
+      <TextInputWithInsideLabel
+        label="Postal code"
+        {...form.getInputProps(`${prefix}.postalCode`)}
+      />
+      <SelectInputWithInsideLabel
+        label="Country"
+        data={COUNTRY_OPTIONS}
+        searchable
+        className={styles.full}
+        {...form.getInputProps(`${prefix}.country`)}
+      />
+    </div>
+  );
 
   return (
     <Modal
@@ -337,27 +387,31 @@ export default function AddBeneficiaryModal({
                   label="Alias (optional)"
                   {...form.getInputProps(path("alias"))}
                 />
+                {spec.fullDetails && (
+                  <>
+                    <TextInputWithInsideLabel
+                      label="Bank address (optional)"
+                      {...form.getInputProps("bank.address")}
+                    />
+                    <SelectInputWithInsideLabel
+                      label="Bank country (optional)"
+                      data={COUNTRY_OPTIONS}
+                      searchable
+                      {...form.getInputProps("bank.country")}
+                    />
+                  </>
+                )}
               </div>
               <BankCheckMessage check={bankCheck} />
             </>
           )}
         </section>
 
-        {currency && !supported ? null : spec.addressRequired || showAddress ? (
+        {(!currency || supported) && spec.addressRequired && (
           <section className={styles.formCard}>
             <div className={styles.subTitleRow}>
               <h3 className={styles.subTitle}>Beneficiary address</h3>
-              {spec.addressRequired ? (
-                <span className={styles.badgeRequired}>Required</span>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.linkBtn}
-                  onClick={() => setShowAddress(false)}
-                >
-                  Remove
-                </button>
-              )}
+              <span className={styles.badgeRequired}>Required</span>
             </div>
             <div className={styles.fieldGrid}>
               <TextInputWithInsideLabel
@@ -388,18 +442,61 @@ export default function AddBeneficiaryModal({
               />
             </div>
           </section>
-        ) : (
-          <div className={styles.addressRow}>
-            <button
-              type="button"
-              className={styles.linkBtn}
-              onClick={() => setShowAddress(true)}
-            >
-              <IconPlus size={16} />
-              Add beneficiary address
-            </button>
-            <span className={styles.badgeOptional}>Optional</span>
-          </div>
+        )}
+
+        {supported && spec.fullDetails && (
+          <section className={styles.formCard}>
+            <label className={styles.subTitleRow}>
+              <h3 className={styles.subTitle}>More details</h3>
+              <Switch
+                color="#97ad05"
+                size="md"
+                checked={moreDetails}
+                onChange={(e) => setMoreDetails(e.currentTarget.checked)}
+                aria-label="More details"
+              />
+            </label>
+            {moreDetails && (
+              <>
+                <div className={styles.subTitleRow}>
+                  <h3 className={styles.subTitle}>Intermediary bank</h3>
+                  <span className={styles.badgeOptional}>Optional</span>
+                </div>
+                <div className={styles.fieldGrid}>
+                  <TextInputWithInsideLabel
+                    label="Intermediary bank name"
+                    {...form.getInputProps("intermediary.bankName")}
+                  />
+                  <TextInputWithInsideLabel
+                    label="Intermediary SWIFT/BIC"
+                    {...form.getInputProps("intermediary.bic")}
+                  />
+                  <TextInputWithInsideLabel
+                    label="Intermediary bank address"
+                    {...form.getInputProps("intermediary.address")}
+                  />
+                  <SelectInputWithInsideLabel
+                    label="Intermediary country"
+                    data={COUNTRY_OPTIONS}
+                    searchable
+                    {...form.getInputProps("intermediary.country")}
+                  />
+                </div>
+
+                <div className={styles.subTitleRow}>
+                  <h3 className={styles.subTitle}>Ultimate creditor</h3>
+                  <span className={styles.badgeOptional}>Optional</span>
+                </div>
+                {partyFields("creditor", "Ultimate creditor name")}
+
+                <div className={styles.subTitleRow}>
+                  <h3 className={styles.subTitle}>Ultimate debtor</h3>
+                  <span className={styles.badgeOptional}>Optional</span>
+                </div>
+                {partyFields("debtor", "Ultimate debtor name")}
+              </>
+            )}
+          </section>
         )}
       </div>
 

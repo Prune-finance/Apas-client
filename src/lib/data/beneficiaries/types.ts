@@ -99,8 +99,10 @@ export type PaymentMethod = {
 
 export type CurrencySpec = {
   methods: PaymentMethod[];
-  /** the beneficiary's address must be given (else it's optional) */
+  /** the beneficiary's address must be given (else it isn't asked for) */
   addressRequired: boolean;
+  /** bank address, intermediary bank, ultimate creditor and debtor can be added (USD) */
+  fullDetails?: boolean;
 };
 
 export type BeneficiaryAddress = {
@@ -135,10 +137,15 @@ export type BodyAddress = {
 /** Account detail keys as the save endpoint names them (IBAN is `accountIban`). */
 export type RequestAccountKey = Exclude<AccountKey, "iban"> | "accountIban";
 
+/** A party paid for or on behalf of: a name and an address, flat. */
+export type BodyParty = { name: string } & Partial<Omit<BodyAddress, "state">>;
+
 /**
- * POST /beneficiaries body. The account details sit at the top level:
- * GBP { type, companyName, currency, accountNumber, sortCode, bankName },
- * EUR { type, firstName, lastName, currency, accountIban, swiftBic, bankName, isFavorite }.
+ * POST /beneficiaries body. The account details sit at the top level, e.g.
+ * NGN { accountNumber, bankCode, bankName }, GBP { accountIban, bankName },
+ * EUR { accountIban, swiftBic, bankName }, USD { accountNumber, routingNumber |
+ * swiftBic, bankName, address }. Only USD adds bank, intermediaryBank,
+ * ultimateCreditor and ultimateDebtor.
  */
 export type BeneficiaryRequest = {
   currency: string;
@@ -147,16 +154,18 @@ export type BeneficiaryRequest = {
   lastName?: string;
   companyName?: string;
   isFavorite?: boolean;
-  /** send money only: the Beneficiaries page sends just the fields above */
   alias?: string;
+  /** only for currencies that ask for it (USD, CAD, AUD, AED) */
   address?: BodyAddress;
+  bank?: { address?: string; country?: string };
   intermediaryBank?: {
     swiftBic: string;
     name: string;
     address?: string;
     country?: string;
   };
-  ultimateDebtor?: { name: string } & Partial<BodyAddress>;
+  ultimateCreditor?: BodyParty;
+  ultimateDebtor?: BodyParty;
 } & Partial<Record<RequestAccountKey, string>>;
 
 export type NgnBank = { code: string; name: string };

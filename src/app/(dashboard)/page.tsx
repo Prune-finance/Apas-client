@@ -9,7 +9,7 @@ import { SendMoneyCalculator } from "@/components/dashboard/SendMoneyCalculator"
 import { TodaysRates } from "@/components/dashboard/TodaysRates";
 import { ExpenseBreakdown, TransactionVolume, VolumeBreakdown } from "@/components/dashboard/Charts";
 import { RecentTransactions } from "@/components/dashboard/RecentTransactions";
-import { ArrangeableSections, DashboardSection } from "@/components/dashboard/ArrangeableSections";
+import { DashboardWidget, WidgetGrid } from "@/components/dashboard/WidgetGrid";
 import styles from "@/components/dashboard/styles/styles.module.scss";
 
 // Figma: Dashboard (16119:159267). The page title is hidden in the design, so the
@@ -23,14 +23,16 @@ export default function Home() {
 
   const pendingCount = useMemo(() => transactions.filter(isPending).length, [transactions]);
 
-  // "Customise dashboard": drag the sections into the customer's own order
+  // Every section is a widget: drag it by its handle anywhere on the grid, resize
+  // or hide it. "Customise dashboard" shows every handle and the hidden widgets.
   const [arranging, setArranging] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const toggleArranging = () => setArranging((a) => !a);
 
-  // in the default order; the pending banner stays pinned on top
-  const sections: DashboardSection[] = [
-    { id: "quick-links", label: "Quick Links", size: "full", node: <QuickLinks onCustomise={toggleArranging} customising={arranging} /> },
+  // the default layout; the pending banner stays pinned on top
+  const sections: DashboardWidget[] = [
+    // not hideable: it has the "Customise dashboard" button
+    { id: "quick-links", label: "Quick Links", size: "full", hideable: false, node: <QuickLinks onCustomise={toggleArranging} customising={arranging} /> },
     { id: "send-money", label: "Send money", size: "half", node: <SendMoneyCalculator canSend={canSendMoney} /> },
     { id: "whats-new", label: "What's New", size: "half", node: <WhatsNew /> },
     { id: "rates", label: "Today's rates", size: "half", node: <TodaysRates /> },
@@ -46,7 +48,7 @@ export default function Home() {
 
       {arranging && (
         <div className={styles.arrangeBar} role="status">
-          <p>Drag the sections to rearrange your dashboard, or use the arrows.</p>
+          <p>Drag a widget by its handle to move it anywhere. Use ↔ / ½ to resize it and × to hide it.</p>
           <div className={styles.arrangeActions}>
             <button type="button" className={styles.arrangeReset} onClick={() => setResetKey((k) => k + 1)}>
               Reset to default
@@ -58,7 +60,7 @@ export default function Home() {
         </div>
       )}
 
-      <ArrangeableSections sections={sections} arranging={arranging} resetKey={resetKey} />
+      <WidgetGrid widgets={sections} customising={arranging} resetKey={resetKey} />
     </main>
   );
 }

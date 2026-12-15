@@ -32,9 +32,10 @@ $gray-50: #f9fafb;
   }
 }
 
-// ─── Arrangeable sections ("Customise dashboard") ───
-// two columns: "half" sections side by side, the rest across both
-.sections {
+// ─── Widgets ("Customise dashboard") ───
+// 2 columns; each widget sits in a column or across both (WidgetGrid). Rows
+// take the height of their tallest widget. One column below 1024px.
+.widgets {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 32px 24px;
@@ -42,20 +43,55 @@ $gray-50: #f9fafb;
 
   @media (max-width: 1024px) {
     grid-template-columns: minmax(0, 1fr);
+
+    // stacked in row order (the DOM order); the saved columns don't apply
+    > .widgetSlot {
+      grid-column: 1 / -1 !important;
+      grid-row: auto !important;
+    }
   }
 }
-.sectionSlot {
+.widgetSlot {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  border-radius: 16px;
+}
+// where the dragged widget will land
+.widgetSlotDragging {
+  background: rgba(151, 173, 5, 0.06);
+  outline: 2px dashed #97ad05;
+  outline-offset: 4px;
+}
+.widget {
   position: relative;
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-width: 0;
   border-radius: 16px;
-  transition: opacity 0.15s ease, outline-color 0.15s ease;
+  transition: box-shadow 0.15s ease;
+
+  &:hover,
+  &:focus-within {
+    box-shadow: 0 0 0 1px #e4e7ec;
+  }
+  &:hover .widgetBar,
+  &:focus-within .widgetBar {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
-.sectionFull {
-  grid-column: 1 / -1;
+.widgetDragging {
+  z-index: 30;
+  cursor: grabbing;
+  box-shadow: 0 24px 48px -12px rgba(16, 24, 40, 0.28) !important;
+  transition: none;
+  .widgetBody {
+    pointer-events: none;
+  }
 }
-.sectionBody {
+.widgetBody {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -65,47 +101,79 @@ $gray-50: #f9fafb;
     flex: 1;
   }
 }
-.sectionArranging {
-  cursor: grab;
-  outline: 2px dashed #d0d5dd;
-  outline-offset: 4px;
-
-  &:hover {
-    outline-color: #97ad05;
-  }
-  .sectionBody {
-    pointer-events: none;
-    user-select: none;
-  }
-}
-.sectionDragging {
-  opacity: 0.4;
-  cursor: grabbing;
-}
-.sectionBar {
+// the handle: a pill on the widget's top edge, shown on hover / focus,
+// and always while customising or dragging
+.widgetBar {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 2;
+  top: -14px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: #101828;
+  box-shadow: 0 4px 12px rgba(20, 20, 20, 0.16);
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.widgetsCustomising .widgetBar,
+.widgetDragging .widgetBar {
+  opacity: 1;
+  pointer-events: auto;
+}
+.widgetsCustomising .widget {
+  box-shadow: 0 0 0 1px #d0d5dd;
+}
+// while dragging: no text selection, no hover handles on the others
+.widgetsDragging {
+  user-select: none;
+  .widget:not(.widgetDragging) .widgetBar {
+    opacity: 0;
+    pointer-events: none;
+  }
+  &.widgetsCustomising .widget:not(.widgetDragging) .widgetBar {
+    opacity: 0.5;
+  }
+}
+.widgetHandle {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 6px 4px 10px;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border: 0;
   border-radius: 999px;
-  background: #101828;
+  background: transparent;
   color: #fff;
   font-size: 12px;
   font-weight: 500;
-  box-shadow: 0 4px 12px rgba(20, 20, 20, 0.16);
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  &:active {
+    cursor: grabbing;
+  }
+  &:focus-visible {
+    outline: 2px solid #c4dd2c;
+    outline-offset: 1px;
+  }
+  @media (max-width: 1024px) {
+    cursor: default;
+  }
 }
-.sectionGrip {
+.widgetGrip {
   font-size: 14px;
   line-height: 1;
 }
-.sectionLabel {
-  white-space: nowrap;
-}
-.sectionMove {
+.widgetAction {
   width: 24px;
   height: 24px;
   border: 0;
@@ -113,15 +181,49 @@ $gray-50: #f9fafb;
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
   font-size: 13px;
+  line-height: 1;
   cursor: pointer;
 
-  &:hover:not(:disabled) {
+  &:hover {
     background: rgba(255, 255, 255, 0.28);
   }
-  &:disabled {
-    opacity: 0.35;
-    cursor: default;
+  &:focus-visible {
+    outline: 2px solid #c4dd2c;
+    outline-offset: 1px;
   }
+}
+.widgetTray {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: #344054;
+}
+.widgetTrayChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px dashed #97ad05;
+  border-radius: 999px;
+  background: #fff;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background: #f7fbe5;
+  }
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 .arrangeBar {
   position: sticky;

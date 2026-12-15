@@ -154,15 +154,17 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  // 266.586 × 76 in the design; gives way a little when the column is narrower than 596px
-  flex: 0 1 266.586px;
+  // 266.586 × 76 in the design. Both cards share the row: they grow with the
+  // column (e.g. the wide form on laptops) and give way a little when it's narrow.
+  flex: 1 1 266.586px;
   min-width: 0;
   height: 76px;
   padding: 0 16px 0 11px;
 
   // The notched card shape from the design, never stretched so the notch stays
-  // round: ::before pins the shape's notch end to the right, and when the card
-  // is narrower than 266.586px ::after puts back the rounded left end it loses.
+  // round: ::before pins the shape's notch end (the SVG) to the right, and
+  // ::after draws the rest of the card up to it (same fill, 1px border and 11px
+  // corners), so the card can be any width.
   &::before,
   &::after {
     content: "";
@@ -170,17 +172,26 @@
     top: 0;
     bottom: 0;
     z-index: 0;
-    background: url("/images/send-money/card-send.svg") right center / auto 100%
-      no-repeat;
   }
   &::before {
     left: 0;
     right: 0;
+    // clipped to the card's corners: when the card is narrower than the SVG,
+    // its cut-off edge doesn't show past the rounded end
+    border-radius: 11px;
+    background: url("/images/send-money/card-send.svg") right center / auto 100%
+      no-repeat;
   }
   &::after {
     left: 0;
-    width: 12px;
-    background-position: left center;
+    // up to where the SVG's straight edges begin (11px into it): covers its
+    // own rounded end when the card is wider, and is the rounded end when narrower
+    width: max(12px, calc(100% - 255px));
+    box-sizing: border-box;
+    border: 1px solid #eaecf0;
+    border-right: 0;
+    border-radius: 11px 0 0 11px;
+    background: #f2f4f7;
   }
 
   > * {
@@ -197,14 +208,14 @@
   padding: 0 11px 0 26px;
 
   // notch on the left: the same shape turned round
-  &::before,
-  &::after {
+  &::before {
     background-image: url("/images/send-money/card-receive.svg");
     transform: rotate(180deg);
   }
   &::after {
     left: auto;
     right: 0;
+    transform: rotate(180deg);
   }
 }
 .amountText {
@@ -2118,6 +2129,14 @@
 @media (min-width: 80em) {
   .row:has(> .formCol) {
     flex-wrap: nowrap;
+  }
+}
+// Laptops up to a 16" screen (1280–1919px window): the transfer details column
+// fills the width left beside the document card. From 1920px (20" monitors and
+// up) it keeps the design's 596px.
+@media (min-width: 80em) and (max-width: 119.99em) {
+  .formCol {
+    flex: 1 1 596px;
   }
 }
 @media (max-width: 79.99em) {

@@ -129,3 +129,18 @@ export function convert(
   const toReceive = to === "receive";
   return round2(divide === toReceive ? value / rate : value * rate);
 }
+
+/**
+ * The least the recipient can get, in the "to" currency. A transfer whose
+ * received amount is below this can't go ahead. Currencies not listed have no
+ * minimum here (the rate's own limits still apply).
+ */
+export const MIN_RECEIVE: Record<string, number> = {
+  GBP: 1,
+  EUR: 10,
+  USD: 100,
+  NGN: 1000,
+};
+
+export const minReceiveFor = (currency: string | null | undefined) =>
+  (currency && MIN_RECEIVE[currency.toUpperCase()]) || null;

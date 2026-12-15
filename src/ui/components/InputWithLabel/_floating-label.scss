@@ -64,10 +64,16 @@
       font-weight: 500;
     }
 
+    // the label floats to the same place as on the text inputs (7px from the
+    // top), and the first line sits right under it, as the inputs' value does
     textarea.input,
     .textarea {
-      padding-top: 25px;
+      padding-top: 20px;
     }
+  }
+
+  .root:has(.label):has(:is(textarea.input, .textarea):not(:placeholder-shown)) .label {
+    transform: translateY(-7px);
   }
 
   @media (prefers-reduced-motion: reduce) {

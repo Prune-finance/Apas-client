@@ -40,7 +40,8 @@ export default function RootLayout({
       }}
       padding="xl"
       classNames={{
-        main: styles.user__main,
+        // the dashboard's content sits on grey (Figma Content Container); other pages stay white
+        main: pathname === "/" ? `${styles.user__main} ${styles.user__mainGrey}` : styles.user__main,
         navbar: styles.navbar,
         header: styles.user__header,
       }}

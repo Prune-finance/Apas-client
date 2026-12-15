@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import { NativeSelect, Skeleton } from "@mantine/core";
 import { BarChart, DonutChart } from "@mantine/charts";
 
@@ -7,81 +8,97 @@ import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import type { TransactionType } from "@/lib/hooks/transactions";
 import { money } from "@/lib/data/transactions/transactionRow";
 import {
+  CURRENCY_LONG_NAMES,
   CURRENCY_NAMES,
+  DONUT_COLORS,
   PERIODS,
-  Period,
   VOLUME_RANGES,
-  VolumeRange,
   compactAmount,
   currenciesIn,
   monthlyVolume,
+  moneyExact,
+  plainAmount,
   totalsByCurrency,
 } from "@/lib/data/dashboard";
+import chevronDown from "@/assets/icons/dashboard/chevron-down.svg";
 import styles from "./styles/styles.module.scss";
 
 type Props = { transactions: TransactionType[]; loading: boolean };
 
-function PeriodSelect({ value, onChange }: { value: Period; onChange: (p: Period) => void }) {
+/** The grey 87×22 select with the Figma chevron. */
+function SmallSelect<T extends string>({
+  value,
+  data,
+  onChange,
+  label,
+}: {
+  value: T;
+  data: readonly T[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
   return (
     <NativeSelect
       className={styles.select}
-      data={PERIODS}
+      data={data as unknown as string[]}
       value={value}
-      onChange={(e) => onChange(e.currentTarget.value as Period)}
-      aria-label="Period"
+      onChange={(e) => onChange(e.currentTarget.value as T)}
+      aria-label={label}
+      rightSection={<Image src={chevronDown} alt="" width={9} height={5} />}
     />
   );
 }
 
-const nameOf = (code: string) => CURRENCY_NAMES[code] ?? code;
-
 /** Section 4b: money out per currency; the donut shows each currency's share of payments. */
 export function ExpenseBreakdown({ transactions, loading }: Props) {
-  const [period, setPeriod] = useState<Period>("Monthly");
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]>("Daily");
   const totals = useMemo(
     () => totalsByCurrency(transactions, period, "DEBIT"),
     [transactions, period],
   );
 
   return (
-    <section className={styles.cardBordered}>
-      <div className={styles.cardHeader}>
-        <h3 className={styles.titleMedium}>Expense breakdown</h3>
-        <PeriodSelect value={period} onChange={setPeriod} />
+    <section className={styles.expenseCard}>
+      <div className={`${styles.cardHeadRule} ${styles.medium}`}>
+        <h3>Expense breakdown</h3>
+        <SmallSelect value={period} data={PERIODS} onChange={setPeriod} label="Period" />
       </div>
       {loading ? (
-        <Skeleton height={200} />
+        <Skeleton height={190} mx={24} mb={24} w="auto" />
       ) : totals.length ? (
-        <div className={styles.donutWrap}>
-          <DonutChart
-            data={totals.map((t) => ({
-              name: t.currency,
-              value: t.count,
-              color: t.bar,
-            }))}
-            size={180}
-            thickness={28}
-            withLabels
-            withLabelsLine={false}
-            labelsType="percent"
-            tooltipDataSource="segment"
-            valueFormatter={(v) => `${v} payment${v === 1 ? "" : "s"}`}
-          />
-          <div className={styles.legend}>
+        <div className={styles.expenseBody}>
+          <div className={styles.donut}>
+            <DonutChart
+              data={totals.map((t, i) => ({
+                name: t.currency,
+                value: t.count,
+                color: DONUT_COLORS[i % DONUT_COLORS.length],
+              }))}
+              size={190}
+              thickness={38}
+              paddingAngle={0}
+              strokeWidth={0}
+              withLabels
+              withLabelsLine={false}
+              labelsType="percent"
+              tooltipDataSource="segment"
+              valueFormatter={(v) => `${v} payment${v === 1 ? "" : "s"}`}
+            />
+          </div>
+          <div className={styles.countryList}>
             {totals.map((t) => (
-              <div key={t.currency} className={styles.legendRow}>
-                <span className={styles.legendName}>
-                  <span className={styles.dot} style={{ background: t.bar }} />
-                  <CountryFlag code={currencyFlagCode(t.currency)} size={20} round />
-                  {nameOf(t.currency)}
-                </span>
-                <b>{money(t.amount, t.currency)}</b>
+              <div key={t.currency} className={styles.countryRow}>
+                <CountryFlag code={currencyFlagCode(t.currency)} size={24} round />
+                <span>{CURRENCY_NAMES[t.currency] ?? t.currency}</span>
+                <b>{plainAmount(t.amount)}</b>
               </div>
             ))}
           </div>
         </div>
       ) : (
-        <p className={styles.empty}>No completed payments in this period.</p>
+        <p className={styles.empty} style={{ paddingBottom: 40 }}>
+          No completed payments in this period.
+        </p>
       )}
     </section>
   );
@@ -91,65 +108,68 @@ export function ExpenseBreakdown({ transactions, loading }: Props) {
 export function TransactionVolume({ transactions, loading }: Props) {
   const currencies = useMemo(() => currenciesIn(transactions), [transactions]);
   const [picked, setPicked] = useState<string | null>(null);
-  const [range, setRange] = useState<VolumeRange>("12 months");
-  const currency = picked && currencies.includes(picked) ? picked : currencies[0] ?? "EUR";
+  const [range, setRange] = useState<(typeof VOLUME_RANGES)[number]>("12 months");
+  const currency = picked && currencies.includes(picked) ? picked : currencies[0] ?? "GBP";
   const data = useMemo(
     () => monthlyVolume(transactions, currency, range),
     [transactions, currency, range],
   );
+  const first = data[0]?.month;
+  const last = data[data.length - 1]?.month;
 
   return (
-    <section className={styles.card}>
-      <div className={styles.cardHeader}>
-        <h3 className={styles.title}>Transaction Volume</h3>
+    <section className={styles.volumeCard}>
+      <div className={`${styles.cardHead} ${styles.semibold}`}>
+        <h3>Transaction Volume</h3>
         <div className={styles.selects}>
           {currencies.length > 1 && (
-            <NativeSelect
-              className={styles.select}
-              data={currencies}
-              value={currency}
-              onChange={(e) => setPicked(e.currentTarget.value)}
-              aria-label="Currency"
-            />
+            <SmallSelect value={currency} data={currencies} onChange={setPicked} label="Currency" />
           )}
-          <NativeSelect
-            className={styles.select}
-            data={VOLUME_RANGES}
-            value={range}
-            onChange={(e) => setRange(e.currentTarget.value as VolumeRange)}
-            aria-label="Range"
-          />
+          <SmallSelect value={range} data={VOLUME_RANGES} onChange={setRange} label="Range" />
         </div>
       </div>
       {loading ? (
-        <Skeleton height={300} />
+        <Skeleton height={348} mx={24} w="auto" />
       ) : (
-        <BarChart
-          h={300}
-          data={data}
-          dataKey="month"
-          series={[{ name: "volume", label: "Volume", color: "#C1DD06" }]}
-          barProps={{ radius: 4, maxBarSize: 28 }}
-          gridAxis="y"
-          strokeDasharray="0"
-          tickLine="none"
-          yAxisProps={{
-            tickFormatter: (v: number) => compactAmount(v, currency),
-            width: 64,
-          }}
-          xAxisProps={{ interval: 0, angle: 0, tick: { fontSize: 12, fill: "#98A2B3" } }}
-          tooltipProps={{
-            cursor: { fill: "rgba(193, 221, 6, 0.08)" },
-            content: ({ active, payload, label }) =>
-              active && payload?.length ? (
-                <div className={styles.chartTooltip}>
-                  <span>{label}</span>
-                  {money(Number(payload[0].value) || 0, currency)}
-                </div>
-              ) : null,
-          }}
-          styles={{ axis: { fontSize: 12 } }}
-        />
+        <div className={styles.volumeChart}>
+          <BarChart
+            h={348}
+            data={data}
+            dataKey="month"
+            series={[{ name: "volume", label: "Volume", color: "#C1DD06" }]}
+            barProps={{ radius: 4, maxBarSize: 28 }}
+            gridAxis="y"
+            gridColor="#F2F4F7"
+            strokeDasharray="0"
+            tickLine="none"
+            withXAxis
+            withYAxis
+            yAxisProps={{
+              tickFormatter: (v: number) => compactAmount(v, currency),
+              width: 60,
+              tickMargin: 8,
+              tick: { fontSize: 12, fill: "#98A2B3" },
+            }}
+            xAxisProps={{
+              // Figma shows only the first and last month under the bars
+              ticks: first && last ? [first, last] : undefined,
+              interval: 0,
+              tickMargin: 10,
+              tick: { fontSize: 12, fill: "#98A2B3" },
+            }}
+            tooltipAnimationDuration={150}
+            tooltipProps={{
+              cursor: false,
+              position: undefined,
+              content: ({ active, payload }) =>
+                active && payload?.length ? (
+                  <div className={styles.chartTooltip}>
+                    <span>{money(Number(payload[0].value) || 0, currency)}</span>
+                  </div>
+                ) : null,
+            }}
+          />
+        </div>
       )}
     </section>
   );
@@ -157,44 +177,47 @@ export function TransactionVolume({ transactions, loading }: Props) {
 
 /** Section 6: every completed transaction per currency, as shares of the period. */
 export function VolumeBreakdown({ transactions, loading }: Props) {
-  const [period, setPeriod] = useState<Period>("Monthly");
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]>("Daily");
   const totals = useMemo(
     () => totalsByCurrency(transactions, period),
     [transactions, period],
   );
 
   return (
-    <section className={styles.card}>
-      <div className={styles.cardHeaderRule}>
-        <h3 className={styles.titleMedium}>Transaction Volume breakdown</h3>
-        <PeriodSelect value={period} onChange={setPeriod} />
+    <section className={styles.breakdownCard}>
+      <div className={`${styles.cardHeadRule} ${styles.semibold}`}>
+        <h3>Transaction Volume breakdown</h3>
+        <SmallSelect value={period} data={PERIODS} onChange={setPeriod} label="Period" />
       </div>
       {loading ? (
-        <Skeleton height={160} />
+        <Skeleton height={160} mx={24} w="auto" />
       ) : totals.length ? (
         <div className={styles.bars}>
-          {totals.map((t) => (
-            <div key={t.currency} className={styles.barRow}>
-              <div className={styles.barTop}>
-                <span className={styles.legendName}>
-                  <CountryFlag code={currencyFlagCode(t.currency)} size={20} round />
-                  {nameOf(t.currency)}
-                </span>
-                <b>{money(t.amount, t.currency)}</b>
+          {totals.map((t) => {
+            const name = CURRENCY_LONG_NAMES[t.currency] ?? t.currency;
+            return (
+              <div key={t.currency} className={styles.barRow}>
+                <div className={styles.barTop}>
+                  <span>
+                    <CountryFlag code={currencyFlagCode(t.currency)} size={24} round />
+                    {name}
+                  </span>
+                  <b>{moneyExact(t.amount, t.currency)}</b>
+                </div>
+                <div
+                  className={styles.track}
+                  style={{ background: t.track }}
+                  role="progressbar"
+                  aria-valuenow={t.percent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`${name}: ${t.percent}% of transactions`}
+                >
+                  <div className={styles.fill} style={{ width: `${t.percent}%`, background: t.bar }} />
+                </div>
               </div>
-              <div
-                className={styles.track}
-                style={{ background: t.track }}
-                role="progressbar"
-                aria-valuenow={t.percent}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label={`${nameOf(t.currency)}: ${t.percent}% of transactions`}
-              >
-                <div className={styles.fill} style={{ width: `${t.percent}%`, background: t.bar }} />
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <p className={styles.empty}>No completed transactions in this period.</p>

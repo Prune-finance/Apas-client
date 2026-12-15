@@ -1,18 +1,18 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { IconAlertTriangle } from "@tabler/icons-react";
 
 import { QUICK_LINKS, WHATS_NEW } from "@/lib/data/dashboard";
+import alertTriangle from "@/assets/icons/dashboard/alert-triangle.svg";
 import slidersIcon from "@/assets/icons/dashboard/sliders-03.svg";
 import styles from "./styles/styles.module.scss";
 
-/** Section 1: shown while a transaction is still pending. */
+/** Section 1 (Snackbar – Subtle): shown while a transaction is still pending. */
 export function PendingBanner({ count }: { count: number }) {
   if (!count) return null;
   return (
     <div className={styles.banner} role="status">
-      <IconAlertTriangle size={24} color="#003E9C" />
+      <Image src={alertTriangle} alt="" width={24} height={24} />
       <p>
         {count === 1
           ? "You have a pending transaction"
@@ -25,10 +25,10 @@ export function PendingBanner({ count }: { count: number }) {
   );
 }
 
-/** Section 2: shortcuts to the sidebar's pages. */
+/** Section 2 (Horizontal Icon Menu with Labels): shortcuts to the sidebar's pages. */
 export function QuickLinks() {
   return (
-    <section>
+    <section className={styles.quick}>
       <div className={styles.quickHeader}>
         <h2>Quick Links</h2>
         <div className={styles.customise}>
@@ -63,12 +63,10 @@ export function QuickLinks() {
 /** Section 3b: product updates (static content). */
 export function WhatsNew() {
   return (
-    <section className={styles.card}>
-      <div>
-        <h3 className={styles.title} style={{ color: "#1D2939" }}>
-          What&apos;s New
-        </h3>
-        <p className={styles.subtitle}>Latest features and updates</p>
+    <section className={styles.newsCard}>
+      <div className={styles.newsHead}>
+        <h3>What&apos;s New</h3>
+        <p>Latest features and updates</p>
       </div>
       <div className={styles.newsList}>
         {WHATS_NEW.map((item) => (

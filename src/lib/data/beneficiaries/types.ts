@@ -78,7 +78,7 @@ export type AccountKey =
 export type AccountValues = Record<AccountKey, string>;
 
 type Check =
-  | { kind: "digits"; min: number; max?: number }
+  | { kind: "digits"; min: number; max?: number; leadingPlus?: boolean }
   | { kind: "iban" }
   | { kind: "bic" }
   | { kind: "text" };
@@ -89,6 +89,8 @@ export type AccountField = {
   check: Check;
   /** how it's entered: a plain input, the NGN bank list, or the mobile operator list */
   input?: "text" | "ngnBank" | "operator";
+  /** OPTIONAL in GET /beneficiaries/requirements: may be left empty, no asterisk */
+  optional?: boolean;
 };
 
 export type PaymentMethod = {
@@ -130,7 +132,7 @@ export type BodyAddress = {
   line2?: string;
   city: string;
   state?: string;
-  postalCode: string;
+  postalCode?: string;
   country: string;
 };
 
@@ -160,7 +162,7 @@ export type BeneficiaryRequest = {
   bank?: { address?: string; country?: string };
   intermediaryBank?: {
     swiftBic: string;
-    name: string;
+    name?: string;
     address?: string;
     country?: string;
   };
@@ -192,6 +194,9 @@ export type SavedBeneficiary = {
   sortCode: string | null;
   swiftBic: string | null;
   walletId: string | null;
+  /** the currency's code, e.g. "EUR" (the v2 list sends this) */
+  currency?: string | null;
+  /** older responses: the currency as a relation */
   Currency?: { symbol: string; name: string } | null;
   /** anything else the API sends (bankCode, bsb, a structured address…) */
   [extra: string]: unknown;

@@ -1,13 +1,15 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Skeleton } from "@mantine/core";
-import { IconTrendingDown, IconTrendingUp } from "@tabler/icons-react";
+import Image from "next/image";
 
 import CountryFlag from "@/ui/components/CountryFlag";
 import { fetchRates } from "@/lib/api/send-money";
 import { useCurrencyLists } from "@/lib/hooks/send-money/useCurrencyLists";
 import { RATE_REFRESH_SECONDS } from "@/lib/data/send-money/rates";
 import { RateDirection } from "@/lib/data/send-money/types";
+import trendDown from "@/assets/icons/dashboard/trend-down.svg";
+import trendUp from "@/assets/icons/dashboard/trend-up.svg";
 import styles from "./styles/styles.module.scss";
 
 const MAX_PAIRS = 4;
@@ -98,9 +100,9 @@ export function TodaysRates() {
   }, [secondsLeft, refresh]);
 
   return (
-    <section className={styles.cardBordered}>
-      <div className={styles.cardHeader}>
-        <h3 className={styles.titleLarge}>Today&apos;s Rates</h3>
+    <section className={styles.rateCard}>
+      <div className={styles.rateHead}>
+        <h3>Today&apos;s Rates</h3>
         {pairs.length > 0 && (
           <span className={styles.refresh}>
             Refreshes in <b>{secondsLeft}s</b>
@@ -109,7 +111,7 @@ export function TodaysRates() {
       </div>
 
       {loading ? (
-        <Skeleton height={220} />
+        <Skeleton height={222} my={16} />
       ) : rows.length ? (
         <table className={styles.rateTable}>
           <thead>
@@ -117,19 +119,18 @@ export function TodaysRates() {
               <th>Currencies</th>
               <th>Buy</th>
               <th>Sell</th>
-              <th aria-label="Change" />
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => {
-              const up = (r.change ?? 0) >= 0;
+              const up = (r.change ?? 0) > 0;
               return (
                 <tr key={`${r.from}-${r.to}`}>
                   <td>
                     <span className={styles.pair}>
                       <span className={styles.flagPair}>
-                        <CountryFlag code={r.from} size={20} round />
-                        <CountryFlag code={r.to} size={20} round />
+                        <CountryFlag code={r.from} size={24} round />
+                        <CountryFlag code={r.to} size={24} round />
                       </span>
                       {r.from}/{r.to}
                     </span>
@@ -138,23 +139,15 @@ export function TodaysRates() {
                     <b>{fmt(r.buy)}</b>
                   </td>
                   <td>
-                    <b>{fmt(r.sell)}</b>
-                  </td>
-                  <td>
-                    {r.change != null && r.change !== 0 && (
-                      <span
-                        className={styles.status}
-                        style={{
-                          background: up ? "#E8FAF0" : "#FFF3F0",
-                          border: `1px solid ${up ? "#12B76A" : "#DB340B"}`,
-                          color: up ? "#12B76A" : "#DB340B",
-                          gap: 4,
-                        }}
-                      >
-                        {up ? <IconTrendingUp size={14} /> : <IconTrendingDown size={14} />}
-                        {Math.abs(r.change).toFixed(2)}%
-                      </span>
-                    )}
+                    <span className={styles.sellCell}>
+                      <b>{fmt(r.sell)}</b>
+                      {r.change != null && r.change !== 0 && (
+                        <span className={up ? styles.changeUp : styles.changeDown}>
+                          <Image src={up ? trendUp : trendDown} alt="" width={12} height={12} />
+                          {Math.abs(r.change).toFixed(2)}%
+                        </span>
+                      )}
+                    </span>
                   </td>
                 </tr>
               );

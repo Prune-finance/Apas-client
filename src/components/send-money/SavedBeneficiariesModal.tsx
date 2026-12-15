@@ -7,7 +7,7 @@ import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import { apiErrorMessage } from "@/lib/api/errors";
 import { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
 import { fetchSavedBeneficiaries } from "@/lib/api/beneficiaries";
-import { savedAccountLine, savedInitials, savedName } from "@/lib/data/beneficiaries/savedBeneficiary";
+import { savedAccountLine, savedCurrency, savedInitials, savedName } from "@/lib/data/beneficiaries/savedBeneficiary";
 import { Icon } from "./Icon";
 import styles from "@/components/send-money/styles/styles.module.scss";
 
@@ -164,7 +164,7 @@ export default function SavedBeneficiariesModal({
                 <Loader size={20} color="#97ad05" />
               ) : (
                 <CountryFlag
-                  code={currencyFlagCode(b.Currency?.symbol ?? currency, b.countryCode)}
+                  code={currencyFlagCode(savedCurrency(b) || currency)}
                   size={24}
                   round
                 />

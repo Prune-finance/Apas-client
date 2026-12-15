@@ -29,7 +29,7 @@ import useNotification from "@/lib/hooks/notification";
 import { handleBeneficiariesCsvDownload, parseError } from "@/lib/actions/auth";
 import { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
 import { deleteSavedBeneficiary, fetchSavedBeneficiaries } from "@/lib/api/beneficiaries";
-import { savedAccountLine, savedInitials, savedName } from "@/lib/data/beneficiaries/savedBeneficiary";
+import { savedAccountLine, savedCurrency, savedInitials, savedName } from "@/lib/data/beneficiaries/savedBeneficiary";
 import AddBeneficiaryModal from "@/components/beneficiaries/AddBeneficiaryModal";
 import { useBeneficiaryCurrencies } from "@/lib/hooks/beneficiaries/useBeneficiaryCurrencies";
 import BeneficiaryDrawer from "@/components/beneficiaries/BeneficiaryDrawer";
@@ -174,7 +174,7 @@ function Beneficiaries() {
   };
 
   const tableRows = rows.map((b) => {
-    const currency = b.Currency?.symbol ?? "";
+    const currency = savedCurrency(b);
     return (
       <TableTr key={b.id}>
         <TableTd>
@@ -192,7 +192,8 @@ function Beneficiaries() {
         </TableTd>
         <TableTd>
           <span className={styles.currencyCell}>
-            <CountryFlag code={currencyFlagCode(currency, b.countryCode)} size={20} round />
+            {/* the currency's flag: the beneficiary's countryCode is where they are, not the currency */}
+            <CountryFlag code={currencyFlagCode(currency)} size={20} round />
             {currency}
           </span>
         </TableTd>
@@ -392,7 +393,7 @@ function Beneficiaries() {
         title="Delete beneficiary"
         text={
           toDelete
-            ? `${savedName(toDelete)} (${toDelete.Currency?.symbol ?? ""}) will be removed from your beneficiaries. This can't be undone.`
+            ? `${savedName(toDelete)} (${savedCurrency(toDelete)}) will be removed from your beneficiaries. This can't be undone.`
             : ""
         }
         customApproveMessage="Yes, delete"

@@ -20,15 +20,33 @@ import {
 export const emptyAccount = (): AccountValues =>
   Object.fromEntries(ACCOUNT_KEYS.map((k) => [k, ""])) as AccountValues;
 
+/** The most characters a first or last name can have. */
+export const NAME_MAX = 25;
+
+/** The most characters a payment's narration can have. */
+export const NARRATION_MAX = 25;
+
 /** Spaces and dashes go; codes are upper case ("60-16-13" → "601613", "gb29 nwbk…" → "GB29NWBK…"). */
 export const cleanCode = (v: string) => v.replace(/[\s-]/g, "").toUpperCase();
 
-/** Why a value is wrong for its field, or null. Empty values are "required". */
+/**
+ * What a digits-only field keeps of what's typed: digits only (and a leading
+ * "+" where allowed), at most its maximum length. Other fields are left as typed.
+ */
+export function typedValue(field: AccountField, raw: string): string {
+  const c = field.check;
+  if (c.kind !== "digits") return raw;
+  const plus = c.leadingPlus && raw.trim().startsWith("+") ? "+" : "";
+  return plus + raw.replace(/\D/g, "").slice(0, c.max ?? c.min);
+}
+
+/** Why a value is wrong for its field, or null. Empty is fine only for optional fields. */
 export function checkField(field: AccountField, raw: string): string | null {
-  const v = field.check.kind === "text" ? raw.trim() : cleanCode(raw);
-  if (!v) return `${field.label} is required`;
+  let v = field.check.kind === "text" ? raw.trim() : cleanCode(raw);
+  if (!v) return field.optional ? null : `${field.label} is required`;
   const c = field.check;
   if (c.kind === "digits") {
+    if (c.leadingPlus) v = v.replace(/^\+/, "");
     if (!/^\d+$/.test(v)) return `${field.label} must be digits only`;
     const max = c.max ?? c.min;
     if (v.length < c.min || v.length > max)
@@ -49,12 +67,16 @@ export const beneficiaryDisplayName = (v: BeneficiaryFormValues) =>
     ? v.companyName.trim()
     : [v.firstName.trim(), v.lastName.trim()].filter(Boolean).join(" ");
 
-const ADDRESS_REQUIRED: (keyof BeneficiaryAddress)[] = [
+/** Beneficiary address: line1, city and country are required; line2, state and postal code aren't. */
+export const ADDRESS_REQUIRED: (keyof BeneficiaryAddress)[] = [
   "line1",
   "city",
-  "postalCode",
   "country",
 ];
+
+/** Whether an address field gets the asterisk. */
+export const addressFieldRequired = (k: keyof BeneficiaryAddress) =>
+  ADDRESS_REQUIRED.includes(k);
 
 const ADDRESS_LABEL: Record<keyof BeneficiaryAddress, string> = {
   line1: "Address line 1",
@@ -83,7 +105,11 @@ export function validateBeneficiary(
     if (!v.companyName.trim()) at("companyName", "Company name is required");
   } else {
     if (!v.firstName.trim()) at("firstName", "First name is required");
+    else if (v.firstName.trim().length > NAME_MAX)
+      at("firstName", `First name must be at most ${NAME_MAX} characters`);
     if (!v.lastName.trim()) at("lastName", "Last name is required");
+    else if (v.lastName.trim().length > NAME_MAX)
+      at("lastName", `Last name must be at most ${NAME_MAX} characters`);
   }
 
   methodFor(currency, v.method).fields.forEach((f) => {
@@ -102,6 +128,42 @@ export function validateBeneficiary(
 
 const optional = (v: string | undefined) => v?.trim() || undefined;
 
+const BIC = /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/;
+const filled = (o: Record<string, string | undefined>) =>
+  Object.values(o).some((x) => !!x?.trim());
+
+/**
+ * The optional sections' own rules (GET /beneficiaries/requirements), keyed by
+ * input path. Each section may be left empty; once anything in it is filled:
+ * - bank: address and country are both required
+ * - intermediary bank: its SWIFT/BIC is required (name, address, country aren't)
+ * - ultimate creditor / debtor: the name is required
+ * Pass a section as null to skip it (e.g. "More details" is off).
+ */
+export function validateExtras(x: {
+  bank?: { address: string; country: string } | null;
+  intermediary?: Record<string, string> & { bic: string } | null;
+  creditor?: PartyValues | null;
+  debtor?: PartyValues | null;
+}): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (x.bank && filled(x.bank)) {
+    if (!x.bank.address.trim()) errors["bank.address"] = "Bank address is required with the bank country";
+    if (!x.bank.country) errors["bank.country"] = "Bank country is required with the bank address";
+  }
+  if (x.intermediary && filled(x.intermediary)) {
+    const bic = cleanCode(x.intermediary.bic);
+    if (!bic) errors["intermediary.bic"] = "Intermediary SWIFT/BIC is required";
+    else if (!BIC.test(bic)) errors["intermediary.bic"] = "SWIFT/BIC must be 8 or 11 letters and numbers";
+  }
+  (["creditor", "debtor"] as const).forEach((k) => {
+    const p = x[k];
+    if (p && filled(p) && !p.name.trim())
+      errors[`${k}.name`] = `Ultimate ${k} name is required`;
+  });
+  return errors;
+}
+
 const toBodyAddress = (
   a: Omit<BeneficiaryAddress, "state"> & { state?: string },
 ): BodyAddress => ({
@@ -109,7 +171,7 @@ const toBodyAddress = (
   line2: optional(a.line2),
   city: a.city.trim(),
   state: optional(a.state),
-  postalCode: a.postalCode.trim(),
+  postalCode: optional(a.postalCode),
   country: a.country,
 });
 
@@ -203,10 +265,10 @@ export function beneficiaryRequest(
     };
 
   const i = x.intermediary;
-  if (i && (i.bankName.trim() || i.bic.trim()))
+  if (i && i.bic.trim())
     body.intermediaryBank = {
       swiftBic: cleanCode(i.bic),
-      name: i.bankName.trim(),
+      name: optional(i.bankName),
       address: optional(i.address),
       country: i.country || undefined,
     };

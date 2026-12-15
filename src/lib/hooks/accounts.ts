@@ -1117,6 +1117,8 @@ export interface BeneficiaryAccountProps {
   countryCode: string | null;
   Company: { id: string; name: string };
   Currency: { id: string; symbol: string; name: string };
+  /** the currency code, e.g. "EUR" (newer responses send this instead of Currency) */
+  currency?: string | null;
 }
 
 export interface ListOfBanks {

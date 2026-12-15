@@ -9,6 +9,10 @@ import {
 import { emptyAccount } from "./beneficiaryForm";
 
 /** "Odafe David" or the company name, falling back to the alias. */
+/** The beneficiary's currency code: `currency`, or `Currency.symbol` in older responses. */
+export const savedCurrency = (b: SavedBeneficiary | null | undefined) =>
+  (b?.currency || b?.Currency?.symbol || "").toUpperCase();
+
 export const savedName = (b: SavedBeneficiary) =>
   (b.type === "COMPANY"
     ? b.companyName

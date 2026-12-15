@@ -26,7 +26,7 @@ import { bankCheckBlocks } from "@/lib/data/beneficiaries/bankCheck";
 import { useFillBankName } from "@/lib/hooks/beneficiaries/useFillBankName";
 import { BeneficiaryFormValues } from "@/lib/data/beneficiaries/types";
 import { MOBILE_OPERATORS, canAddBeneficiary, methodFor, specFor } from "@/lib/data/beneficiaries/accountFields";
-import { PartyValues, addressFieldRequired, beneficiaryDisplayName, beneficiaryRequest, cleanCode, emptyAccount, emptyParty, validateBeneficiary, validateExtras } from "@/lib/data/beneficiaries/beneficiaryForm";
+import { PartyValues, addressFieldRequired, beneficiaryDisplayName, beneficiaryRequest, cleanCode, emptyAccount, emptyParty, NAME_MAX, typedValue, validateBeneficiary, validateExtras } from "@/lib/data/beneficiaries/beneficiaryForm";
 import { saveBeneficiary } from "@/lib/api/beneficiaries";
 import { useNgnBanks } from "@/lib/hooks/beneficiaries/useNgnBanks";
 import { UnsupportedCurrencyNote } from "@/components/send-money/UnsupportedCurrencyNote";
@@ -466,6 +466,8 @@ export default function SendMoney() {
       const more = full && moreDetailsRef.current;
       return {
         ...validateBeneficiary(values.beneficiary, receiveCurrencyRef.current),
+        // required for every currency
+        ...(values.narration.trim() ? {} : { narration: "Narration is required" }),
         // the optional sections (USD): checked only once something in them is filled
         ...validateExtras({
           bank: full ? values.bank : null,
@@ -715,7 +717,7 @@ export default function SendMoney() {
         bankCountry: fullDetails ? v.bank.country || null : null,
         address: beneficiarySpec.addressRequired ? addressOf(b.address) : null,
       },
-      narration: v.narration.trim() || null,
+      narration: v.narration.trim(),
       intermediaryBank:
         showExtras && v.intermediary.bic.trim()
           ? {
@@ -1267,8 +1269,8 @@ export default function SendMoney() {
                 <TextInputWithInsideLabel label="Company name" {...form.getInputProps("beneficiary.companyName")} />
               ) : (
                 <div className={styles.fieldRow}>
-                  <TextInputWithInsideLabel label="First name" {...form.getInputProps("beneficiary.firstName")} />
-                  <TextInputWithInsideLabel label="Last name" {...form.getInputProps("beneficiary.lastName")} />
+                  <TextInputWithInsideLabel label="First name" maxLength={NAME_MAX} {...form.getInputProps("beneficiary.firstName")} />
+                  <TextInputWithInsideLabel label="Last name" maxLength={NAME_MAX} {...form.getInputProps("beneficiary.lastName")} />
                 </div>
               )}
 
@@ -1307,6 +1309,10 @@ export default function SendMoney() {
                       withAsterisk={!f.optional}
                       inputMode={f.check.kind === "digits" ? "numeric" : undefined}
                       {...form.getInputProps(`beneficiary.account.${f.key}`)}
+                      // digits fields: only digits, up to their length (e.g. GBP sort code 6, account 8)
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        form.setFieldValue(`beneficiary.account.${f.key}`, typedValue(f, e.currentTarget.value))
+                      }
                       {...bankFieldExtras(bankCheck, f.key, form.errors[`beneficiary.account.${f.key}`])}
                     />
                   )
@@ -1323,7 +1329,8 @@ export default function SendMoney() {
 
               <Textarea
                 aria-label="Narration"
-                placeholder="Narration"
+                placeholder="Narration *"
+                required
                 autosize
                 minRows={2}
                 classNames={{ input: styles.narration }}

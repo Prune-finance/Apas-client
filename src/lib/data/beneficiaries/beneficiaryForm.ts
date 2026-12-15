@@ -20,8 +20,22 @@ import {
 export const emptyAccount = (): AccountValues =>
   Object.fromEntries(ACCOUNT_KEYS.map((k) => [k, ""])) as AccountValues;
 
+/** The most characters a first or last name can have. */
+export const NAME_MAX = 25;
+
 /** Spaces and dashes go; codes are upper case ("60-16-13" → "601613", "gb29 nwbk…" → "GB29NWBK…"). */
 export const cleanCode = (v: string) => v.replace(/[\s-]/g, "").toUpperCase();
+
+/**
+ * What a digits-only field keeps of what's typed: digits only (and a leading
+ * "+" where allowed), at most its maximum length. Other fields are left as typed.
+ */
+export function typedValue(field: AccountField, raw: string): string {
+  const c = field.check;
+  if (c.kind !== "digits") return raw;
+  const plus = c.leadingPlus && raw.trim().startsWith("+") ? "+" : "";
+  return plus + raw.replace(/\D/g, "").slice(0, c.max ?? c.min);
+}
 
 /** Why a value is wrong for its field, or null. Empty is fine only for optional fields. */
 export function checkField(field: AccountField, raw: string): string | null {
@@ -88,7 +102,11 @@ export function validateBeneficiary(
     if (!v.companyName.trim()) at("companyName", "Company name is required");
   } else {
     if (!v.firstName.trim()) at("firstName", "First name is required");
+    else if (v.firstName.trim().length > NAME_MAX)
+      at("firstName", `First name must be at most ${NAME_MAX} characters`);
     if (!v.lastName.trim()) at("lastName", "Last name is required");
+    else if (v.lastName.trim().length > NAME_MAX)
+      at("lastName", `Last name must be at most ${NAME_MAX} characters`);
   }
 
   methodFor(currency, v.method).fields.forEach((f) => {

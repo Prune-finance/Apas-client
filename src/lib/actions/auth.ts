@@ -157,7 +157,7 @@ export const handleBeneficiariesCsvDownload = async (
       bankName: row.bankName,
       accountHolderAddress: row.accountHolderAddress,
       companyName: row.Company?.name,
-      currency: row.Currency?.symbol,
+      currency: row.currency ?? row.Currency?.symbol ?? currency,
       ...(currency === "EUR"
         ? {
             accountIban: row.accountIban,

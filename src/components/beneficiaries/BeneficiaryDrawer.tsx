@@ -7,7 +7,7 @@ import dayjs from "dayjs";
 import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
 import { fetchSavedBeneficiary } from "@/lib/api/beneficiaries";
-import { savedInitials, savedName } from "@/lib/data/beneficiaries/savedBeneficiary";
+import { savedCurrency, savedInitials, savedName } from "@/lib/data/beneficiaries/savedBeneficiary";
 import { StatusBadge } from "./StatusBadge";
 import styles from "@/components/beneficiaries/styles/styles.module.scss";
 
@@ -69,7 +69,7 @@ export default function BeneficiaryDrawer({
   }, [beneficiary]);
 
   const b = details;
-  const currency = b?.Currency?.symbol ?? "";
+  const currency = savedCurrency(b);
   const address = b ? addressLine(b) : null;
   const intermediary = b?.intermediaryBank as Record<string, unknown> | null | undefined;
 

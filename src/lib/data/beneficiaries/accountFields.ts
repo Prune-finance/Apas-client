@@ -72,10 +72,7 @@ const ibanMethod: PaymentMethod = {
   fields: [IBAN, BANK_NAME],
 };
 
-/**
- * GBP account number + sort code. Hidden for now: add it back to
- * CURRENCY_SPECS.GBP.methods (first, to make it the default) to show it again.
- */
+/** GBP: an 8-digit account number and a 6-digit sort code (the only GBP method). */
 export const GBP_SORT_CODE: PaymentMethod = {
   id: "sortCode",
   label: "Sort code",
@@ -112,8 +109,8 @@ export const CURRENCY_SPECS: Record<string, CurrencySpec> = {
       },
     ],
   },
-  // GBP: IBAN only for now (the sort code option is hidden, see GBP_SORT_CODE)
-  GBP: { addressRequired: false, methods: [ibanMethod] },
+  // GBP: sort code + account number only (no IBAN)
+  GBP: { addressRequired: false, methods: [GBP_SORT_CODE] },
   // EUR: the BIC is required with the IBAN (both go to the bank check)
   EUR: {
     addressRequired: false,

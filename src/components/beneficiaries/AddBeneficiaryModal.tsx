@@ -14,7 +14,7 @@ import countries from "@/assets/countries.json";
 import useNotification from "@/lib/hooks/notification";
 import { BeneficiaryFormValues } from "@/lib/data/beneficiaries/types";
 import { MOBILE_OPERATORS, canAddBeneficiary, methodFor, specFor } from "@/lib/data/beneficiaries/accountFields";
-import { PartyValues, addressFieldRequired as req, beneficiaryRequest, emptyAccount, emptyParty, validateBeneficiary, validateExtras } from "@/lib/data/beneficiaries/beneficiaryForm";
+import { PartyValues, addressFieldRequired as req, beneficiaryRequest, emptyAccount, emptyParty, NAME_MAX, typedValue, validateBeneficiary, validateExtras } from "@/lib/data/beneficiaries/beneficiaryForm";
 import { saveBeneficiary } from "@/lib/api/beneficiaries";
 import { useNgnBanks } from "@/lib/hooks/beneficiaries/useNgnBanks";
 import { apiErrorMessage } from "@/lib/api/errors";
@@ -343,10 +343,12 @@ export default function AddBeneficiaryModal({
                   <>
                     <TextInputWithInsideLabel
                       label="First name"
+                      maxLength={NAME_MAX}
                       {...form.getInputProps(path("firstName"))}
                     />
                     <TextInputWithInsideLabel
                       label="Last name"
+                      maxLength={NAME_MAX}
                       {...form.getInputProps(path("lastName"))}
                     />
                   </>
@@ -398,6 +400,10 @@ export default function AddBeneficiaryModal({
                         f.check.kind === "digits" ? "numeric" : undefined
                       }
                       {...form.getInputProps(path(`account.${f.key}`))}
+                      // digits fields: only digits, up to their length (e.g. GBP sort code 6, account 8)
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        form.setFieldValue(path(`account.${f.key}`), typedValue(f, e.currentTarget.value))
+                      }
                       {...bankFieldExtras(
                         bankCheck,
                         f.key,

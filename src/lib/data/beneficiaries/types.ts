@@ -194,6 +194,9 @@ export type SavedBeneficiary = {
   sortCode: string | null;
   swiftBic: string | null;
   walletId: string | null;
+  /** the currency's code, e.g. "EUR" (the v2 list sends this) */
+  currency?: string | null;
+  /** older responses: the currency as a relation */
   Currency?: { symbol: string; name: string } | null;
   /** anything else the API sends (bankCode, bsb, a structured address…) */
   [extra: string]: unknown;

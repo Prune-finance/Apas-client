@@ -357,15 +357,24 @@ export default function SendMoney() {
   const [preloading, setPreloading] = useState(true);
   useEffect(() => {
     let cancelled = false;
+    // the dashboard calculator links here with ?from=&to=&amount=
+    const query = new URLSearchParams(window.location.search);
+    const wantFrom = query.get("from")?.toUpperCase();
+    const wantTo = query.get("to")?.toUpperCase();
+    const wantAmount = Number(query.get("amount"));
+    if (wantAmount > 0) setSendAmount(wantAmount);
     (async () => {
       const all = await loadCurrencies(null);
-      const from = all?.send[0]?.code;
+      // a currency from the link is used only if it's offered
+      const from =
+        all?.send.find((c) => c.code === wantFrom)?.code ?? all?.send[0]?.code;
       if (cancelled || userPicked.current || !from) return;
       const anchorFrom = { side: "from" as const, code: from };
       setSendCurrency(from);
       setAnchor(anchorFrom);
       const pairs = await loadCurrencies(anchorFrom);
-      const to = pairs?.receive.find((c) => c.code !== from)?.code;
+      const offered = pairs?.receive.filter((c) => c.code !== from) ?? [];
+      const to = offered.find((c) => c.code === wantTo)?.code ?? offered[0]?.code;
       if (cancelled || userPicked.current || !to) return;
       setReceiveCurrency(to);
     })().finally(() => {

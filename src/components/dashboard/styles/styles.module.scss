@@ -1,0 +1,709 @@
+// Dashboard home (Figma: Prune API – Business Dashboard, node 16119:159267)
+$base: #344054;
+$heading: #1d2939;
+$ink: #101828;
+$muted: #667085;
+$faint: #98a2b3;
+$line: #eaecf0;
+$line-soft: #f2f4f7;
+$lemon: #c1dd06;
+$lemon-soft: #f2f5de;
+$olive: #758604;
+$olive-dark: #596603;
+$surface-alt: #f9fafb;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-bottom: 32px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.cardBordered {
+  composes: card;
+  border: 1px solid $line;
+  padding: 24px 16px;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardHeaderRule {
+  composes: cardHeader;
+  padding-bottom: 16px;
+  border-bottom: 1px solid $line-soft;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: $base;
+  margin: 0;
+}
+
+.titleMedium {
+  composes: title;
+  font-weight: 500;
+}
+
+.titleLarge {
+  font-size: 18px;
+  font-weight: 700;
+  color: $heading;
+  margin: 0;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: $muted;
+  margin: 6px 0 0;
+}
+
+.empty {
+  font-size: 12px;
+  color: $muted;
+  text-align: center;
+  padding: 24px 0;
+}
+
+// small grey select (Daily / 12 months)
+.select {
+  :global(.mantine-NativeSelect-input) {
+    background: $surface-alt;
+    border: none;
+    border-radius: 4px;
+    height: 24px;
+    min-height: 24px;
+    font-size: 10px;
+    color: $base;
+    padding: 0 24px 0 8px;
+    min-width: 87px;
+  }
+}
+
+/* ---------- 1. pending transaction banner ---------- */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  background: #e6f0ff;
+  border-left: 4px solid #003e9c;
+  border-radius: 4px;
+
+  p {
+    margin: 0;
+    flex: 1;
+    font-size: 16px;
+    color: $base;
+  }
+}
+
+.bannerLink {
+  font-size: 12px;
+  font-weight: 700;
+  color: #003e9c;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* ---------- 2. quick links ---------- */
+.quickHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    color: $base;
+  }
+}
+
+.customise {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: $olive;
+}
+
+.customiseBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  border: none;
+  background: $lemon-soft;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.quickGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.quickLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #fff;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: box-shadow 0.15s ease;
+
+  &:hover {
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.1);
+  }
+}
+
+.quickIcon {
+  flex-shrink: 0;
+  padding: 12px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+}
+
+.quickText {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  line-height: 1;
+
+  strong {
+    font-size: 14px;
+    font-weight: 500;
+    color: $base;
+  }
+
+  span {
+    font-size: 12px;
+    color: $muted;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* ---------- 3a. send money calculator ---------- */
+.calc {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.calcBoxes {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.amountBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 76px;
+  padding: 0 16px;
+  border: 1px solid $line;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.amountField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    color: $muted;
+  }
+
+  input {
+    border: none;
+    outline: none;
+    padding: 0;
+    width: 100%;
+    background: transparent;
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 600;
+    color: $ink;
+  }
+}
+
+.amountValue {
+  font-size: 20px;
+  font-weight: 600;
+  color: $ink;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.currencyPill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: none;
+  border-radius: 4px;
+  background: $surface-alt;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  color: $muted;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.pillLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// the round swap button sits on the gap between the boxes, ringed in white
+.swapBtn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 6px solid #fff;
+  padding: 0;
+  background: $lemon;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px $line;
+  z-index: 1;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.calcNote {
+  font-size: 12px;
+  color: $muted;
+  margin: -20px 0 0;
+  min-height: 18px;
+}
+
+.calcError {
+  composes: calcNote;
+  color: #d92d20;
+}
+
+.sendBtn {
+  height: 48px;
+  width: 100%;
+  border: none;
+  border-radius: 9999px;
+  background: $lemon;
+  color: $ink;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+/* ---------- 3b. what's new ---------- */
+.newsList {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.newsItem {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid $line;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.newsIcon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  background: $lemon-soft;
+  display: grid;
+  place-items: center;
+}
+
+.newsBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  p {
+    margin: 0;
+    font-size: 12px;
+    color: $muted;
+  }
+}
+
+.newsTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+
+  strong {
+    font-size: 14px;
+    font-weight: 500;
+    color: $heading;
+  }
+}
+
+.newsTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px 2px 6px;
+  border-radius: 16px;
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.badgeLemon {
+  composes: badge;
+  background: $lemon;
+  color: $ink;
+}
+
+.badgeSoft {
+  composes: badge;
+  background: $lemon-soft;
+  color: $olive-dark;
+}
+
+.viewAll {
+  font-size: 10px;
+  font-weight: 500;
+  color: $olive;
+  text-decoration: underline;
+}
+
+/* ---------- 4a. today's rates ---------- */
+.refresh {
+  font-size: 14px;
+  color: $olive;
+
+  b {
+    font-weight: 700;
+  }
+}
+
+.rateTable {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 500;
+    color: $muted;
+    padding: 0 8px 8px;
+    border-bottom: 1px solid $line-soft;
+  }
+
+  td {
+    height: 72px;
+    padding: 0 8px;
+    font-size: 14px;
+    color: $base;
+    border-bottom: 1px solid $line-soft;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  td b {
+    font-weight: 700;
+    color: $heading;
+  }
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.flagPair {
+  position: relative;
+  width: 34px;
+  height: 24px;
+  flex-shrink: 0;
+
+  > :first-child {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+
+  > :last-child {
+    position: absolute;
+    left: 12px;
+    top: 4px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-sizing: content-box;
+  }
+}
+
+/* ---------- 4b + 6. breakdowns ---------- */
+.donutWrap {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+
+  @media (max-width: 600px) {
+    flex-direction: column;
+  }
+}
+
+.legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.legendRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: $heading;
+
+  b {
+    font-weight: 700;
+  }
+}
+
+.legendName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.barRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.barTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: $heading;
+
+  b {
+    font-size: 12px;
+    font-weight: 700;
+    color: $muted;
+  }
+}
+
+.track {
+  height: 13px;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.3s ease;
+}
+
+/* ---------- 5. volume chart ---------- */
+.chartTooltip {
+  background: $ink;
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+
+  span {
+    display: block;
+    font-size: 12px;
+    color: $faint;
+  }
+}
+
+.selects {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- 7. transactions ---------- */
+.seeAll {
+  font-size: 14px;
+  color: $olive;
+  text-decoration: underline;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.trxTable {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+
+  th {
+    background: $line-soft;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 600;
+    color: $base;
+    height: 48px;
+    padding: 8px;
+    white-space: nowrap;
+  }
+
+  td {
+    height: 72px;
+    padding: 8px;
+    border-bottom: 1px solid $line-soft;
+    font-size: 14px;
+    color: $base;
+    vertical-align: middle;
+  }
+}
+
+.trxRow {
+  cursor: pointer;
+
+  &:hover td {
+    background: $surface-alt;
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  span {
+    font-size: 12px;
+    color: $muted;
+  }
+}
+
+.trxType {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}

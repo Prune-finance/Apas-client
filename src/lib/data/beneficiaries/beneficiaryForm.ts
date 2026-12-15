@@ -23,6 +23,9 @@ export const emptyAccount = (): AccountValues =>
 /** The most characters a first or last name can have. */
 export const NAME_MAX = 25;
 
+/** The most characters a payment's narration can have. */
+export const NARRATION_MAX = 25;
+
 /** Spaces and dashes go; codes are upper case ("60-16-13" → "601613", "gb29 nwbk…" → "GB29NWBK…"). */
 export const cleanCode = (v: string) => v.replace(/[\s-]/g, "").toUpperCase();
 

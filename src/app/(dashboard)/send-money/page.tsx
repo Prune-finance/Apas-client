@@ -3,13 +3,14 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { IconCheck } from "@tabler/icons-react";
-import { Loader, Menu, NumberInput, Switch, Textarea, UnstyledButton } from "@mantine/core";
+import { Loader, Menu, NumberInput, Switch, UnstyledButton } from "@mantine/core";
 import { useForm } from "@mantine/form";
 
 import { PrimaryBtn } from "@/ui/components/Buttons";
 import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import {
   SelectInputWithInsideLabel,
+  TextareaWithInsideLabel,
   TextInputWithInsideLabel,
 } from "@/ui/components/InputWithLabel";
 import countries from "@/assets/countries.json";
@@ -26,7 +27,7 @@ import { bankCheckBlocks } from "@/lib/data/beneficiaries/bankCheck";
 import { useFillBankName } from "@/lib/hooks/beneficiaries/useFillBankName";
 import { BeneficiaryFormValues } from "@/lib/data/beneficiaries/types";
 import { MOBILE_OPERATORS, canAddBeneficiary, methodFor, specFor } from "@/lib/data/beneficiaries/accountFields";
-import { PartyValues, addressFieldRequired, beneficiaryDisplayName, beneficiaryRequest, cleanCode, emptyAccount, emptyParty, NAME_MAX, typedValue, validateBeneficiary, validateExtras } from "@/lib/data/beneficiaries/beneficiaryForm";
+import { PartyValues, addressFieldRequired, beneficiaryDisplayName, beneficiaryRequest, cleanCode, emptyAccount, emptyParty, NAME_MAX, NARRATION_MAX, typedValue, validateBeneficiary, validateExtras } from "@/lib/data/beneficiaries/beneficiaryForm";
 import { saveBeneficiary } from "@/lib/api/beneficiaries";
 import { useNgnBanks } from "@/lib/hooks/beneficiaries/useNgnBanks";
 import { UnsupportedCurrencyNote } from "@/components/send-money/UnsupportedCurrencyNote";
@@ -467,7 +468,11 @@ export default function SendMoney() {
       return {
         ...validateBeneficiary(values.beneficiary, receiveCurrencyRef.current),
         // required for every currency
-        ...(values.narration.trim() ? {} : { narration: "Narration is required" }),
+        ...(!values.narration.trim()
+          ? { narration: "Narration is required" }
+          : values.narration.trim().length > NARRATION_MAX
+            ? { narration: `Narration must be at most ${NARRATION_MAX} characters` }
+            : {}),
         // the optional sections (USD): checked only once something in them is filled
         ...validateExtras({
           bank: full ? values.bank : null,
@@ -1327,13 +1332,12 @@ export default function SendMoney() {
               </div>
               <BankCheckMessage check={bankCheck} />
 
-              <Textarea
-                aria-label="Narration"
-                placeholder="Narration *"
-                required
+              {/* floating label like the other fields; required (asterisk) for every currency */}
+              <TextareaWithInsideLabel
+                label="Narration"
+                maxLength={NARRATION_MAX}
                 autosize
                 minRows={2}
-                classNames={{ input: styles.narration }}
                 {...form.getInputProps("narration")}
               />
             </div>

@@ -121,8 +121,9 @@ export const CURRENCY_SPECS: Record<string, CurrencySpec> = {
     fullDetails: true,
     methods: [
       {
+        // ABA routing numbers only exist for US banks
         id: "routing",
-        label: "Routing number",
+        label: "Bank in the US (routing number)",
         fields: [
           account(4, 17),
           {
@@ -135,11 +136,11 @@ export const CURRENCY_SPECS: Record<string, CurrencySpec> = {
       },
       {
         id: "swift",
-        label: "SWIFT",
+        label: "Bank outside the US (SWIFT)",
         // accountNumber: ^\d{4,17}$ for USD, whichever method
         fields: [account(4, 17), SWIFT, BANK_NAME],
       },
-      ibanMethod,
+      { ...ibanMethod, label: "Bank outside the US (IBAN)" },
     ],
   },
   CAD: {

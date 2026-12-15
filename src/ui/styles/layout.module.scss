@@ -12,6 +12,11 @@
   background-color: #fff;
 }
 
+// Dashboard: grey canvas so its white cards stand out (Figma 16119:159368)
+.user__mainGrey {
+  background-color: #f9fafb;
+}
+
 .navbar {
   background-color: #fcfcfd; // Figma sidebar: semantic/bg/subtle (no border)
 }

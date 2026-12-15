@@ -2,18 +2,20 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { Skeleton } from "@mantine/core";
-import { IconArrowDownLeft, IconArrowUpRight } from "@tabler/icons-react";
+import Image from "next/image";
+import { IconArrowDownLeft } from "@tabler/icons-react";
 
 import type { TransactionType } from "@/lib/hooks/transactions";
 import { Tone } from "@/lib/data/transactions/status";
 import { money, toRow } from "@/lib/data/transactions/transactionRow";
+import arrowUpRight from "@/assets/icons/dashboard/arrow-up-right.svg";
 import styles from "./styles/styles.module.scss";
 
 const TONES: Record<Tone, { background: string; color: string }> = {
   accent: { background: "#FBFEE6", color: "#97AD05" },
   warning: { background: "#FFF9E6", color: "#B26205" },
   info: { background: "#EFF8FF", color: "#0A69FA" },
-  success: { background: "#E8FAF0", color: "#12B76A" },
+  success: { background: "#E8FAF0", color: "#12B76A" }, // Figma "Successful"
   danger: { background: "#FEF3F2", color: "#D92D20" },
   neutral: { background: "#F2F4F7", color: "#667085" },
   purple: { background: "#F4F3FF", color: "#6938EF" },
@@ -41,11 +43,9 @@ export function RecentTransactions({
   );
 
   return (
-    <section className={styles.card}>
-      <div className={styles.cardHeader}>
-        <h3 className={styles.titleMedium} style={{ fontSize: 18 }}>
-          Transactions
-        </h3>
+    <section className={styles.trxCard}>
+      <div className={styles.trxHead}>
+        <h3>Transactions</h3>
         <Link href="/transactions" className={styles.seeAll}>
           See all
         </Link>
@@ -90,9 +90,9 @@ export function RecentTransactions({
                       <td>
                         <span className={styles.trxType}>
                           {debit ? (
-                            <IconArrowUpRight size={16} color="#D92D20" />
+                            <Image src={arrowUpRight} alt="" width={20} height={20} />
                           ) : (
-                            <IconArrowDownLeft size={16} color="#12B76A" />
+                            <IconArrowDownLeft size={20} stroke={2} color="#12B76A" />
                           )}
                           {debit ? "Debit" : "Credit"}
                         </span>
@@ -100,7 +100,8 @@ export function RecentTransactions({
                       <td>{r.from ? money(r.from.amount, r.from.currency) : "—"}</td>
                       <td>
                         <span className={styles.status} style={TONES[r.status.tone]}>
-                          {r.status.label}
+                          {/* Figma calls a completed payment "Successful" */}
+                          {r.status.key === "COMPLETED" ? "Successful" : r.status.label}
                         </span>
                       </td>
                     </tr>

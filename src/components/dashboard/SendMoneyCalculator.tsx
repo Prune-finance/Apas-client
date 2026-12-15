@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Loader, Menu, ScrollArea } from "@mantine/core";
-import { IconChevronDown } from "@tabler/icons-react";
 
 import CountryFlag from "@/ui/components/CountryFlag";
 import { useCurrencyLists } from "@/lib/hooks/send-money/useCurrencyLists";
@@ -12,6 +11,7 @@ import { convert } from "@/lib/data/send-money/currency";
 import { PillCurrency } from "@/lib/data/send-money/types";
 import { formatNumber } from "@/lib/utils";
 import swapIcon from "@/assets/icons/dashboard/swap.svg";
+import chevronDown from "@/assets/icons/dashboard/chevron-down.svg";
 import styles from "./styles/styles.module.scss";
 
 type PillProps = {
@@ -32,7 +32,9 @@ function CurrencyPill({ value, items, loading, onOpen, onPick, label }: PillProp
             {value && <CountryFlag code={value} size={20} round />}
             {value ?? "Select"}
           </span>
-          <IconChevronDown size={16} color="#667085" />
+          <span style={{ width: 16, height: 16, display: "grid", placeItems: "center" }}>
+            <Image src={chevronDown} alt="" width={9} height={5} />
+          </span>
         </button>
       </Menu.Target>
       <Menu.Dropdown>
@@ -119,7 +121,7 @@ export function SendMoneyCalculator({ canSend }: { canSend: boolean }) {
     setTo(ok ? from : pairs?.receive.find((c) => c.code !== to)?.code ?? null);
   };
 
-  const { direction, loading, error, label } = useSendMoneyRate(from, to);
+  const { direction, loading, error } = useSendMoneyRate(from, to);
   const sendValue = Number(amount.replace(/,/g, "")) || 0;
   const receiveValue = convert(direction, sendValue, "receive") ?? 0;
 
@@ -132,9 +134,9 @@ export function SendMoneyCalculator({ canSend }: { canSend: boolean }) {
   };
 
   return (
-    <section className={styles.card}>
-      <div className={styles.calc}>
-        <h3 className={styles.title}>Send Money</h3>
+    <section className={styles.calcCard}>
+      <div className={styles.calcContent}>
+        <h3>Send Money</h3>
 
         <div className={styles.calcBoxes}>
           <div className={styles.amountBox}>
@@ -189,14 +191,8 @@ export function SendMoneyCalculator({ canSend }: { canSend: boolean }) {
           </div>
         </div>
 
-        {error ? (
-          <p className={styles.calcError}>{error}</p>
-        ) : (
-          <p className={styles.calcNote}>
-            {direction ? `${direction.displayRate} · refreshes in ${label}` : ""}
-          </p>
-        )}
       </div>
+      {error && <p className={styles.calcError}>{error}</p>}
 
       <button
         type="button"

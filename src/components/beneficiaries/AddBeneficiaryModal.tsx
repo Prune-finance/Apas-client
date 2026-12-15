@@ -14,7 +14,7 @@ import countries from "@/assets/countries.json";
 import useNotification from "@/lib/hooks/notification";
 import { BeneficiaryFormValues } from "@/lib/data/beneficiaries/types";
 import { MOBILE_OPERATORS, canAddBeneficiary, methodFor, specFor } from "@/lib/data/beneficiaries/accountFields";
-import { PartyValues, beneficiaryRequest, emptyAccount, emptyParty, validateBeneficiary } from "@/lib/data/beneficiaries/beneficiaryForm";
+import { PartyValues, addressFieldRequired as req, beneficiaryRequest, emptyAccount, emptyParty, validateBeneficiary, validateExtras } from "@/lib/data/beneficiaries/beneficiaryForm";
 import { saveBeneficiary } from "@/lib/api/beneficiaries";
 import { useNgnBanks } from "@/lib/hooks/beneficiaries/useNgnBanks";
 import { apiErrorMessage } from "@/lib/api/errors";
@@ -87,6 +87,8 @@ export default function AddBeneficiaryModal({
   const [currency, setCurrency] = useState(startCurrency);
   // USD: the bank's address, intermediary bank, ultimate creditor and debtor
   const [moreDetails, setMoreDetails] = useState(false);
+  const moreDetailsRef = useRef(moreDetails);
+  moreDetailsRef.current = moreDetails;
   const [saving, setSaving] = useState(false);
 
   // the validator reads these, so it always checks the fields on screen
@@ -95,8 +97,20 @@ export default function AddBeneficiaryModal({
 
   const form = useForm<{ beneficiary: BeneficiaryFormValues } & ExtraValues>({
     initialValues: { beneficiary: emptyValues(currency), ...emptyExtras() },
-    validate: (values) =>
-      validateBeneficiary(values.beneficiary, currencyRef.current),
+    validate: (values) => {
+      const full = !!specFor(currencyRef.current).fullDetails;
+      const more = full && moreDetailsRef.current;
+      return {
+        ...validateBeneficiary(values.beneficiary, currencyRef.current),
+        // the optional sections: checked only once something in them is filled
+        ...validateExtras({
+          bank: full ? values.bank : null,
+          intermediary: more ? values.intermediary : null,
+          creditor: more ? values.creditor : null,
+          debtor: more ? values.debtor : null,
+        }),
+      };
+    },
   });
 
   const spec = specFor(currency);
@@ -171,29 +185,36 @@ export default function AddBeneficiaryModal({
 
   const partyFields = (prefix: "creditor" | "debtor", nameLabel: string) => (
     <div className={styles.fieldGrid}>
+      {/* only the name is required once the section is used */}
       <TextInputWithInsideLabel
         label={nameLabel}
         className={styles.full}
+        withAsterisk
         {...form.getInputProps(`${prefix}.name`)}
       />
       <TextInputWithInsideLabel
         label="Address line 1"
+        withAsterisk={false}
         {...form.getInputProps(`${prefix}.line1`)}
       />
       <TextInputWithInsideLabel
         label="Address line 2"
+        withAsterisk={false}
         {...form.getInputProps(`${prefix}.line2`)}
       />
       <TextInputWithInsideLabel
         label="City"
+        withAsterisk={false}
         {...form.getInputProps(`${prefix}.city`)}
       />
       <TextInputWithInsideLabel
         label="Postal code"
+        withAsterisk={false}
         {...form.getInputProps(`${prefix}.postalCode`)}
       />
       <SelectInputWithInsideLabel
         label="Country"
+        withAsterisk={false}
         data={COUNTRY_OPTIONS}
         searchable
         className={styles.full}
@@ -336,6 +357,7 @@ export default function AddBeneficiaryModal({
                     <SelectInputWithInsideLabel
                       key={f.key}
                       label={ngnBanks.loading ? "Loading banks…" : f.label}
+                      withAsterisk={!f.optional}
                       data={ngnBanks.banks.map((x) => ({
                         value: x.code,
                         label: x.name,
@@ -363,6 +385,7 @@ export default function AddBeneficiaryModal({
                     <SelectInputWithInsideLabel
                       key={f.key}
                       label={f.label}
+                      withAsterisk={!f.optional}
                       data={MOBILE_OPERATORS}
                       {...form.getInputProps(path(`account.${f.key}`))}
                     />
@@ -370,6 +393,7 @@ export default function AddBeneficiaryModal({
                     <TextInputWithInsideLabel
                       key={f.key}
                       label={f.label}
+                      withAsterisk={!f.optional}
                       inputMode={
                         f.check.kind === "digits" ? "numeric" : undefined
                       }
@@ -416,26 +440,32 @@ export default function AddBeneficiaryModal({
             <div className={styles.fieldGrid}>
               <TextInputWithInsideLabel
                 label="Address line 1"
+                withAsterisk={req("line1")}
                 {...form.getInputProps(path("address.line1"))}
               />
               <TextInputWithInsideLabel
                 label="Address line 2"
+                withAsterisk={req("line2")}
                 {...form.getInputProps(path("address.line2"))}
               />
               <TextInputWithInsideLabel
                 label="City"
+                withAsterisk={req("city")}
                 {...form.getInputProps(path("address.city"))}
               />
               <TextInputWithInsideLabel
                 label="State / region"
+                withAsterisk={req("state")}
                 {...form.getInputProps(path("address.state"))}
               />
               <TextInputWithInsideLabel
                 label="Postal code"
+                withAsterisk={req("postalCode")}
                 {...form.getInputProps(path("address.postalCode"))}
               />
               <SelectInputWithInsideLabel
                 label="Country"
+                withAsterisk={req("country")}
                 data={COUNTRY_OPTIONS}
                 searchable
                 {...form.getInputProps(path("address.country"))}
@@ -465,18 +495,22 @@ export default function AddBeneficiaryModal({
                 <div className={styles.fieldGrid}>
                   <TextInputWithInsideLabel
                     label="Intermediary bank name"
+                    withAsterisk={false}
                     {...form.getInputProps("intermediary.bankName")}
                   />
                   <TextInputWithInsideLabel
                     label="Intermediary SWIFT/BIC"
+                    withAsterisk
                     {...form.getInputProps("intermediary.bic")}
                   />
                   <TextInputWithInsideLabel
                     label="Intermediary bank address"
+                    withAsterisk={false}
                     {...form.getInputProps("intermediary.address")}
                   />
                   <SelectInputWithInsideLabel
                     label="Intermediary country"
+                    withAsterisk={false}
                     data={COUNTRY_OPTIONS}
                     searchable
                     {...form.getInputProps("intermediary.country")}

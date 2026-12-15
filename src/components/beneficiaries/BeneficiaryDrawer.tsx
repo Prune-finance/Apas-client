@@ -109,7 +109,7 @@ export default function BeneficiaryDrawer({
               <Row label="Type">{b.type === "COMPANY" ? "Company" : "Individual"}</Row>
               <Row label="Currency">
                 <span className={styles.currencyCell}>
-                  <CountryFlag code={currencyFlagCode(currency, b.countryCode)} size={18} round />
+                  <CountryFlag code={currencyFlagCode(currency)} size={18} round />
                   {currency} {b.Currency?.name ? <span className={styles.muted}>· {b.Currency.name}</span> : null}
                 </span>
               </Row>

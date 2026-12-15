@@ -100,12 +100,28 @@ export const colorsFor = (currency: string, index = 0) =>
   CURRENCY_COLORS[currency] ??
   FALLBACK_COLORS[index % FALLBACK_COLORS.length];
 
+/** Names in the expense breakdown list (Figma: Euro, GBP, USD, NGN). */
 export const CURRENCY_NAMES: Record<string, string> = {
   EUR: "Euro",
   GBP: "GBP",
   USD: "USD",
   NGN: "NGN",
 };
+
+/** Full names in the volume breakdown (Figma: Nigerian Naira, British Pounds, Euro, USD). */
+export const CURRENCY_LONG_NAMES: Record<string, string> = {
+  NGN: "Nigerian Naira",
+  GBP: "British Pounds",
+  EUR: "Euro",
+  USD: "USD",
+  GHS: "Ghanaian Cedi",
+  CAD: "Canadian Dollar",
+  AUD: "Australian Dollar",
+  AED: "UAE Dirham",
+};
+
+/** Donut segment colours, in order (Figma expense breakdown). */
+export const DONUT_COLORS = ["#039855", "#97AD05", "#003E9C", "#C6A700", "#F36960"];
 
 export type Period = "Daily" | "Weekly" | "Monthly";
 export const PERIODS: Period[] = ["Daily", "Weekly", "Monthly"];
@@ -224,3 +240,22 @@ export function compactAmount(value: number, currency: string) {
     }).format(value);
   }
 }
+
+/** "₦15,000,000.00" / "£20,000.00": always two decimals (volume breakdown). */
+export function moneyExact(amount: number, currency: string) {
+  try {
+    return new Intl.NumberFormat("en", {
+      style: "currency",
+      currency,
+      currencyDisplay: "narrowSymbol",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${currency} ${plainAmount(amount)}`;
+  }
+}
+
+/** "2,090": the expense list shows the amount beside its currency's flag and name. */
+export const plainAmount = (amount: number) =>
+  new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(amount);

@@ -26,7 +26,7 @@ import { bankCheckBlocks } from "@/lib/data/beneficiaries/bankCheck";
 import { useFillBankName } from "@/lib/hooks/beneficiaries/useFillBankName";
 import { BeneficiaryFormValues } from "@/lib/data/beneficiaries/types";
 import { MOBILE_OPERATORS, canAddBeneficiary, methodFor, specFor } from "@/lib/data/beneficiaries/accountFields";
-import { PartyValues, beneficiaryDisplayName, beneficiaryRequest, cleanCode, emptyAccount, emptyParty, validateBeneficiary } from "@/lib/data/beneficiaries/beneficiaryForm";
+import { PartyValues, addressFieldRequired, beneficiaryDisplayName, beneficiaryRequest, cleanCode, emptyAccount, emptyParty, validateBeneficiary, validateExtras } from "@/lib/data/beneficiaries/beneficiaryForm";
 import { saveBeneficiary } from "@/lib/api/beneficiaries";
 import { useNgnBanks } from "@/lib/hooks/beneficiaries/useNgnBanks";
 import { UnsupportedCurrencyNote } from "@/components/send-money/UnsupportedCurrencyNote";
@@ -418,6 +418,8 @@ export default function SendMoney() {
   // for the form's validation, which is set up once
   const receiveCurrencyRef = useRef(receiveCurrency);
   receiveCurrencyRef.current = receiveCurrency;
+  const moreDetailsRef = useRef(moreDetails);
+  moreDetailsRef.current = moreDetails;
 
   const [documents, setDocuments] = useState<PaymentDocument[]>([]);
   const [expandedDoc, setExpandedDoc] = useState<string | null>(null);
@@ -459,8 +461,20 @@ export default function SendMoney() {
       sender: { ...address, name: "" },
     },
     // the beneficiary's fields follow the "to" currency, read at validation time
-    validate: (values) =>
-      validateBeneficiary(values.beneficiary, receiveCurrencyRef.current),
+    validate: (values) => {
+      const full = !!specFor(receiveCurrencyRef.current).fullDetails;
+      const more = full && moreDetailsRef.current;
+      return {
+        ...validateBeneficiary(values.beneficiary, receiveCurrencyRef.current),
+        // the optional sections (USD): checked only once something in them is filled
+        ...validateExtras({
+          bank: full ? values.bank : null,
+          intermediary: more ? values.intermediary : null,
+          creditor: more ? values.creditor : null,
+          debtor: more ? values.debtor : null,
+        }),
+      };
+    },
   });
 
   // GET /send-money/sender-profile: the business sending the money. It fills
@@ -703,7 +717,7 @@ export default function SendMoney() {
       },
       narration: v.narration.trim() || null,
       intermediaryBank:
-        showExtras && v.intermediary.bankName.trim()
+        showExtras && v.intermediary.bic.trim()
           ? {
               bankName: v.intermediary.bankName.trim(),
               bic: v.intermediary.bic.trim(),
@@ -894,7 +908,7 @@ export default function SendMoney() {
           ? { name: v.debtor.name, accountNumber: "", swift: "", address: joinAddress(v.debtor) }
           : null,
       intermediary:
-        showExtras && v.intermediary.bankName
+        showExtras && v.intermediary.bic
           ? {
               name: v.intermediary.bankName,
               swift: v.intermediary.bic,
@@ -1019,19 +1033,27 @@ export default function SendMoney() {
     };
   };
 
-  const addressFields = (prefix: "beneficiary.address" | "creditor" | "debtor" | "sender", nameLabel?: string, country = "Country") => (
-    <div className={styles.fieldGrid}>
-      {nameLabel && <TextInputWithInsideLabel label={nameLabel} {...form.getInputProps(`${prefix}.name`)} />}
-      <TextInputWithInsideLabel label="Address line 1" {...form.getInputProps(`${prefix}.line1`)} />
-      <TextInputWithInsideLabel label="Address line 2" {...form.getInputProps(`${prefix}.line2`)} />
-      <TextInputWithInsideLabel label="City" {...form.getInputProps(`${prefix}.city`)} />
-      {prefix === "beneficiary.address" && (
-        <TextInputWithInsideLabel label="State / region" {...form.getInputProps(`${prefix}.state`)} />
-      )}
-      <TextInputWithInsideLabel label="Postal code" {...form.getInputProps(`${prefix}.postalCode`)} />
-      <CountrySelect label={country} {...form.getInputProps(`${prefix}.country`)} />
-    </div>
-  );
+  // Asterisks (GET /beneficiaries/requirements): the beneficiary's address needs
+  // line 1, city and country; an ultimate creditor / debtor only its name.
+  // The sender fields keep their usual marks.
+  const addressFields = (prefix: "beneficiary.address" | "creditor" | "debtor" | "sender", nameLabel?: string, country = "Country") => {
+    const isParty = prefix === "creditor" || prefix === "debtor";
+    const mark = (k: "line1" | "line2" | "city" | "state" | "postalCode" | "country") =>
+      prefix === "beneficiary.address" ? addressFieldRequired(k) : isParty ? false : undefined;
+    return (
+      <div className={styles.fieldGrid}>
+        {nameLabel && <TextInputWithInsideLabel label={nameLabel} {...form.getInputProps(`${prefix}.name`)} />}
+        <TextInputWithInsideLabel label="Address line 1" withAsterisk={mark("line1")} {...form.getInputProps(`${prefix}.line1`)} />
+        <TextInputWithInsideLabel label="Address line 2" withAsterisk={mark("line2")} {...form.getInputProps(`${prefix}.line2`)} />
+        <TextInputWithInsideLabel label="City" withAsterisk={mark("city")} {...form.getInputProps(`${prefix}.city`)} />
+        {prefix === "beneficiary.address" && (
+          <TextInputWithInsideLabel label="State / region" withAsterisk={mark("state")} {...form.getInputProps(`${prefix}.state`)} />
+        )}
+        <TextInputWithInsideLabel label="Postal code" withAsterisk={mark("postalCode")} {...form.getInputProps(`${prefix}.postalCode`)} />
+        <CountrySelect label={country} withAsterisk={mark("country")} {...form.getInputProps(`${prefix}.country`)} />
+      </div>
+    );
+  };
 
   return (
     <main className={styles.page}>
@@ -1256,6 +1278,7 @@ export default function SendMoney() {
                     <SelectInputWithInsideLabel
                       key={f.key}
                       label={ngnBanks.loading ? "Loading banks…" : f.label}
+                      withAsterisk={!f.optional}
                       data={ngnBanks.banks.map((b) => ({ value: b.code, label: b.name }))}
                       searchable
                       nothingFoundMessage={ngnBanks.error ?? "No bank found"}
@@ -1271,6 +1294,7 @@ export default function SendMoney() {
                     <SelectInputWithInsideLabel
                       key={f.key}
                       label={f.label}
+                      withAsterisk={!f.optional}
                       data={MOBILE_OPERATORS}
                       rightSection={<Icon name="select-chevron" />}
                       rightSectionPointerEvents="none"
@@ -1280,6 +1304,7 @@ export default function SendMoney() {
                     <TextInputWithInsideLabel
                       key={f.key}
                       label={f.label}
+                      withAsterisk={!f.optional}
                       inputMode={f.check.kind === "digits" ? "numeric" : undefined}
                       {...form.getInputProps(`beneficiary.account.${f.key}`)}
                       {...bankFieldExtras(bankCheck, f.key, form.errors[`beneficiary.account.${f.key}`])}
@@ -1346,14 +1371,16 @@ export default function SendMoney() {
                   note="Use only if the beneficiary bank needs a correspondent bank. Also on Fedwire/ABA"
                 >
                   <div className={styles.fieldGrid}>
-                    <TextInputWithInsideLabel label="Intermediary bank name" {...form.getInputProps("intermediary.bankName")} />
-                    <TextInputWithInsideLabel label="Intermediary BIC" {...form.getInputProps("intermediary.bic")} />
+                    {/* only the SWIFT/BIC is required once the section is used */}
+                    <TextInputWithInsideLabel label="Intermediary bank name" withAsterisk={false} {...form.getInputProps("intermediary.bankName")} />
+                    <TextInputWithInsideLabel label="Intermediary BIC" withAsterisk {...form.getInputProps("intermediary.bic")} />
                     <TextInputWithInsideLabel
                       label="Intermediary account number"
+                      withAsterisk={false}
                       {...form.getInputProps("intermediary.accountNumber")}
                     />
-                    <TextInputWithInsideLabel label="Intermediary bank address" {...form.getInputProps("intermediary.address")} />
-                    <CountrySelect label="Intermediary country" {...form.getInputProps("intermediary.country")} />
+                    <TextInputWithInsideLabel label="Intermediary bank address" withAsterisk={false} {...form.getInputProps("intermediary.address")} />
+                    <CountrySelect label="Intermediary country" withAsterisk={false} {...form.getInputProps("intermediary.country")} />
                   </div>
                 </SubSection>
 

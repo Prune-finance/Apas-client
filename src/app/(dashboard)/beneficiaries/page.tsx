@@ -192,7 +192,8 @@ function Beneficiaries() {
         </TableTd>
         <TableTd>
           <span className={styles.currencyCell}>
-            <CountryFlag code={currencyFlagCode(currency, b.countryCode)} size={20} round />
+            {/* the currency's flag: the beneficiary's countryCode is where they are, not the currency */}
+            <CountryFlag code={currencyFlagCode(currency)} size={20} round />
             {currency}
           </span>
         </TableTd>

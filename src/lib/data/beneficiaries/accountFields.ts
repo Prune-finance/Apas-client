@@ -38,10 +38,14 @@ export const ACCOUNT_KEYS: AccountKey[] = [
   "mobileOperator",
 ];
 
+// Required or not, per GET /beneficiaries/requirements: bankName is OPTIONAL for
+// every currency; the method's account fields are REQUIRED (ONE_OF: the chosen
+// method's fields are needed).
 const BANK_NAME: AccountField = {
   key: "bankName",
   label: "Bank name",
   check: { kind: "text" },
+  optional: true,
 };
 
 const IBAN: AccountField = {
@@ -135,11 +139,8 @@ export const CURRENCY_SPECS: Record<string, CurrencySpec> = {
       {
         id: "swift",
         label: "SWIFT",
-        fields: [
-          { ...account(4, 34), check: { kind: "text" } },
-          SWIFT,
-          BANK_NAME,
-        ],
+        // accountNumber: ^\d{4,17}$ for USD, whichever method
+        fields: [account(4, 17), SWIFT, BANK_NAME],
       },
       ibanMethod,
     ],
@@ -175,7 +176,7 @@ export const CURRENCY_SPECS: Record<string, CurrencySpec> = {
         label: "BSB",
         fields: [
           { key: "bsb", label: "BSB", check: { kind: "digits", min: 6 } },
-          account(5, 10),
+          account(4, 10),
           BANK_NAME,
         ],
       },
@@ -192,13 +193,15 @@ export const CURRENCY_SPECS: Record<string, CurrencySpec> = {
           {
             key: "walletId",
             label: "Wallet number",
-            check: { kind: "digits", min: 9, max: 15 },
+            // 9 to 15 digits; a leading + is fine
+            check: { kind: "digits", min: 9, max: 15, leadingPlus: true },
           },
           {
             key: "mobileOperator",
             label: "Mobile operator",
             check: { kind: "text" },
             input: "operator",
+            optional: true,
           },
         ],
       },
@@ -222,9 +225,15 @@ const FALLBACK_SPEC: CurrencySpec = {
   ],
 };
 
-/** Beneficiaries can only be added for currencies with their own rules above. */
+/** Currencies whose rules are above but that can't take new beneficiaries for now. */
+const BENEFICIARY_UNAVAILABLE = ["NGN"];
+
+/**
+ * Beneficiaries can only be added for currencies with their own rules above,
+ * and not for the ones switched off in BENEFICIARY_UNAVAILABLE.
+ */
 export const canAddBeneficiary = (currency: string | null | undefined) =>
-  !!currency && currency in CURRENCY_SPECS;
+  !!currency && currency in CURRENCY_SPECS && !BENEFICIARY_UNAVAILABLE.includes(currency.toUpperCase());
 
 export const specFor = (currency: string | null | undefined) =>
   (currency && CURRENCY_SPECS[currency]) || FALLBACK_SPEC;

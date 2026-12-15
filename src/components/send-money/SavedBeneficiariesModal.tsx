@@ -164,7 +164,7 @@ export default function SavedBeneficiariesModal({
                 <Loader size={20} color="#97ad05" />
               ) : (
                 <CountryFlag
-                  code={currencyFlagCode(b.Currency?.symbol ?? currency, b.countryCode)}
+                  code={currencyFlagCode(b.Currency?.symbol ?? currency)}
                   size={24}
                   round
                 />

@@ -13,61 +13,45 @@ import {
   TextInputWithInsideLabel,
 } from "@/ui/components/InputWithLabel";
 import countries from "@/assets/countries.json";
-import { Icon } from "./Icon";
+import { Icon } from "@/components/send-money/Icon";
 import DocumentDetails, {
   isDocumentComplete,
   PaymentDocument,
-} from "./DocumentDetails";
+} from "@/components/send-money/DocumentDetails";
 import useNotification from "@/lib/hooks/notification";
 // Bank check: POST /accounts/validate/dashboard (EUR IBAN, GBP account number + sort code)
-import { useBeneficiaryBank } from "./beneficiaryBank";
-import { BankCheckMessage, bankCheckBlocks, bankFieldExtras, useFillBankName } from "./bankCheckUi";
-import {
-  BeneficiaryFormValues,
-  MOBILE_OPERATORS,
-  beneficiaryDisplayName,
-  beneficiaryRequest,
-  canAddBeneficiary,
-  cleanCode,
-  emptyAccount,
-  methodFor,
-  saveBeneficiary,
-  specFor,
-  useNgnBanks,
-  validateBeneficiary,
-} from "./beneficiaryForm";
-import { UnsupportedCurrencyNote } from "./UnsupportedCurrencyNote";
-import {
-  apiErrorMessage,
-  CollectionBank,
-  fetchSenderProfile,
-  saveTransferDraft,
-  SenderProfile,
-  submitTransfer,
-  Transfer,
-  TransferRequest,
-} from "./transfers";
-import ChooseBankModal from "./ChooseBankModal";
-import SavedBeneficiariesModal from "./SavedBeneficiariesModal";
-import { SavedBeneficiary, fetchSavedBeneficiary, savedToForm } from "./savedBeneficiaries";
-import AuthorizeModal from "./AuthorizeModal";
-import {
-  convert,
-  CurrencyAnchor,
-  PillCurrency,
-  quoteFor,
-  RATE_REFRESH_SECONDS,
-  useCurrencyLists,
-  useSendMoneyRate,
-  uploadSendMoneyDocument,
-  deleteSendMoneyDocument,
-} from "./currencyOptions";
+import { useBeneficiaryBank } from "@/lib/hooks/beneficiaries/useBeneficiaryBank";
+import { BankCheckMessage, bankFieldExtras } from "@/components/beneficiaries/BankCheck";
+import { bankCheckBlocks } from "@/lib/data/beneficiaries/bankCheck";
+import { useFillBankName } from "@/lib/hooks/beneficiaries/useFillBankName";
+import { BeneficiaryFormValues } from "@/lib/data/beneficiaries/types";
+import { MOBILE_OPERATORS, canAddBeneficiary, methodFor, specFor } from "@/lib/data/beneficiaries/accountFields";
+import { PartyValues, beneficiaryDisplayName, beneficiaryRequest, cleanCode, emptyAccount, emptyParty, validateBeneficiary } from "@/lib/data/beneficiaries/beneficiaryForm";
+import { saveBeneficiary } from "@/lib/api/beneficiaries";
+import { useNgnBanks } from "@/lib/hooks/beneficiaries/useNgnBanks";
+import { UnsupportedCurrencyNote } from "@/components/send-money/UnsupportedCurrencyNote";
+import { apiErrorMessage } from "@/lib/api/errors";
+import { toCountryCode } from "@/lib/data/send-money/country";
+import { CollectionBank, SenderProfile, Transfer, TransferRequest } from "@/lib/data/send-money/types";
+import { fetchSenderProfile, saveTransferDraft, submitTransfer } from "@/lib/api/send-money";
+import ChooseBankModal from "@/components/send-money/ChooseBankModal";
+import SavedBeneficiariesModal from "@/components/send-money/SavedBeneficiariesModal";
+import { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
+import { fetchSavedBeneficiary } from "@/lib/api/beneficiaries";
+import { savedToForm } from "@/lib/data/beneficiaries/savedBeneficiary";
+import AuthorizeModal from "@/components/send-money/AuthorizeModal";
+import { convert, quoteFor } from "@/lib/data/send-money/currency";
+import { CurrencyAnchor, PillCurrency } from "@/lib/data/send-money/types";
+import { RATE_REFRESH_SECONDS } from "@/lib/data/send-money/rates";
+import { useCurrencyLists } from "@/lib/hooks/send-money/useCurrencyLists";
+import { useSendMoneyRate } from "@/lib/hooks/send-money/useSendMoneyRate";
+import { uploadSendMoneyDocument, deleteSendMoneyDocument } from "@/lib/api/send-money";
 import { parseError } from "@/lib/actions/auth";
-import ReviewAndPay, { ReviewData } from "./ReviewAndPay";
-import PaymentStatus, { openEvidencePicker, PaymentState, StatusData, TimelineStep } from "./PaymentStatus";
+import ReviewAndPay, { ReviewData } from "@/components/send-money/ReviewAndPay";
+import PaymentStatus, { openEvidencePicker, PaymentState, StatusData, TimelineStep } from "@/components/send-money/PaymentStatus";
 import dayjs from "dayjs";
 import User from "@/lib/store/user";
-import styles from "./styles.module.scss";
+import styles from "@/components/send-money/styles/styles.module.scss";
 
 // Figma: Send Money (16007:180702) · full form (16007:181754)
 // · document states (16022:193369, 16022:192614) · bank choice (16007:183726)
@@ -112,8 +96,12 @@ type TransferValues = {
   /** what the beneficiary is paid to: fields depend on the "to" currency (beneficiaryForm.ts) */
   beneficiary: BeneficiaryFormValues;
   narration: string;
-  intermediary: { bankName: string; bic: string; accountNumber: string; country: string };
-  debtor: typeof address & { name: string };
+  /** USD only (fullDetails): the beneficiary bank's address and country */
+  bank: { address: string; country: string };
+  intermediary: { bankName: string; bic: string; accountNumber: string; address: string; country: string };
+  /** USD only: who is finally paid, and who pays (on behalf of) */
+  creditor: PartyValues;
+  debtor: PartyValues;
   sender: typeof address & { name: string };
 };
 
@@ -369,15 +357,24 @@ export default function SendMoney() {
   const [preloading, setPreloading] = useState(true);
   useEffect(() => {
     let cancelled = false;
+    // the dashboard calculator links here with ?from=&to=&amount=
+    const query = new URLSearchParams(window.location.search);
+    const wantFrom = query.get("from")?.toUpperCase();
+    const wantTo = query.get("to")?.toUpperCase();
+    const wantAmount = Number(query.get("amount"));
+    if (wantAmount > 0) setSendAmount(wantAmount);
     (async () => {
       const all = await loadCurrencies(null);
-      const from = all?.send[0]?.code;
+      // a currency from the link is used only if it's offered
+      const from =
+        all?.send.find((c) => c.code === wantFrom)?.code ?? all?.send[0]?.code;
       if (cancelled || userPicked.current || !from) return;
       const anchorFrom = { side: "from" as const, code: from };
       setSendCurrency(from);
       setAnchor(anchorFrom);
       const pairs = await loadCurrencies(anchorFrom);
-      const to = pairs?.receive.find((c) => c.code !== from)?.code;
+      const offered = pairs?.receive.filter((c) => c.code !== from) ?? [];
+      const to = offered.find((c) => c.code === wantTo)?.code ?? offered[0]?.code;
       if (cancelled || userPicked.current || !to) return;
       setReceiveCurrency(to);
     })().finally(() => {
@@ -417,13 +414,10 @@ export default function SendMoney() {
     return symbolOf(code);
   };
 
-  const [showAddress, setShowAddress] = useState(false);
   const [moreDetails, setMoreDetails] = useState(false);
   // for the form's validation, which is set up once
   const receiveCurrencyRef = useRef(receiveCurrency);
   receiveCurrencyRef.current = receiveCurrency;
-  const showAddressRef = useRef(showAddress);
-  showAddressRef.current = showAddress;
 
   const [documents, setDocuments] = useState<PaymentDocument[]>([]);
   const [expandedDoc, setExpandedDoc] = useState<string | null>(null);
@@ -458,13 +452,15 @@ export default function SendMoney() {
     initialValues: {
       beneficiary: emptyBeneficiary(),
       narration: "",
-      intermediary: { bankName: "", bic: "", accountNumber: "", country: "" },
-      debtor: { ...address, name: "" },
+      bank: { address: "", country: "" },
+      intermediary: { bankName: "", bic: "", accountNumber: "", address: "", country: "" },
+      creditor: emptyParty(),
+      debtor: emptyParty(),
       sender: { ...address, name: "" },
     },
     // the beneficiary's fields follow the "to" currency, read at validation time
     validate: (values) =>
-      validateBeneficiary(values.beneficiary, receiveCurrencyRef.current, showAddressRef.current),
+      validateBeneficiary(values.beneficiary, receiveCurrencyRef.current),
   });
 
   // GET /send-money/sender-profile: the business sending the money. It fills
@@ -497,6 +493,9 @@ export default function SendMoney() {
   // The beneficiary: fields for the "to" currency and the method picked
   const beneficiary = form.values.beneficiary;
   const beneficiarySpec = specFor(receiveCurrency);
+  // USD: the extra details (bank address, intermediary, ultimate creditor / debtor)
+  const fullDetails = !!beneficiarySpec.fullDetails;
+  const showExtras = moreDetails && fullDetails;
   const beneficiarySupported = canAddBeneficiary(receiveCurrency);
   const beneficiaryMethod = methodFor(receiveCurrency, beneficiary.method);
   const ngnBanks = useNgnBanks(receiveCurrency === "NGN");
@@ -524,7 +523,7 @@ export default function SendMoney() {
   // same beneficiary isn't saved twice
   const [savedBeneficiary, setSavedBeneficiary] = useState<{ id: string; signature: string } | null>(null);
 
-  // "Choose saved beneficiary": GET /accounts/beneficiaries?currency=<to>. The
+  // "Choose saved beneficiary": GET /beneficiaries?currency=<to>. The
   // one picked fills the form; while it's left as picked it isn't saved again.
   const [savedOpen, setSavedOpen] = useState(false);
   const [pickingSaved, setPickingSaved] = useState<string | null>(null);
@@ -535,18 +534,17 @@ export default function SendMoney() {
     setPickingSaved(row.id);
     let saved = row;
     try {
-      // GET /accounts/beneficiaries/:id for the full record; the list row will do if it fails
+      // GET /beneficiaries/:id for the full record; the list row will do if it fails
       saved = await fetchSavedBeneficiary(row.id);
     } catch {
       // keep the row from the list
     }
     setPickingSaved(null);
-    const { values, hasAddress } = savedToForm(saved, receiveCurrency, ngnBanks.banks);
+    const { values } = savedToForm(saved, receiveCurrency, ngnBanks.banks);
     form.setFieldValue("beneficiary", values);
     Object.keys(form.errors)
       .filter((k) => k.startsWith("beneficiary"))
       .forEach((k) => form.clearFieldError(k));
-    if (!specFor(receiveCurrency).addressRequired) setShowAddress(hasAddress);
     setPickedBeneficiary({ id: saved.id, values: JSON.stringify(values) });
     setSavedOpen(false);
   };
@@ -699,13 +697,13 @@ export default function SendMoney() {
         routingNumber: detail("routingNumber"),
         swiftBic: detail("swiftBic"),
         bankName,
-        bankAddress: null,
-        bankCountry: null,
-        address: beneficiarySpec.addressRequired || showAddress ? addressOf(b.address) : null,
+        bankAddress: fullDetails ? v.bank.address.trim() || null : null,
+        bankCountry: fullDetails ? v.bank.country || null : null,
+        address: beneficiarySpec.addressRequired ? addressOf(b.address) : null,
       },
       narration: v.narration.trim() || null,
       intermediaryBank:
-        moreDetails && v.intermediary.bankName.trim()
+        showExtras && v.intermediary.bankName.trim()
           ? {
               bankName: v.intermediary.bankName.trim(),
               bic: v.intermediary.bic.trim(),
@@ -714,7 +712,7 @@ export default function SendMoney() {
             }
           : null,
       ultimateDebtor:
-        moreDetails && v.debtor.name.trim()
+        showExtras && v.debtor.name.trim()
           ? { name: v.debtor.name.trim(), address: addressOf(v.debtor) }
           : null,
       // the form's sender fields start from the sender profile and can be edited
@@ -722,7 +720,8 @@ export default function SendMoney() {
         name: v.sender.name.trim() || senderProfile?.name || businessName,
         tradingName: senderProfile?.tradingName ?? null,
         address: oneLine(v.sender) ?? senderProfile?.address ?? null,
-        country: v.sender.country || senderProfile?.country || null,
+        // 2-letter code, e.g. "NG"
+        country: toCountryCode(v.sender.country) || senderProfile?.country || null,
         email: senderProfile?.email ?? null,
         phone: senderProfile?.phone ?? null,
       },
@@ -744,10 +743,13 @@ export default function SendMoney() {
       // 1. POST /beneficiaries (again only if the beneficiary changed)
       const v = form.values;
       const beneficiaryBody = beneficiaryRequest(v.beneficiary, receiveCurrency ?? "", {
-        withAddress: showAddress,
         bankNameFor: ngnBankName,
-        intermediary: moreDetails ? v.intermediary : null,
-        ultimateDebtor: moreDetails ? v.debtor : null,
+        extras: {
+          bank: v.bank,
+          intermediary: showExtras ? v.intermediary : null,
+          ultimateCreditor: showExtras ? v.creditor : null,
+          ultimateDebtor: showExtras ? v.debtor : null,
+        },
       });
       const beneficiarySignature = JSON.stringify(beneficiaryBody);
       // a saved beneficiary picked and left as it was: no need to save it again
@@ -888,11 +890,11 @@ export default function SendMoney() {
       documents,
       sender: { name: v.sender.name || senderProfile?.name || businessName || "—", accountLine: "" },
       onBehalf:
-        moreDetails && v.debtor.name
+        showExtras && v.debtor.name
           ? { name: v.debtor.name, accountNumber: "", swift: "", address: joinAddress(v.debtor) }
           : null,
       intermediary:
-        moreDetails && v.intermediary.bankName
+        showExtras && v.intermediary.bankName
           ? {
               name: v.intermediary.bankName,
               swift: v.intermediary.bic,
@@ -954,7 +956,6 @@ export default function SendMoney() {
     setExpandedDoc(null);
     setAddingDoc(false);
     setSubmitted(false);
-    setShowAddress(false);
     setPickedBeneficiary(null);
     setMoreDetails(false);
     setDepositBank(null);
@@ -1018,7 +1019,7 @@ export default function SendMoney() {
     };
   };
 
-  const addressFields = (prefix: "beneficiary.address" | "debtor" | "sender", nameLabel?: string, country = "Country") => (
+  const addressFields = (prefix: "beneficiary.address" | "creditor" | "debtor" | "sender", nameLabel?: string, country = "Country") => (
     <div className={styles.fieldGrid}>
       {nameLabel && <TextInputWithInsideLabel label={nameLabel} {...form.getInputProps(`${prefix}.name`)} />}
       <TextInputWithInsideLabel label="Address line 1" {...form.getInputProps(`${prefix}.line1`)} />
@@ -1286,6 +1287,12 @@ export default function SendMoney() {
                   )
                 )}
                 <TextInputWithInsideLabel label="Alias (optional)" {...form.getInputProps("beneficiary.alias")} />
+                {fullDetails && (
+                  <>
+                    <TextInputWithInsideLabel label="Bank address (optional)" {...form.getInputProps("bank.address")} />
+                    <CountrySelect label="Bank country (optional)" {...form.getInputProps("bank.country")} />
+                  </>
+                )}
               </div>
               <BankCheckMessage check={bankCheck} />
 
@@ -1297,27 +1304,13 @@ export default function SendMoney() {
                 classNames={{ input: styles.narration }}
                 {...form.getInputProps("narration")}
               />
-
-              {!beneficiarySpec.addressRequired && !showAddress && (
-                <div className={styles.addressRow}>
-                  <button type="button" className={styles.linkBtn} onClick={() => setShowAddress(true)}>
-                    <Icon name="plus" />
-                    Add beneficiary address
-                  </button>
-                  <span className={`${styles.badge} ${styles.badgeOptional}`}>Optional</span>
-                </div>
-              )}
             </div>
 
-            {(beneficiarySpec.addressRequired || showAddress) && (
+            {beneficiarySpec.addressRequired && (
               <div className={styles.fields}>
                 <div className={styles.subTitleRow}>
                   <h3 className={styles.subTitle}>Beneficiary address</h3>
-                  {beneficiarySpec.addressRequired ? (
-                    <span className={`${styles.badge} ${styles.badgeRequired}`}>Required</span>
-                  ) : (
-                    <span className={`${styles.badge} ${styles.badgeOptional}`}>Optional</span>
-                  )}
+                  <span className={`${styles.badge} ${styles.badgeRequired}`}>Required</span>
                 </div>
                 {addressFields("beneficiary.address")}
               </div>
@@ -1331,7 +1324,9 @@ export default function SendMoney() {
               <span className={styles.moreText}>
                 <span className={styles.moreTitle}>More payment details</span>
                 <span className={styles.moreSub}>
-                  Intermediary bank, paying on behalf of someone, sender details
+                  {fullDetails
+                    ? "Intermediary bank, ultimate creditor, paying on behalf of someone, sender details"
+                    : "Sender details"}
                 </span>
               </span>
               <Switch
@@ -1344,6 +1339,8 @@ export default function SendMoney() {
 
             {moreDetails && (
               <div className={styles.moreBody}>
+                {fullDetails && (
+                <>
                 <SubSection
                   title="Intermediary bank"
                   note="Use only if the beneficiary bank needs a correspondent bank. Also on Fedwire/ABA"
@@ -1355,8 +1352,16 @@ export default function SendMoney() {
                       label="Intermediary account number"
                       {...form.getInputProps("intermediary.accountNumber")}
                     />
+                    <TextInputWithInsideLabel label="Intermediary bank address" {...form.getInputProps("intermediary.address")} />
                     <CountrySelect label="Intermediary country" {...form.getInputProps("intermediary.country")} />
                   </div>
+                </SubSection>
+
+                <SubSection
+                  title="Ultimate creditor"
+                  note="Use when the money is finally for another party than the beneficiary."
+                >
+                  {addressFields("creditor", "Ultimate creditor name")}
                 </SubSection>
 
                 <SubSection
@@ -1365,6 +1370,8 @@ export default function SendMoney() {
                 >
                   {addressFields("debtor", "Ultimate debtor name")}
                 </SubSection>
+                </>
+                )}
 
                 <SubSection
                   title="Sender Details"

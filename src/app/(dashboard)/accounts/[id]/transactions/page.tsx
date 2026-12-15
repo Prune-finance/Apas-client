@@ -9,7 +9,7 @@ import { TableTr, TableTd, TableTbody } from "@mantine/core";
 import { Flex, TableTh, TableThead } from "@mantine/core";
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
-import styles from "./styles.module.scss";
+import styles from "@/components/accounts/styles/id/transactions/styles.module.scss";
 import {
   IconArrowUpRight,
   IconSearch,

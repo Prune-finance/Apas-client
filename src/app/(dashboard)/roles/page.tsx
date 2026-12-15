@@ -23,7 +23,7 @@ import {
   TextInput,
   UnstyledButton,
 } from "@mantine/core";
-import styles from "./styles.module.scss";
+import styles from "@/components/roles/styles/styles.module.scss";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   IconBriefcase,
@@ -48,11 +48,11 @@ import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
 import { filteredSearch } from "@/lib/search";
 import EmptyTable from "@/ui/components/EmptyTable";
 import PaginationComponent from "@/ui/components/Pagination";
-import RolesDrawer from "./drawer";
+import RolesDrawer from "@/components/roles/drawer";
 import { useForm } from "@mantine/form";
 import TabsComponent from "@/ui/components/Tabs";
-import ActiveRoles from "./(tabs)/active";
-import DeactivatedRoles from "./(tabs)/deactivated";
+import ActiveRoles from "@/components/roles/tabs/active";
+import DeactivatedRoles from "@/components/roles/tabs/deactivated";
 
 dayjs.extend(relativeTime);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { enableAccountIssuance, sendRegistrationLink, setCompanyTrustKyc, toggleCompanyStatus } from "@/lib/api/businesses";
 import {
   Button,
   Group,
@@ -33,12 +34,12 @@ import {
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import styles from "@/ui/styles/singlebusiness.module.scss";
 
-import Business from "./(tabs)/business";
-import Documents from "./(tabs)/documents";
-import Directors from "./(tabs)/directors";
-import Shareholders from "./(tabs)/shareholder";
-import Accounts from "./(tabs)/accounts";
-import Keys from "./(tabs)/keys";
+import Business from "@/components/admin/businesses/id/tabs/business";
+import Documents from "@/components/admin/businesses/id/tabs/documents";
+import Directors from "@/components/admin/businesses/id/tabs/directors";
+import Shareholders from "@/components/admin/businesses/id/tabs/shareholder";
+import Accounts from "@/components/admin/businesses/id/tabs/accounts";
+import Keys from "@/components/admin/businesses/id/tabs/keys";
 
 import { useBusinessDetail, useBusinessServices } from "@/lib/hooks/businesses";
 import useNotification from "@/lib/hooks/notification";
@@ -48,13 +49,12 @@ import { BadgeComponent } from "@/ui/components/Badge";
 import { useDisclosure } from "@mantine/hooks";
 import ModalComponent from "@/ui/components/Modal";
 import { BackBtn, PrimaryBtn } from "@/ui/components/Buttons";
-import { Requests } from "./(tabs)/requests";
-import createAxiosInstance from "@/lib/axios";
-import ApplicationOverview from "./(tabs)/application-overview";
-import CeoOverview from "./(tabs)/ceo-overview";
-import OnboardingDocuments from "./(tabs)/onboarding-documents";
-import OnboardingDirectors from "./(tabs)/onboarding-directors";
-import OnboardingShareholders from "./(tabs)/onboarding-shareholders";
+import { Requests } from "@/components/admin/businesses/id/tabs/requests";
+import ApplicationOverview from "@/components/admin/businesses/id/tabs/application-overview";
+import CeoOverview from "@/components/admin/businesses/id/tabs/ceo-overview";
+import OnboardingDocuments from "@/components/admin/businesses/id/tabs/onboarding-documents";
+import OnboardingDirectors from "@/components/admin/businesses/id/tabs/onboarding-directors";
+import OnboardingShareholders from "@/components/admin/businesses/id/tabs/onboarding-shareholders";
 
 
 import { Can, useAdminAccess } from "@/lib/hooks/privileges";
@@ -64,7 +64,6 @@ export default function SingleBusiness() {
   // detail.company is the BusinessData shape used by child tabs
   const business = detail?.company ?? null;
   const userCount = detail?.counts?.users ?? 0;
-  const axios = createAxiosInstance("auth");
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab")?.toLowerCase() || "business";
   const backHref = searchParams.get("back") ?? "/admin/businesses";
@@ -105,7 +104,7 @@ export default function SingleBusiness() {
     try {
       const currentState = business?.kycTrusted;
 
-      await axios.post(`/admin/company/kyc/${params.id}`, {
+      await setCompanyTrustKyc(params.id, {
         trustKyc: !currentState,
       });
 
@@ -125,7 +124,7 @@ export default function SingleBusiness() {
   const sendActivationLink = async () => {
     setProcessingLink(true);
     try {
-      await axios.post(`/admin/registration-link`, {
+      await sendRegistrationLink({
         email: business?.contactEmail,
         companyId: business?.id,
       });
@@ -143,9 +142,7 @@ export default function SingleBusiness() {
     setProcessingAccounts(true);
 
     try {
-      await axios.post(
-        `/admin/business/${params.id}/account-issuance/enable`,
-        {}
+      await enableAccountIssuance(params.id, {}
       );
 
       handleSuccess(
@@ -164,7 +161,7 @@ export default function SingleBusiness() {
   const toggleBusinessActivation = async () => {
     setProcessingActive(true);
     try {
-      await axios.post(`/admin/company/${params.id}/toggle-status`, {});
+      await toggleCompanyStatus(params.id, {});
 
       handleSuccess("Action Completed", `Company status updated`);
       revalidate();

@@ -4,7 +4,7 @@ import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import { Box, TabsPanel, Text } from "@mantine/core";
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import ProfileHeader from "./ProfileHeader";
+import ProfileHeader from "@/components/admin/eligibility-center/id/ProfileHeader";
 import { newOnboardingValue, OnboardingType, Tab } from "@/lib/schema";
 import {
   IconBuildingSkyscraper,
@@ -13,11 +13,11 @@ import {
   // IconUsers,
 } from "@tabler/icons-react";
 import Tabs from "@/ui/components/Tabs";
-import CompanyProfile from "./(tabs)/CompanyProfile";
-import Financial from "./(tabs)/Financial";
-// import Documents from "./(tabs)/Documents";
-// import Directors from "./(tabs)/Directors";
-// import Shareholders from "./(tabs)/Shareholders";
+import CompanyProfile from "@/components/admin/eligibility-center/id/tabs/CompanyProfile";
+import Financial from "@/components/admin/eligibility-center/id/tabs/Financial";
+// import Documents from "@/components/admin/eligibility-center/id/tabs/Documents";
+// import Directors from "@/components/admin/eligibility-center/id/tabs/Directors";
+// import Shareholders from "@/components/admin/eligibility-center/id/tabs/Shareholders";
 import {
   useSingleQuestionnaire,
   QuestionnaireDetail,

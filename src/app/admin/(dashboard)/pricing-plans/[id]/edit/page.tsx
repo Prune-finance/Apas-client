@@ -1,6 +1,6 @@
 "use client";
-import Cookies from "js-cookie";
 
+import { updatePricingPlan } from "@/lib/api/pricingPlans";
 import { BackBtn, PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import { MultiSelectCreatable } from "@/ui/components/SelectCreatable";
@@ -29,10 +29,9 @@ import ModalComponent from "@/ui/components/Modal";
 import { IconX } from "@tabler/icons-react";
 import useNotification from "@/lib/hooks/notification";
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { parseError } from "@/lib/actions/auth";
 import { useSinglePricingPlan } from "@/lib/hooks/pricing-plan";
-import classes from "@/app/admin/(dashboard)/pricing-plans/styles.module.scss";
+import classes from "@/components/admin/pricing-plans/styles/styles.module.scss";
 
 export default function EditPlan() {
   const params = useParams<{ id: string }>();
@@ -80,10 +79,7 @@ export default function EditPlan() {
     setProcessing(true);
     const { description, ...rest } = form.values;
     try {
-      await axios.patch(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/admin/pricing-plan/${params.id}`,
-        { ...form.values, features: selectedValues },
-        { headers: { Authorization: `Bearer ${Cookies.get("auth")}` } }
+      await updatePricingPlan(params.id, { ...form.values, features: selectedValues }
       );
 
       push("/admin/pricing-plans");

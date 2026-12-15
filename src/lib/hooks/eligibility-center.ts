@@ -2,6 +2,7 @@ import { OnboardingBusiness } from "../interface";
 import { IParams } from "../schema";
 import { sanitizedQueryParams, sanitizeURL } from "../utils";
 import useAxios from "./useAxios";
+import { fetchAdminQuestionnaire, fetchOnboarding, fetchOnboardings, fetchQuestionnaireStats, fetchQuestionnaires } from "@/lib/api/eligibility";
 
 export function useOnboardingBusiness(customParams: IParams = {}) {
   const {
@@ -10,8 +11,7 @@ export function useOnboardingBusiness(customParams: IParams = {}) {
     loading,
     queryFn: revalidate,
   } = useAxios<OnboardingBusinessData[], Meta>({
-    baseURL: "auth",
-    endpoint: "/admin/onboardings",
+    request: (config) => fetchOnboardings(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
     // enabled: false,
@@ -27,8 +27,7 @@ export function useQuestionnairesAdmin(customParams: IParams = {}) {
     loading,
     queryFn: revalidate,
   } = useAxios<QuestionnaireAdminItem[], QuestionnaireMeta>({
-    baseURL: "questionnaire",
-    endpoint: "/business/questionnaire/admin",
+    request: (config) => fetchQuestionnaires(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -38,8 +37,7 @@ export function useQuestionnairesAdmin(customParams: IParams = {}) {
 
 export function useQuestionnairesStats() {
   const { data, loading } = useAxios<QuestionnaireStats>({
-    baseURL: "questionnaire",
-    endpoint: "/business/questionnaire/admin/stats",
+    request: (config) => fetchQuestionnaireStats(config),
     dependencies: [],
   });
 
@@ -52,8 +50,7 @@ export function useSingleOnboardingBusiness(id: string) {
     loading,
     queryFn: revalidate,
   } = useAxios<OnboardingBusiness>({
-    baseURL: "auth",
-    endpoint: `/admin/onboardings/${id}`,
+    request: (config) => fetchOnboarding(id, config),
     dependencies: [id],
     enabled: !!!id,
   });
@@ -67,8 +64,7 @@ export function useSingleQuestionnaire(reference: string) {
     loading,
     queryFn: revalidate,
   } = useAxios<QuestionnaireDetail>({
-    baseURL: "questionnaire",
-    endpoint: `/business/questionnaire/admin/${reference}`,
+    request: (config) => fetchAdminQuestionnaire(reference, config),
     dependencies: [reference],
     enabled: !!!reference,
   });

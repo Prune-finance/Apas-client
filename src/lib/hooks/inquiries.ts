@@ -2,11 +2,10 @@
 import { useState, useEffect, useMemo } from "react";
 import { IParams } from "@/lib/schema";
 
-import createAxiosInstance from "@/lib/axios";
 import useAxios from "./useAxios";
 import { sanitizedQueryParams, sanitizeURL } from "../utils";
+import { fetchAdminInquiries, fetchAdminInquiry, fetchInquiry, fetchInquiryList } from "@/lib/api/inquiries";
 
-const axios = createAxiosInstance("payouts");
 
 export function useInquiries(customParams: IParams = {}) {
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
@@ -35,7 +34,7 @@ export function useInquiries(customParams: IParams = {}) {
         obj as Record<string, string>
       ).toString();
 
-      const { data } = await axios.get(`/admin/inquiries?${params}`);
+      const { data } = await fetchAdminInquiries(params);
 
       setMeta(data.meta);
       setInquiries(data.data);
@@ -68,8 +67,7 @@ export function useUserInquiries(customParams: IParams = {}) {
     loading,
     queryFn: revalidate,
   } = useAxios<Inquiry[], { total: number }>({
-    endpoint: "/payout/inquiries",
-    baseURL: "payouts",
+    request: (config) => fetchInquiryList(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -84,7 +82,7 @@ export function useSingleInquiry(id: string) {
   async function fetchInquiries() {
     setLoading(true);
     try {
-      const { data } = await axios.get(`/admin/inquiries/${id}`);
+      const { data } = await fetchAdminInquiry(id);
 
       setInquiry(data.data);
     } catch (error) {
@@ -116,7 +114,7 @@ export function useUserSingleInquiry(id: string) {
   async function fetchInquiries() {
     setLoading(true);
     try {
-      const { data } = await axios.get(`/payout/inquiries/${id}`);
+      const { data } = await fetchInquiry(id);
 
       setInquiry(data.data);
     } catch (error) {

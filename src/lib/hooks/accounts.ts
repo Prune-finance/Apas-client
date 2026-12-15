@@ -3,11 +3,10 @@
 import { useState, useEffect, useMemo } from "react";
 import { IParams } from "@/lib/schema";
 
-import createAxiosInstance from "@/lib/axios";
 import useAxios from "./useAxios";
 import { sanitizedQueryParams, sanitizeURL, downloadFileFromUrl } from "../utils";
+import { exportAdminAllAccounts, exportAdminDefaultAccounts, exportAdminIssuedAccounts, exportAdminPayoutAccounts, fetchAccountByNumber, fetchAccountDashboard, fetchAccountIssuanceRequests, fetchAccountStatistics, fetchAdminAccount, fetchAdminAccountByNumber, fetchAdminAccounts, fetchAdminCompanyDefaultAccount, fetchAdminCompanyPayoutAccount, fetchAdminCurrencyAccount, fetchAdminPayoutAccounts, fetchBanks, fetchBeneficiaryAccounts, fetchCompanyCurrencyAccounts, fetchCurrencyAccount, fetchCurrencyAccountByCurrency, fetchCurrencyAccountList, fetchCurrencyAccountRequestStatus, fetchCurrencyAccountStatus, fetchDefaultAccountDetails, fetchPayoutAccount, fetchPayoutCurrencyAccounts, fetchUserAccounts, fetchValidateDashboard, searchBeneficiaryAccounts, validateBankDetails } from "@/lib/api/accounts";
 
-const axios = createAxiosInstance("accounts");
 
 export function useAccounts(customParams: IParams = {}) {
   const [accounts, setAccounts] = useState<AccountData[]>([]);
@@ -48,7 +47,7 @@ export function useAccounts(customParams: IParams = {}) {
       obj as Record<string, string>
     ).toString();
     try {
-      const { data } = await axios.get(`/admin/accounts?${params}`);
+      const { data } = await fetchAdminAccounts(params);
 
       setMeta(data.meta);
       setAccounts(data.data);
@@ -79,7 +78,7 @@ export function useSingleAccount(id: string) {
   async function fetchAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(`/admin/accounts/${id}`);
+      const { data } = await fetchAdminAccount(id);
 
       setAccount(data.data);
     } catch (error) {
@@ -112,7 +111,7 @@ export function useBusinessDefaultAccount(id: string, currencyCode?: string) {
     setLoading(true);
     try {
       const query = currencyCode ? `?currencyCode=${currencyCode}` : "";
-      const { data } = await axios.get(`/admin/company/${id}/default-account${query}`);
+      const { data } = await fetchAdminCompanyDefaultAccount(id, query);
 
       setAccount(data.data);
     } catch (error) {
@@ -145,7 +144,7 @@ export function useBusinessPayoutAccount(id: string, currencyCode?: string) {
     setLoading(true);
     try {
       const query = currencyCode ? `?currencyCode=${currencyCode}` : "";
-      const { data } = await axios.get(`/admin/company/${id}/payout-account${query}`);
+      const { data } = await fetchAdminCompanyPayoutAccount(id, query);
 
       setAccount(data.data);
     } catch (error) {
@@ -196,7 +195,7 @@ export function usePayoutAccount(customParams: IParams = {}) {
         obj as Record<string, string>
       ).toString();
 
-      const { data } = await axios.get(`/admin/accounts/payout?${params}`);
+      const { data } = await fetchAdminPayoutAccounts(params);
 
       setAccounts(data.data);
       setMeta(data.meta);
@@ -232,8 +231,7 @@ export function useAccountStatistics({
   currencyCode?: string;
 }) {
   const { loading, data, meta, queryFn } = useAxios<StatInterval[], AccountStatsMeta>({
-    baseURL: "accounts",
-    endpoint: "/admin/accounts/statistics",
+    request: (config) => fetchAccountStatistics(config),
     params: { frequency, accountType, ...(currencyCode && { currency: currencyCode }) },
     dependencies: [frequency, accountType, currencyCode],
   });
@@ -244,8 +242,7 @@ export function useAccountStatistics({
 export function useUserAccounts(customParams: IParams = {}) {
   const { data, meta, loading, queryFn } = useAxios<AccountData[], AccountMeta>(
     {
-      endpoint: "/accounts/dashboard",
-      baseURL: "accounts",
+      request: (config) => fetchUserAccounts(config),
       params: sanitizedQueryParams(customParams),
       dependencies: [sanitizeURL(customParams)],
     }
@@ -256,8 +253,7 @@ export function useUserAccounts(customParams: IParams = {}) {
     loading: statusLoading,
     queryFn: revalidateIssuance,
   } = useAxios<{ id: string; status: "PENDING" | "APPROVED" | "REJECTED" }[]>({
-    endpoint: "/accounts/dashboard/requests/all",
-    baseURL: "accounts",
+    request: (config) => fetchAccountIssuanceRequests(config),
     params: { type: "ACCOUNT_ISSUANCE" },
   });
 
@@ -287,7 +283,7 @@ export function useValidateAccount({
   async function validateAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(`/accounts/validate/dashboard`);
+      const { data } = await fetchValidateDashboard();
       setValidatedDetails(data.data);
     } catch (error) {
       console.log(error);
@@ -318,7 +314,7 @@ export async function validateAccount({
   bic: string;
 }): Promise<ValidatedIban | null> {
   try {
-    const { data } = await axios.post(`/accounts/validate/dashboard`, {
+    const { data } = await validateBankDetails({
       iban,
       bic,
     });
@@ -335,7 +331,7 @@ export async function validateAccountGBP({
   sortCode: string;
 }): Promise<ValidatedIban | null> {
   try {
-    const { data } = await axios.post(`/accounts/validate/dashboard`, {
+    const { data } = await validateBankDetails({
       accountNumber,
       sortCode,
       currency: "GBP",
@@ -375,9 +371,7 @@ export function useSingleUserAccount(id: string, currency: string = "EUR") {
   async function fetchAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(
-        `/accounts/${id}/dashboard?currency=${currency}`
-      );
+      const { data } = await fetchAccountDashboard(id, currency);
 
       setAccount(data.data);
       setMeta(data.meta);
@@ -412,7 +406,7 @@ export function useSingleAccountByIBAN(iban: string, currencyCode?: string) {
     setLoading(true);
 
     try {
-      const { data } = await axios.get(`/admin/accounts/number/${iban}`, {
+      const { data } = await fetchAdminAccountByNumber(iban, {
         params: currencyCode ? { currencyCode } : undefined,
       });
 
@@ -449,7 +443,7 @@ export function useSingleUserAccountByIBAN(iban: string, currencyCode?: string) 
     setLoading(true);
     try {
       console.log("Fetching single user account by IBAN:", iban);
-      const { data } = await axios.get(`/accounts/number/${iban}`, {
+      const { data } = await fetchAccountByNumber(iban, {
         params: currencyCode ? { currencyCode } : undefined,
       });
 
@@ -481,7 +475,7 @@ export function useUserDefaultAccount() {
   async function fetchDefaultAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(`/accounts/default`);
+      const { data } = await fetchDefaultAccountDetails();
 
       setAccount(data.data);
     } catch (error) {
@@ -513,9 +507,7 @@ export function useUserCurrencyAccountByID(id: string, currency: string) {
   async function fetchDefaultAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(
-        `/currency-accounts/${id}?currency=${currency}`
-      );
+      const { data } = await fetchCurrencyAccount(id, currency);
       console.log(data);
       setCurrencyAccount(data?.data);
     } catch (error) {
@@ -550,11 +542,7 @@ export function useAdminGetCompanyCurrencyAccountByID(
   async function fetchDefaultAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(
-        `/currency-accounts/admin-get-account-by-id/${id}${
-          currency ? `?currency=${currency}` : ""
-        }`
-      );
+      const { data } = await fetchAdminCurrencyAccount(id, currency ? `?currency=${currency}` : "");
       setCurrencyAccount(data?.data);
     } catch (error) {
       console.log(error);
@@ -585,9 +573,7 @@ export function useUserCurrencyAccount() {
   async function fetchDefaultAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(
-        `/currency-accounts/list?type=COMPANY_ACCOUNT`
-      );
+      const { data } = await fetchCompanyCurrencyAccounts();
 
       setCurrencyAccount(data?.data);
     } catch (error) {
@@ -653,9 +639,7 @@ export function useBeneficiaryAccount(
         obj as Record<string, string>
       ).toString();
 
-      const { data } = await axios.get(
-        `/accounts/beneficiaries?${params}&currency=${currency}`
-      );
+      const { data } = await fetchBeneficiaryAccounts(params, currency);
 
       setBeneficiaryAccount(data?.data);
       setMeta(data?.meta ?? null);
@@ -691,9 +675,7 @@ export function useSendMoneyBeneficiary(
   async function fetchDefaultAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(
-        `/accounts/beneficiaries?search=${search}&currency=${currency}&type=${type}`
-      );
+      const { data } = await searchBeneficiaryAccounts(search, currency, type);
 
       setBeneficiaryAccount(data?.data);
     } catch (error) {
@@ -723,9 +705,7 @@ export function useUserListCurrencyAccount() {
   async function fetchListAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(
-        `/currency-accounts/requests/get-business-currency-account-request-status`
-      );
+      const { data } = await fetchCurrencyAccountRequestStatus();
 
       setListCurrency(data?.data);
       console.log(data);
@@ -763,9 +743,7 @@ export function useAdminGetCompanyCurrencyAccountsList(
         params as Record<string, string>
       ).toString();
 
-      const { data } = await axios.get(
-        `/currency-accounts/list/${id}?${query}`
-      );
+      const { data } = await fetchCurrencyAccountList(id, query);
 
       setCurrencyAccount(data?.data);
     } catch (error) {
@@ -795,9 +773,7 @@ export function useUserCurrencyGBPAccount(currency: string) {
   async function fetchDefaultAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(
-        `/currency-accounts/get-account-by-currency/${currency}`
-      );
+      const { data } = await fetchCurrencyAccountByCurrency(currency);
 
       setAccount(data?.data);
     } catch (error) {
@@ -827,9 +803,7 @@ export function useCheckCurrencyList() {
   async function fetchDefaultAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(
-        `/currency-accounts/requests/get-business-currency-account-status`
-      );
+      const { data } = await fetchCurrencyAccountStatus();
 
       setAccount(data?.data);
     } catch (error) {
@@ -858,7 +832,7 @@ export function useUserListOfBanks() {
   async function fetchDefaultAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(`/accounts/banks`);
+      const { data } = await fetchBanks();
 
       setBanks(data?.data?.data);
     } catch (error) {
@@ -888,7 +862,7 @@ export function useUserDefaultPayoutAccount() {
   async function fetchDefaultAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(`/accounts/payout`);
+      const { data } = await fetchPayoutAccount();
 
       setAccount(data.data);
     } catch (error) {
@@ -917,9 +891,7 @@ export function useUserDefaultPayoutAccountGBP() {
   async function fetchDefaultAccount() {
     setLoading(true);
     try {
-      const { data } = await axios.get(
-        `/currency-accounts/list?type=PAYOUT_ACCOUNT`
-      );
+      const { data } = await fetchPayoutCurrencyAccounts();
 
       setAccount(data.data);
     } catch (error) {
@@ -955,19 +927,19 @@ async function openAccountExportUrl(promise: Promise<{ data: { data: AccountExpo
 }
 
 export function exportBusinessAccounts(params: IParams) {
-  return openAccountExportUrl(axios.get("admin/accounts/default/export", { params: sanitizedQueryParams(params) }));
+  return openAccountExportUrl(exportAdminDefaultAccounts({ params: sanitizedQueryParams(params) }));
 }
 
 export function exportAllAccounts(params: IParams) {
-  return openAccountExportUrl(axios.get("admin/accounts/all/export", { params: sanitizedQueryParams(params) }));
+  return openAccountExportUrl(exportAdminAllAccounts({ params: sanitizedQueryParams(params) }));
 }
 
 export function exportIssuedAdminAccounts(params: IParams) {
-  return openAccountExportUrl(axios.get("admin/accounts/export", { params: sanitizedQueryParams(params) }));
+  return openAccountExportUrl(exportAdminIssuedAccounts({ params: sanitizedQueryParams(params) }));
 }
 
 export function exportPayoutAdminAccounts(params: IParams) {
-  return openAccountExportUrl(axios.get("admin/accounts/payout/export", { params: sanitizedQueryParams(params) }));
+  return openAccountExportUrl(exportAdminPayoutAccounts({ params: sanitizedQueryParams(params) }));
 }
 
 export interface AccountMeta {

@@ -2,7 +2,7 @@
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import styles from "./styles.module.scss";
+import styles from "@/components/admin/account-requests/styles/id/styles.module.scss";
 import {
   Button,
   Flex,

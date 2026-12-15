@@ -1,5 +1,6 @@
 "use client";
 
+import { approveAccountRequest, rejectAccountRequest } from "@/lib/api/account-requests";
 import { Avatar, Group, Skeleton, Stack, TabsPanel, Text } from "@mantine/core";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -13,12 +14,12 @@ import {
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import styles from "@/ui/styles/singlebusiness.module.scss";
 
-import Directors from "./(tabs)/directors";
-import Account from "./(tabs)/accounts";
+import Directors from "@/components/admin/account-requests/id/requestId/tabs/directors";
+import Account from "@/components/admin/account-requests/id/requestId/tabs/accounts";
 import ModalComponent from "@/ui/components/Modal";
 import { useDisclosure } from "@mantine/hooks";
 import { useSingleRequest } from "@/lib/hooks/requests";
-import Shareholders from "./(tabs)/shareholder";
+import Shareholders from "@/components/admin/account-requests/id/requestId/tabs/shareholder";
 import useNotification from "@/lib/hooks/notification";
 import { useState } from "react";
 import { parseError } from "@/lib/actions/auth";
@@ -27,14 +28,13 @@ import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { getInitials } from "@/lib/utils";
 import { useSingleBusiness } from "@/lib/hooks/businesses";
 import Link from "next/link";
-import Documents from "./(tabs)/documents";
+import Documents from "@/components/admin/account-requests/id/requestId/tabs/documents";
 import TabsComponent from "@/ui/components/Tabs";
 import {
   areAllDocumentsApproved,
   areSomeDocumentsNotApproved,
 } from "@/lib/helpers/document-status";
 import { notifications } from "@mantine/notifications";
-import createAxiosInstance from "@/lib/axios";
 
 import { Can } from "@/lib/hooks/privileges";
 export default function SingleRequest() {
@@ -45,7 +45,6 @@ export default function SingleRequest() {
   );
   const { handleSuccess, handleError, handleInfo } = useNotification();
   const router = useRouter();
-  const axios = createAxiosInstance("accounts");
 
   const [opened, { open, close }] = useDisclosure(false);
   const [approveOpened, { open: openApprove, close: closeApprove }] =
@@ -96,7 +95,7 @@ export default function SingleRequest() {
 
     setProcessing(true);
     try {
-      await axios.post(`/admin/request/approve/${params.requestId}`, {});
+      await approveAccountRequest(params.requestId, {});
 
       closeApprove();
       handleSuccess(
@@ -116,7 +115,7 @@ export default function SingleRequest() {
     if (!reason) return handleInfo("Please provide a reason", "");
     setProcessing(true);
     try {
-      await axios.post(`/admin/request/reject/${params.requestId}`, {
+      await rejectAccountRequest(params.requestId, {
         ...(reason && { reason }),
       });
 

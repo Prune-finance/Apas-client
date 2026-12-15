@@ -17,7 +17,7 @@ dayjs.extend(advancedFormat);
 import Transaction from "@/lib/store/transaction";
 import { IssuedAccountTableHeaders, PayoutTableHeaders } from "@/lib/static";
 
-import { TransactionDrawer } from "@/app/(dashboard)/transactions/drawer";
+import { TransactionDrawer } from "@/components/transactions/drawer";
 import {
   IssuedTransactionTableRows,
   PayoutTransactionTableRows,
@@ -25,7 +25,7 @@ import {
 import { useRef, useState } from "react";
 import { useDisclosure } from "@mantine/hooks";
 
-import { PayoutTransactionDrawer } from "@/app/(dashboard)/payouts/PayoutDrawer";
+import { PayoutTransactionDrawer } from "@/components/payouts/PayoutDrawer";
 
 import { FilterSchema, FilterType, FilterValues } from "@/lib/schema";
 import Filter from "../../Filter";

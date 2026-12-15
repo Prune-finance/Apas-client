@@ -2,8 +2,8 @@
 
 import { Text } from "@mantine/core";
 import { Suspense } from "react";
-import styles from "./styles.module.scss";
-import Users from "./(tabs)/Users";
+import styles from "@/components/admin/users/styles/styles.module.scss";
+import Users from "@/components/admin/users/tabs/Users";
 
 // Admins only. The old page with the Business Users tab is kept at
 // /admin/user-old.

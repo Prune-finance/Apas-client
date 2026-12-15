@@ -18,7 +18,7 @@ import { IconSearch } from "@tabler/icons-react";
 import { DebitRequest, useUserDebitRequests } from "@/lib/hooks/requests";
 
 // UI Imports
-import styles from "./styles.module.scss";
+import styles from "@/components/debit-requests/styles/styles.module.scss";
 
 // Asset Imports
 import { Suspense, useState } from "react";
@@ -33,8 +33,8 @@ import PaginationComponent from "@/ui/components/Pagination";
 import { SearchInput, TextBox } from "@/ui/components/Inputs";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { TableComponent } from "@/ui/components/Table";
-import DebitRequestModal from "./new/modal";
-import { DebitRequestDrawer } from "./drawer";
+import DebitRequestModal from "@/components/debit-requests/new/modal";
+import { DebitRequestDrawer } from "@/components/debit-requests/drawer";
 import { usePaginationReset } from "@/lib/hooks/pagination-reset";
 
 function DebitRequests() {

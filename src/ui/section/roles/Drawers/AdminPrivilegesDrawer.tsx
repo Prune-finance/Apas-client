@@ -1,7 +1,7 @@
 "use client";
 
 import { Box, Divider, Drawer, Text } from "@mantine/core";
-import { closeButtonProps } from "@/app/admin/(dashboard)/businesses/[id]/(tabs)/utils";
+import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 import { AdminData } from "@/lib/hooks/admins";
 import AdminAccessPanel from "../AdminAccessPanel";
 

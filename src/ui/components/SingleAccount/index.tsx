@@ -44,7 +44,7 @@ import advancedFormat from "dayjs/plugin/advancedFormat";
 
 dayjs.extend(advancedFormat);
 
-import TransactionStatistics from "@/app/admin/(dashboard)/accounts/[id]/TransactionStats";
+import TransactionStatistics from "@/components/admin/accounts/id/TransactionStats";
 import { formatNumber, getInitials } from "@/lib/utils";
 import Link from "next/link";
 import InfoCards from "../Cards/InfoCards";

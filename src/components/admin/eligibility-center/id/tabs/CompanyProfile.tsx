@@ -1,0 +1,367 @@
+import { fetchQuestionnaireReferenceData } from "@/lib/api/questionnaire";
+import {
+  Box,
+  Checkbox,
+  Flex,
+  Group,
+  SimpleGrid,
+  Stack,
+  Text,
+} from "@mantine/core";
+import dayjs from "dayjs";
+import React, { useState } from "react";
+import PaperContainer from "@/components/admin/eligibility-center/id/PaperContainer";
+import {
+  PhoneNumberInput,
+  ProfileDateInput,
+  ProfileTextarea,
+  ProfileTextInput,
+} from "@/ui/components/InputWithLabel";
+import { DocumentPreview } from "@/components/onboarding/DocumentPreview";
+import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
+import { PanelWrapper } from "./utils";
+import { IconPencilMinus } from "@tabler/icons-react";
+import CountryFlag from "@/ui/components/CountryFlag";
+
+import Skeleton from "@/components/admin/eligibility-center/id/Skeleton";
+import { UseFormReturnType } from "@mantine/form";
+import { OnboardingType } from "@/lib/schema";
+import { OnboardingBusiness } from "@/lib/interface";
+import useAxios from "@/lib/hooks/useAxios";
+import useNotification from "@/lib/hooks/notification";
+
+import { Can } from "@/lib/hooks/privileges";
+
+interface ComponentProps {
+  data: OnboardingBusiness | null;
+  loading: boolean;
+  form: UseFormReturnType<OnboardingType>;
+  revalidate?: () => Promise<void>;
+}
+
+export default function CompanyProfile({
+  data,
+  loading,
+  form,
+  revalidate,
+}: ComponentProps) {
+  const [rows, setRows] = useState([1]);
+
+  const isRejected = data?.questionnaireStatus === "NOT_ELIGIBLE";
+
+  const summaryData: Record<string, string> = {
+    "Application submitted": data?.createdAt
+      ? dayjs(data?.createdAt).format("DD-MM-YYYY")
+      : "",
+    ...(data?.decision?.decidedAt
+      ? {
+          [isRejected ? "Rejected at" : "Onboarding link sent at"]:
+            dayjs(data.decision.decidedAt).format("DD-MM-YYYY"),
+        }
+      : {}),
+    ...(data?.decision?.decidedBy?.email
+      ? {
+          [isRejected ? "Rejected by" : "Onboarding link sent by"]:
+            data.decision.decidedBy.email,
+        }
+      : {}),
+    ...(isRejected && data?.decision?.reason
+      ? { "Rejection reason": data.decision.reason }
+      : {}),
+    ...(data?.onboarding?.signedUpAt
+      ? { "Customer signed up at": dayjs(data.onboarding.signedUpAt).format("DD-MM-YYYY") }
+      : {}),
+  };
+  return (
+    <PanelWrapper loading={loading} rows={rows} panelName="Company Profile">
+      <Text tt="uppercase" fz={12} fw={600} c="var(--prune-text-gray-800)">
+        Summary
+      </Text>
+      <Flex gap={{ base: 20, sm: 40 }} align="flex-start" wrap="wrap" mt={12}>
+        {Object.entries(summaryData).map(([key, value]) => (
+          <Stack key={key} gap={8} miw={120}>
+            <Text fz={12} fw={400} c="var(--prune-text-gray-600)" tt="none">
+              {key}
+            </Text>
+            <Skeleton loading={loading} w={100}>
+              <Text fz={14} fw={600} c="var(--prune-text-gray-800)">
+                {value || "N/A"}
+              </Text>
+            </Skeleton>
+          </Stack>
+        ))}
+      </Flex>
+
+      <PaperContainer title="Basic information" mt={20}>
+        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
+          <ProfileTextInput
+            label="Business Name"
+            {...form.getInputProps("businessName")}
+            placeholder={data?.businessName || ""}
+          />
+          <ProfileTextInput
+            label="Trading Name"
+            {...form.getInputProps("businessTradingName")}
+            placeholder={data?.businessTradingName || ""}
+          />
+          <ProfileTextInput
+            label="Industry"
+            {...form.getInputProps("businessIndustry")}
+            placeholder={data?.businessIndustry || ""}
+          />
+          <ProfileTextInput
+            label="Country"
+            placeholder={data?.businessCountry || ""}
+            {...form.getInputProps("businessCountry")}
+          />
+          <ProfileTextInput
+            label="Address"
+            placeholder={data?.businessAddress || ""}
+            {...form.getInputProps("businessAddress")}
+          />
+          <ProfileTextInput
+            label="Email"
+            placeholder={data?.businessEmail || ""}
+            {...form.getInputProps("businessEmail")}
+          />
+          <ProfileTextInput
+            label="Phone Number"
+            placeholder={data?.businessPhoneNumber || ""}
+            {...form.getInputProps("businessPhoneNumber")}
+          />
+        </SimpleGrid>
+
+        <ProfileTextarea
+          mt={24}
+          label="Business Description"
+          placeholder={data?.businessDescription || ""}
+          {...form.getInputProps("businessDescription")}
+        />
+      </PaperContainer>
+
+      <ContactPerson data={data} form={form} revalidate={revalidate} />
+      <CeoDetails data={data} form={form} />
+
+      <Services data={data} />
+    </PanelWrapper>
+  );
+}
+
+const ContactPerson = ({
+  data,
+  form,
+  revalidate,
+}: Omit<ComponentProps, "loading">) => {
+  const [editing, setEditing] = useState(false);
+  const { handleSuccess } = useNotification();
+
+  console.log(form.values);
+
+  // const actionNode = (
+  //   <Group gap={10}>
+  //     <SecondaryBtn
+  //       fz={12}
+  //       fw={600}
+  //       text={editing ? "Update" : "Edit"}
+  //       action={() => (editing ? queryFn() : setEditing((prev) => !prev))}
+  //       loading={loading}
+  //       leftSection={<IconPencilMinus size={16} />}
+  //     />
+  //     <PrimaryBtn fw={600} fz={12} text="Send KYC Link" />
+  //   </Group>
+  // );
+
+  return (
+    <PaperContainer
+      title="Contact Person Information"
+      mt={20}
+    >
+      <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
+        <ProfileTextInput
+          label="First Name"
+          placeholder={data?.contactPersonFirstName || ""}
+          {...form.getInputProps("contactPersonFirstName")}
+          editing={editing}
+        />
+        <ProfileTextInput
+          label="Last Name"
+          placeholder={data?.contactPersonLastName || ""}
+          {...form.getInputProps("contactPersonLastName")}
+          editing={editing}
+        />
+        <ProfileTextInput
+          label="Email"
+          placeholder={data?.contactPersonEmail || ""}
+          {...form.getInputProps("contactPersonEmail")}
+          editing={editing}
+        />
+        {editing ? (
+          <PhoneNumberInput<OnboardingType>
+            phoneNumberKey={"contactPersonPhoneNumber"}
+            countryCodeKey="contactPersonPhoneNumberCode"
+            form={form}
+          />
+        ) : (
+          <ProfileTextInput
+            label="Phone Number"
+            placeholder={data?.contactPersonPhoneNumber || ""}
+            {...form.getInputProps("contactPersonPhoneNumber")}
+            editing={editing}
+          />
+        )}
+      </SimpleGrid>
+    </PaperContainer>
+  );
+};
+
+const CeoDetails = ({ data, form }: Omit<ComponentProps, "loading">) => {
+  const [editing, setEditing] = useState(false);
+  const actionNode = (
+    <Group gap={10}>
+      <Can do="eligibility-center.edit">
+        <SecondaryBtn
+          fz={12}
+          fw={600}
+          text="Edit"
+          action={() => setEditing((prev) => !prev)}
+          leftSection={<IconPencilMinus size={16} />}
+        />
+      </Can>
+      <Can do="eligibility-center.send-links">
+        <PrimaryBtn fw={600} fz={12} text="Send KYC Link" />
+      </Can>
+    </Group>
+  );
+
+  return (
+    <PaperContainer
+      title="Ceo details"
+      actionNode={actionNode}
+      mt={20}
+      display={data?.ceoFirstName || data?.ceoLastName ? "block" : "none"}
+    >
+      <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
+        <ProfileTextInput
+          label="First Name"
+          placeholder={data?.ceoFirstName || ""}
+          {...form.getInputProps("ceoFirstName")}
+          editing={editing}
+        />
+        <ProfileTextInput
+          label="Last Name"
+          placeholder={data?.ceoLastName || ""}
+          {...form.getInputProps("ceoLastName")}
+          editing={editing}
+        />
+        <ProfileTextInput
+          label="Email"
+          placeholder={data?.ceoEmail || ""}
+          {...form.getInputProps("ceoEmail")}
+          editing={editing}
+        />
+        {/* <ProfileTextInput
+          label="Phone Number"
+          placeholder={data?.ceoPhoneNumber || ""}
+          {...form.getInputProps("ceoPhoneNumber")}
+          editing={editing}
+        /> */}
+        <ProfileDateInput
+          label="Date of Birth"
+          placeholder={`${dayjs(data?.ceoDOB).format("DD-MM-YYYY")}`}
+          editing={editing}
+          {...form.getInputProps("ceoDOB")}
+          valueFormat="DD-MM-YYYY"
+        />
+        <DocumentPreview
+          label="Identity Document"
+          title={data?.ceoIdType || ""}
+          value={data?.ceoIdUrl || ""}
+        />
+
+        {data?.ceoIdUrlBack && (
+          <DocumentPreview
+            label="Identity Document"
+            title={data?.ceoIdType || ""}
+            value={data?.ceoIdUrlBack || ""}
+          />
+        )}
+        <DocumentPreview
+          label="Proof of Address"
+          title={data?.ceoPOAType || ""}
+          value={data?.ceoPOAUrl || ""}
+        />
+      </SimpleGrid>
+    </PaperContainer>
+  );
+};
+
+interface RefOption {
+  value: string;
+  label: string;
+}
+
+const Services = ({ data }: Omit<ComponentProps, "loading" | "form">) => {
+  const [refServices, setRefServices] = React.useState<RefOption[]>([]);
+  const [refCurrencies, setRefCurrencies] = React.useState<RefOption[]>([]);
+
+  React.useEffect(() => {
+    fetchQuestionnaireReferenceData({
+        params: { include: "services,currencies" },
+      })
+      .then(({ data: res }) => {
+        setRefServices(res.data?.services ?? []);
+        setRefCurrencies(res.data?.currencies ?? []);
+      })
+      .catch(() => {});
+  }, []);
+
+  if (refServices.length === 0) return null;
+
+  return (
+    <PaperContainer title="Services" mt={20}>
+      <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 5 }} spacing={24}>
+        {refServices.map((refService) => {
+          const pickedService = data?.services?.find(
+            (s) => s.name === refService.value
+          );
+          const isServiceActive = !!pickedService;
+
+          return (
+            <Stack key={refService.value} style={{ opacity: isServiceActive ? 1 : 0.4 }}>
+              <Checkbox
+                label={refService.label}
+                checked={isServiceActive}
+                onChange={() => {}}
+                color="var(--prune-primary-500)"
+                iconColor="var(--prune-text-gray-700)"
+              />
+              <Text fz={12} fw={400} c="var(--prune-text-gray-400)">
+                Account Type:
+              </Text>
+              <Stack gap={8}>
+                {refCurrencies.map((refCurrency) => {
+                  const isCurrencyActive =
+                    isServiceActive &&
+                    !!pickedService?.currencies.includes(refCurrency.value);
+                  return (
+                    <Group
+                      key={refCurrency.value}
+                      gap={8}
+                      style={{ opacity: isCurrencyActive ? 1 : 0.3 }}
+                    >
+                      <CountryFlag code={refCurrency.value} size={16} />
+                      <Text fz={14} fw={500} c="var(--prune-text-gray-500)">
+                        {refCurrency.value}
+                      </Text>
+                    </Group>
+                  );
+                })}
+              </Stack>
+            </Stack>
+          );
+        })}
+      </SimpleGrid>
+    </PaperContainer>
+  );
+};
+

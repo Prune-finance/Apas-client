@@ -1,5 +1,7 @@
 "use client";
 
+import { enableAccountIssuance, sendRegistrationLink, setCompanyTrustKyc, toggleCompanyStatus } from "@/lib/api/businesses";
+import { approveOnboardingBusiness, rejectOnboardingBusiness } from "@/lib/api/eligibility";
 import {
   Button,
   Group,
@@ -32,14 +34,14 @@ import {
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import styles from "@/ui/styles/singlebusiness.module.scss";
-import viewStyles from "./view.module.scss";
+import viewStyles from "@/components/admin/eligibility-center/styles/id/business/view.module.scss";
 
-import Business from "../../../businesses/[id]/(tabs)/business";
-import Documents from "../../../businesses/[id]/(tabs)/documents";
-import Directors from "../../../businesses/[id]/(tabs)/directors";
-import Shareholders from "../../../businesses/[id]/(tabs)/shareholder";
-import Accounts from "../../../businesses/[id]/(tabs)/accounts";
-import Keys from "../../../businesses/[id]/(tabs)/keys";
+import Business from "@/components/admin/businesses/id/tabs/business";
+import Documents from "@/components/admin/businesses/id/tabs/documents";
+import Directors from "@/components/admin/businesses/id/tabs/directors";
+import Shareholders from "@/components/admin/businesses/id/tabs/shareholder";
+import Accounts from "@/components/admin/businesses/id/tabs/accounts";
+import Keys from "@/components/admin/businesses/id/tabs/keys";
 
 import { useBusinessDetail, useBusinessServices } from "@/lib/hooks/businesses";
 import useNotification from "@/lib/hooks/notification";
@@ -49,29 +51,26 @@ import { BadgeComponent } from "@/ui/components/Badge";
 import { useDisclosure } from "@mantine/hooks";
 import ModalComponent from "@/ui/components/Modal";
 import { BackBtn, PrimaryBtn } from "@/ui/components/Buttons";
-import { Requests } from "../../../businesses/[id]/(tabs)/requests";
-import createAxiosInstance from "@/lib/axios";
+import { Requests } from "@/components/admin/businesses/id/tabs/requests";
 import {
   HoldUpModal,
   RejectBusinessModal,
   ChooseTierModal,
   ActivationSuccessModal,
 } from "@/ui/section/eligibility-center/Modals";
-import ApplicationOverview from "../../../businesses/[id]/(tabs)/application-overview";
-import CeoOverview from "../../../businesses/[id]/(tabs)/ceo-overview";
-import OnboardingDocuments from "../../../businesses/[id]/(tabs)/onboarding-documents";
-import OnboardingDirectors from "../../../businesses/[id]/(tabs)/onboarding-directors";
-import OnboardingShareholders from "../../../businesses/[id]/(tabs)/onboarding-shareholders";
+import ApplicationOverview from "@/components/admin/businesses/id/tabs/application-overview";
+import CeoOverview from "@/components/admin/businesses/id/tabs/ceo-overview";
+import OnboardingDocuments from "@/components/admin/businesses/id/tabs/onboarding-documents";
+import OnboardingDirectors from "@/components/admin/businesses/id/tabs/onboarding-directors";
+import OnboardingShareholders from "@/components/admin/businesses/id/tabs/onboarding-shareholders";
 
 import { Can } from "@/lib/hooks/privileges";
-const questAxios = createAxiosInstance("questionnaire");
 
 export default function SingleEligibilityBusiness() {
   const params = useParams<{ id: string }>();
   const { loading, business: detail, revalidate } = useBusinessDetail(params.id);
   const business = detail?.company ?? null;
   const userCount = detail?.counts?.users ?? 0;
-  const axios = createAxiosInstance("auth");
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab")?.toLowerCase() || "business";
   const backHref = searchParams.get("back") ?? "/admin/eligibility-center?tab=onboarding";
@@ -100,9 +99,7 @@ export default function SingleEligibilityBusiness() {
     if (!detail?.reference) return;
     setProcessingRejectBiz(true);
     try {
-      await questAxios.post(
-        `/business/onboarding/admin/${detail.reference}/reject`,
-        { reason }
+      await rejectOnboardingBusiness(detail.reference, { reason }
       );
       closeRejectBiz();
       revalidate();
@@ -117,9 +114,7 @@ export default function SingleEligibilityBusiness() {
     if (!detail?.reference) return;
     setProcessingActivate(true);
     try {
-      await questAxios.post(
-        `/business/onboarding/admin/${detail.reference}/approve`,
-        { tier }
+      await approveOnboardingBusiness(detail.reference, { tier }
       );
       // the activation link goes to the contact person, not the business inbox
       const email =
@@ -159,7 +154,7 @@ export default function SingleEligibilityBusiness() {
     setProcessingTrust(true);
     try {
       const currentState = business?.kycTrusted;
-      await axios.post(`/admin/company/kyc/${params.id}`, { trustKyc: !currentState });
+      await setCompanyTrustKyc(params.id, { trustKyc: !currentState });
       revalidate();
       handleSuccess("Action Completed", `This business is ${currentState ? "not trusted" : "now trusted"}`);
       closeTrust();
@@ -173,7 +168,7 @@ export default function SingleEligibilityBusiness() {
   const sendActivationLink = async () => {
     setProcessingLink(true);
     try {
-      await axios.post(`/admin/registration-link`, {
+      await sendRegistrationLink({
         email: business?.contactEmail,
         companyId: business?.id,
       });
@@ -189,7 +184,7 @@ export default function SingleEligibilityBusiness() {
   const enableIssuedAccount = async () => {
     setProcessingAccounts(true);
     try {
-      await axios.post(`/admin/business/${params.id}/account-issuance/enable`, {});
+      await enableAccountIssuance(params.id, {});
       handleSuccess("Successful", `You have successfully enabled issued accounts service for this business.`);
       revalidate();
       revalidateServices();
@@ -203,7 +198,7 @@ export default function SingleEligibilityBusiness() {
   const toggleBusinessActivation = async () => {
     setProcessingActive(true);
     try {
-      await axios.post(`/admin/company/${params.id}/toggle-status`, {});
+      await toggleCompanyStatus(params.id, {});
       handleSuccess("Action Completed", `Company status updated`);
       revalidate();
       close();

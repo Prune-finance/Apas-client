@@ -29,6 +29,7 @@ import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { useParams, useRouter } from "next/navigation";
 import { SearchInput } from "@/ui/components/Inputs";
 import { useDebouncedValue } from "@mantine/hooks";
+import { updateRole } from "@/lib/api/roles";
 
 function UpdateRole() {
   const { id } = useParams<{ id: string }>();
@@ -76,8 +77,7 @@ function UpdateRole() {
   }, [permissions, role]);
 
   const { queryFn: handleSubmit, loading: processing } = useAxios({
-    baseURL: "auth",
-    endpoint: `roles/${id}`,
+    request: (config) => updateRole(id, config),
     method: "PATCH",
     body: {
       permissions: form.values.permissions.flatMap((p) =>

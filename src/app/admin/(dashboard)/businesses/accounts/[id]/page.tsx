@@ -1,5 +1,6 @@
 "use client";
 
+import { updateAdminAccountStatus } from "@/lib/api/accounts";
 import { useParams, useSearchParams } from "next/navigation";
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
@@ -25,7 +26,6 @@ import { IconBrandLinktree } from "@tabler/icons-react";
 import useNotification from "@/lib/hooks/notification";
 import dayjs from "dayjs";
 import PaginationComponent from "@/ui/components/Pagination";
-import createAxiosInstance from "@/lib/axios";
 import { calculateTotalPages } from "@/lib/utils";
 
 export default function Account() {
@@ -34,7 +34,6 @@ export default function Account() {
   const [limit, setLimit] = useState<string | null>("10");
 
   const searchParams = useSearchParams();
-  const axios = createAxiosInstance("accounts");
 
   const {
     status,
@@ -117,7 +116,7 @@ export default function Account() {
         requestForm.values;
 
       const path = freeze ? "freeze" : "unfreeze";
-      await axios.patch(`/admin/accounts/${id}/${path}`, {
+      await updateAdminAccountStatus(id, path, {
         reason,
         ...(supportingDocumentName && { supportingDocumentName }),
         ...(supportingDocumentUrl && { supportingDocumentUrl }),

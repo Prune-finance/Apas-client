@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchPayoutAccountTransactions } from "@/lib/api/transactions";
 import {
   useBusinessDefaultAccount,
   useBusinessPayoutAccount,
@@ -87,8 +88,7 @@ export default function BusinessPayoutAccount() {
     meta,
     loading: loadingTrx,
   } = useAxios<TransactionType[], Meta>({
-    baseURL: "accounts",
-    endpoint: `/admin/accounts/business/payout-account/${account?.id}/transactions`,
+    request: (config) => fetchPayoutAccountTransactions(account?.id, config),
     params: param,
     enabled: !!!account?.id,
     dependencies: [...Object.values(param), account?.id],

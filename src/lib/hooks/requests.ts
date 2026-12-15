@@ -1,15 +1,12 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useState, useEffect, useMemo } from "react";
-import createAxiosInstance from "@/lib/axios";
 
 import { IParams } from "@/lib/schema";
 import { BusinessData } from "./businesses";
 import { sanitizedQueryParams, sanitizeURL } from "../utils";
 import useAxios from "./useAxios";
+import { fetchAccountRequests, fetchAdminCurrencyAccountRequests, fetchAdminDebitRequests, fetchAdminPayoutRequests, fetchAdminRequest, fetchAdminRequestList, fetchAdminRequests, fetchAdminTransactionRequests, fetchBusinessDebitRequests, fetchBusinessRequests, fetchBusinessRequestsByType, fetchBusinessesWithAccountRequests, fetchBusinessesWithDebitRequests, fetchCurrencyAccountRequests, fetchDebitRequests, fetchKeyRequest, fetchKeyRequests, fetchPayoutTransactionRequests, fetchRequestById } from "@/lib/api/requests";
 
-const acctAxiosInstance = createAxiosInstance("accounts");
-const authAxiosInstance = createAxiosInstance("auth");
-const payoutAxiosInstance = createAxiosInstance("payouts");
 
 export function useRequests(customParams: IParams = {}, id: string = "") {
   const [requests, setRequests] = useState<RequestData[]>([]);
@@ -58,7 +55,7 @@ export function useRequests(customParams: IParams = {}, id: string = "") {
       // const status = query ? `?status=${query}` : "";
       const params = new URLSearchParams(obj as Record<string, string>);
 
-      const { data } = await acctAxiosInstance.get(`/admin/${path}`, {
+      const { data } = await fetchAdminRequestList(path, {
         params,
       });
 
@@ -145,7 +142,7 @@ export function useAllRequests(customParams: IParams = {}) {
       // const status = query ? `?status=${query}` : "";
       const params = new URLSearchParams(obj as Record<string, string>);
 
-      const { data } = await acctAxiosInstance.get(`/admin/requests/all`, {
+      const { data } = await fetchAdminRequests({
         params,
       });
 
@@ -233,12 +230,9 @@ export function useCurrencyRequests(
     setLoading(true);
     try {
       const params = new URLSearchParams(obj as Record<string, string>);
-      const { data } = await acctAxiosInstance.get(
-        `/currency-accounts/requests/admin-get-business-currency-account-requests?type=${location}`,
-        {
+      const { data } = await fetchAdminCurrencyAccountRequests(location, {
           params,
-        }
-      );
+        });
 
       setMeta(data.meta);
       setCurrencyRequests(data.data);
@@ -320,12 +314,9 @@ export function useBusinessCurrencyRequests(customParams: IParams = {}) {
     setLoading(true);
     try {
       const params = new URLSearchParams(obj as Record<string, string>);
-      const { data } = await acctAxiosInstance.get(
-        `/currency-accounts/requests/get-business-currency-account-requests`,
-        {
+      const { data } = await fetchCurrencyAccountRequests({
           params,
-        }
-      );
+        });
       setMeta(data.meta);
       setCurrencyRequests(data.data);
     } catch (error) {
@@ -387,12 +378,9 @@ export function useAllCompanyRequests(
     try {
       const params = new URLSearchParams(obj as Record<string, string>);
 
-      const { data } = await acctAxiosInstance.get(
-        `/admin/business/${businessId}/requests/all`,
-        {
+      const { data } = await fetchBusinessRequests(businessId, {
           params,
-        }
-      );
+        });
 
       setMeta(data.meta);
       setRequests(data.data);
@@ -472,12 +460,9 @@ export function usePayoutTransactionRequests(customParams: IParams = {}) {
     try {
       const params = new URLSearchParams(obj as Record<string, string>);
 
-      const { data } = await payoutAxiosInstance.get(
-        `/admin/transaction/requests`,
-        {
+      const { data } = await fetchAdminTransactionRequests({
           params,
-        }
-      );
+        });
 
       setMeta(data.meta);
       setRequests(data.data);
@@ -523,8 +508,7 @@ export function useUserPayoutTransactionRequests(customParams: IParams = {}) {
     loading,
     queryFn: revalidate,
   } = useAxios<PayoutTransactionRequest[], Meta>({
-    endpoint: `/payout/transaction/requests`,
-    baseURL: "payouts",
+    request: (config) => fetchPayoutTransactionRequests(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });
@@ -539,7 +523,7 @@ export function useSingleRequest(id: string) {
   async function fetchRequest() {
     setLoading(true);
     try {
-      const { data } = await acctAxiosInstance.get(`/admin/requests/${id}`);
+      const { data } = await fetchAdminRequest(id);
 
       setRequest(data.data);
     } catch (error) {
@@ -568,8 +552,7 @@ export function useSingleRequest(id: string) {
 export function useUserRequests(customParams: IParams = {}) {
   const { data, meta, loading, queryFn } = useAxios<RequestData[], RequestMeta>(
     {
-      endpoint: "/accounts/dashboard/requests",
-      baseURL: "accounts",
+      request: (config) => fetchAccountRequests(config),
       params: sanitizedQueryParams(customParams),
       dependencies: [sanitizeURL(customParams)],
     }
@@ -585,7 +568,7 @@ export function useSingleUserRequest(id: string) {
   async function fetchRequest() {
     setLoading(true);
     try {
-      const { data } = await acctAxiosInstance.get(`/requests/${id}`);
+      const { data } = await fetchRequestById(id);
 
       setRequest(data.data);
     } catch (error) {
@@ -631,7 +614,7 @@ export function useDebitRequests(customParams: IDebitRequest = {}) {
     const params = new URLSearchParams(obj as Record<string, string>);
     setLoading(true);
     try {
-      const { data } = await payoutAxiosInstance.get(`/admin/debit/requests`, {
+      const { data } = await fetchAdminDebitRequests({
         params,
       });
 
@@ -678,7 +661,7 @@ export function usePayoutRequests(customParams: IDebitRequest = {}) {
     const params = new URLSearchParams(obj as Record<string, string>);
     setLoading(true);
     try {
-      const { data } = await acctAxiosInstance.get(`/admin/requests/payout`, {
+      const { data } = await fetchAdminPayoutRequests({
         params,
       });
 
@@ -734,12 +717,9 @@ export function useCompanyWithAccountRequests(customParams: IParams = {}) {
     const params = new URLSearchParams(obj as Record<string, string>);
     setLoading(true);
     try {
-      const { data } = await authAxiosInstance.get(
-        `/admin/businesses/account-requests`,
-        {
+      const { data } = await fetchBusinessesWithAccountRequests({
           params,
-        }
-      );
+        });
 
       setBusinesses(data.data);
       setMeta(data.meta);
@@ -793,12 +773,9 @@ export function useCompanyWithDebitRequests(customParams: IParams = {}) {
     const params = new URLSearchParams(obj as Record<string, string>);
     setLoading(true);
     try {
-      const { data } = await authAxiosInstance.get(
-        `/admin/businesses/debit-requests`,
-        {
+      const { data } = await fetchBusinessesWithDebitRequests({
           params,
-        }
-      );
+        });
 
       setBusinesses(data.data);
       setMeta(data.meta);
@@ -858,12 +835,9 @@ export function useCompanyDebitRequests(
       //   { headers: { Authorization: `Bearer ${Cookies.get("auth")}` } }
       // );
 
-      const { data } = await payoutAxiosInstance.get(
-        `/admin/debit/${id}/requests`,
-        {
+      const { data } = await fetchBusinessDebitRequests(id, {
           params,
-        }
-      );
+        });
 
       setRequests(data.data);
       setMeta(data.meta as RequestMeta);
@@ -911,12 +885,9 @@ export function useLiveKeyRequests(customParams: IParams = {}) {
     try {
       const params = new URLSearchParams(obj as Record<string, string>);
 
-      const { data: res } = await authAxiosInstance.get(
-        `/admin/keys/requests`,
-        {
+      const { data: res } = await fetchKeyRequests({
           params,
-        }
-      );
+        });
 
       setRequests(res.data);
       setMeta(res.meta);
@@ -948,9 +919,7 @@ export function useSingleLiveKeyRequests(id: string) {
   async function fetchAccounts() {
     setLoading(true);
     try {
-      const { data: res } = await authAxiosInstance.get(
-        `/admin/keys/requests/${id}`
-      );
+      const { data: res } = await fetchKeyRequest(id);
 
       setRequests(res.data);
     } catch (error) {
@@ -1001,12 +970,9 @@ export function useCompanyRequests(
     try {
       const path = all ? "/all" : "";
 
-      const { data } = await acctAxiosInstance.get(
-        `/admin/business/${id}/requests${path}`,
-        {
+      const { data } = await fetchBusinessRequestsByType(id, path, {
           params,
-        }
-      );
+        });
 
       setRequests(data.data);
       setMeta(data.meta);
@@ -1062,8 +1028,7 @@ export function useUserDebitRequests(customParams: IParams = {}) {
     DebitRequest[],
     RequestMeta
   >({
-    endpoint: `/payout/debit/requests`,
-    baseURL: "payouts",
+    request: (config) => fetchDebitRequests(config),
     params: sanitizedQueryParams(customParams),
     dependencies: [sanitizeURL(customParams)],
   });

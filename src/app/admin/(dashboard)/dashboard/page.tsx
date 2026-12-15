@@ -63,7 +63,7 @@ import { AmountGroup } from "@/ui/components/AmountGroup";
 import { BadgeComponent } from "@/ui/components/Badge";
 import { IssuedTransactionTableRows } from "@/ui/components/TableRows";
 import Transaction from "@/lib/store/transaction";
-import { TransactionDrawer } from "@/app/(dashboard)/transactions/drawer";
+import { TransactionDrawer } from "@/components/transactions/drawer";
 
 export default function Home() {
   const [chartFrequency, setChartFrequency] = useState("Monthly");

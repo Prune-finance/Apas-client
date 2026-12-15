@@ -1,5 +1,6 @@
 "use client";
 
+import { createBusinessProfile } from "@/lib/api/eligibility";
 import { businessIndustries } from "@/lib/static";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import {
@@ -74,8 +75,7 @@ function EligibilityCenterNew() {
   } = form.values;
 
   const { queryFn, loading } = useAxios<Partial<OnboardingBusinessData>>({
-    baseURL: "auth",
-    endpoint: "/admin/onboardings/create-business-profile",
+    request: (config) => createBusinessProfile(config),
     method: "POST",
     body: {
       ...rest,

@@ -25,7 +25,7 @@ import {
 // UI Imports
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import ModalComponent from "@/ui/components/Modal";
-import styles from "./styles.module.scss";
+import styles from "@/components/account-requests/styles/styles.module.scss";
 
 // Asset Imports
 import { Suspense, useState } from "react";
@@ -37,19 +37,17 @@ import Filter from "@/ui/components/Filter";
 import { BadgeComponent } from "@/ui/components/Badge";
 import EmptyTable from "@/ui/components/EmptyTable";
 import PaginationComponent from "@/ui/components/Pagination";
-import { AccountRequestsDrawer } from "./drawer";
+import { AccountRequestsDrawer } from "@/components/account-requests/drawer";
 import { SearchInput, SelectBox, TextBox } from "@/ui/components/Inputs";
 import { filteredSearch } from "@/lib/search";
 import { TableComponent } from "@/ui/components/Table";
 import { SecondaryBtn } from "@/ui/components/Buttons";
 import { getUserType } from "@/lib/utils";
-import createAxiosInstance from "@/lib/axios";
 import { usePaginationReset } from "@/lib/hooks/pagination-reset";
 import TabsComponent from "@/ui/components/Tabs";
 import AccountRequestIcon from "@/assets/img/account-req-icon.png";
-import AdditionalCurrency from "./AdditionalCurrency";
-
-const axios = createAxiosInstance("accounts");
+import AdditionalCurrency from "@/components/account-requests/AdditionalCurrency";
+import { cancelAccountRequest } from "@/lib/api/account-requests";
 
 function AccountRequests() {
   const searchParams = useSearchParams();
@@ -100,7 +98,7 @@ function AccountRequests() {
   const cancelRequest = async (id: string) => {
     setProcessing(true);
     try {
-      await axios.patch(`/accounts/requests/${id}/cancel`, {});
+      await cancelAccountRequest(id);
 
       revalidate();
       handleSuccess("Action Completed", "Account frozen");

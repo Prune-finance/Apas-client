@@ -1,5 +1,6 @@
 "use client";
 
+import { respondToKeyRequest } from "@/lib/api/requests";
 import { getInitials } from "@/lib/utils";
 import { BadgeComponent } from "@/ui/components/Badge";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
@@ -32,7 +33,7 @@ import {
   BusinessFilterType,
   businessFilterValues,
   businessFilterSchema,
-} from "../../../businesses/schema";
+} from "@/lib/data/admin/businesses/schema";
 import { IconCheck, IconListTree, IconX } from "@tabler/icons-react";
 import useNotification from "@/lib/hooks/notification";
 import { TableComponent } from "@/ui/components/Table";
@@ -40,9 +41,7 @@ import EmptyTable from "@/ui/components/EmptyTable";
 import Filter from "@/ui/components/Filter";
 import PaginationComponent from "@/ui/components/Pagination";
 import ModalComponent from "@/ui/components/Modal";
-import axios from "axios";
 import { parseError } from "@/lib/actions/auth";
-import Cookies from "js-cookie";
 import { useSingleLiveKeyRequests } from "@/lib/hooks/requests";
 import { useSingleBusiness } from "@/lib/hooks/businesses";
 
@@ -108,10 +107,7 @@ export default function SingleLiveKey() {
   const completeRequest = async (type: "approve" | "reject") => {
     setProcessing(true);
     try {
-      await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/admin/keys/requests/${id}/${type}`,
-        {},
-        { headers: { Authorization: `Bearer ${Cookies.get("auth")}` } }
+      await respondToKeyRequest(id, type, {}
       );
 
       //    await revalidate();

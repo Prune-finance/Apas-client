@@ -1,5 +1,6 @@
 "use client";
 
+import { exportRatePairs, updateRatePairStatus } from "@/lib/api/rates";
 import { useState } from "react";
 import Link from "next/link";
 import { ActionIcon, Badge, Box, Flex, Group, Menu, SimpleGrid, Skeleton, Switch, TableTd, TableTr, Text, Title } from "@mantine/core";
@@ -78,7 +79,7 @@ export default function RatePage() {
   const setEnabled = async (row: RatePairRow, enabled: boolean, reason?: string) => {
     setToggling(row.id);
     try {
-      await ratesAxios.patch(`/pairs/${row.id}/status`, { enabled, ...(reason ? { reason } : {}) });
+      await updateRatePairStatus(row.id, { enabled, ...(reason ? { reason } : {}) });
       handleSuccess(enabled ? "Pair enabled" : "Pair disabled", `${row.code} is now ${enabled ? "enabled" : "disabled"}.`);
       setDisableTarget(null);
       setEnableTarget(null);
@@ -94,7 +95,7 @@ export default function RatePage() {
   const exportFile = async () => {
     setExporting(true);
     try {
-      const { data } = await ratesAxios.get("/pairs/export", {
+      const { data } = await exportRatePairs({
         params: Object.fromEntries(
           Object.entries({ ...appliedFilters, search: debouncedSearch.trim() }).filter(([, v]) => v)
         ),

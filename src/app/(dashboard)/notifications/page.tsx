@@ -6,17 +6,16 @@ import { Flex, TabsPanel, Title } from "@mantine/core";
 import { DatePickerInput, DatesRangeValue } from "@mantine/dates";
 import { IconCalendarMonth, IconChecks } from "@tabler/icons-react";
 import { useState } from "react";
-import { AllNotification } from "./(tabs)/All";
-import { UnreadNotification } from "./(tabs)/Unread";
-import { ReadNotification } from "./(tabs)/Read";
+import { AllNotification } from "@/components/notifications/tabs/All";
+import { UnreadNotification } from "@/components/notifications/tabs/Unread";
+import { ReadNotification } from "@/components/notifications/tabs/Read";
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
 import { useDebouncedValue } from "@mantine/hooks";
-import createAxiosInstance from "@/lib/axios";
+import { markAllNotificationsRead } from "@/lib/api/notifications";
 
 export default function UserNotification() {
   const [processing, setProcessing] = useState(false);
-  const axios = createAxiosInstance("auth");
   const initialDateRange: [Date | null, Date | null] = [null, null];
   const [dateRange, setDateRange] = useState<DatesRangeValue>(initialDateRange);
   const [debouncedDateRange] = useDebouncedValue(dateRange, 1000);
@@ -26,7 +25,7 @@ export default function UserNotification() {
   const markAllNotificationAsRead = async () => {
     setProcessing(true);
     try {
-      await axios.patch(`/notifications/mark-all-as-read`, {});
+      await markAllNotificationsRead();
 
       handleSuccess(
         "Mark All Notifications",

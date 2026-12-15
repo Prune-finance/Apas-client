@@ -6,10 +6,10 @@ import { Suspense } from "react";
 import styles from "@/ui/styles/accounts.module.scss";
 import TabsComponent from "@/ui/components/Tabs";
 import { useRouter, useSearchParams } from "next/navigation";
-import IssuedAccounts from "./(tabs)/issued";
-import BusinessAccounts from "./(tabs)/default";
-import PayoutAccounts from "./(tabs)/payout";
-import AllAccounts from "./(tabs)/all";
+import IssuedAccounts from "@/components/admin/accounts/tabs/issued";
+import BusinessAccounts from "@/components/admin/accounts/tabs/default";
+import PayoutAccounts from "@/components/admin/accounts/tabs/payout";
+import AllAccounts from "@/components/admin/accounts/tabs/all";
 
 function Accounts() {
   const searchParams = useSearchParams();

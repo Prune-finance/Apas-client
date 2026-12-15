@@ -1,8 +1,9 @@
 "use client";
 
+import { resetBusinessUserPassword, updateBusinessUser, updateBusinessUserStatus } from "@/lib/api/admins";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import { useParams } from "next/navigation";
-import styles from "../../../styles.module.scss";
+import styles from "@/components/admin/users/styles/styles.module.scss";
 import {
   Divider,
   Grid,
@@ -22,7 +23,7 @@ import { BackBtn, PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { BadgeComponent } from "@/ui/components/Badge";
 import { useSingleBusiness } from "@/lib/hooks/businesses";
 import ModalComponent from "@/ui/components/Modal";
-import UpdateModal from "../../../modals/modal";
+import UpdateModal from "@/components/admin/users/modals/modal";
 import {
   IconFileUnknown,
   IconPencilMinus,
@@ -35,8 +36,6 @@ import { useForm, zodResolver } from "@mantine/form";
 import { newAdmin, validateNewAdmin } from "@/lib/schema";
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
-import axios from "axios";
-import Cookies from "js-cookie";
 import { notifications } from "@mantine/notifications";
 
 import { Can } from "@/lib/hooks/privileges";
@@ -95,10 +94,7 @@ export default function SingleUser() {
     try {
       const path = user?.status === "ACTIVE" ? "deactivate" : "activate";
 
-      await axios.patch(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/admin/businesses/${params.id}/users/${params.userId}/${path}`,
-        { reason },
-        { headers: { Authorization: `Bearer ${Cookies.get("auth")}` } }
+      await updateBusinessUserStatus(params.id, params.userId, path, { reason }
       );
 
       closeDeactivate();
@@ -122,10 +118,7 @@ export default function SingleUser() {
 
     try {
       const { firstName, lastName, email, role } = form.values;
-      await axios.patch(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/admin/businesses/${params.id}/users/${params.userId}/update`,
-        { firstName, lastName, email },
-        { headers: { Authorization: `Bearer ${Cookies.get("auth")}` } }
+      await updateBusinessUser(params.id, params.userId, { firstName, lastName, email }
       );
 
       handleSuccess(
@@ -144,10 +137,7 @@ export default function SingleUser() {
   const handleResetPassword = async () => {
     setProcessing(true);
     try {
-      await axios.post(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/admin/businesses/${params.id}/users/${params.userId}/request-password-reset`,
-        { email: user?.email },
-        { headers: { Authorization: `Bearer ${Cookies.get("auth")}` } }
+      await resetBusinessUserPassword(params.id, params.userId, { email: user?.email }
       );
 
       handleSuccess(

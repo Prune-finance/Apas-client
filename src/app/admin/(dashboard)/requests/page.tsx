@@ -6,7 +6,7 @@ import { Text } from "@mantine/core";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import styles from "@/ui/styles/accounts.module.scss";
 
-import TabsContainer from "./tabs";
+import TabsContainer from "@/components/admin/requests/RequestTabs";
 
 const switzer = localFont({
   src: "../../../../assets/fonts/Switzer-Regular.woff2",

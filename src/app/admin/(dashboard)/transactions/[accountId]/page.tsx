@@ -25,14 +25,14 @@ import advancedFormat from "dayjs/plugin/advancedFormat";
 
 dayjs.extend(advancedFormat);
 import { useState } from "react";
-import styles from "../styles.module.scss";
+import styles from "@/components/admin/transactions/styles/styles.module.scss";
 
 import { useParams, useSearchParams } from "next/navigation";
 import { useSingleAccountByIBAN } from "@/lib/hooks/accounts";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import { IssuedAccountTableHeaders } from "@/lib/static";
 import { useSingleBusiness } from "@/lib/hooks/businesses";
-import { TransactionDrawer } from "@/app/(dashboard)/transactions/drawer";
+import { TransactionDrawer } from "@/components/transactions/drawer";
 import Link from "next/link";
 import { IssuedTransactionTableRows } from "@/ui/components/TableRows";
 

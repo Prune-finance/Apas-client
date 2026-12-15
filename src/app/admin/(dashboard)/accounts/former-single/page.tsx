@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import Image from "next/image";
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
-import styles from "./styles.module.scss";
+import styles from "@/components/admin/accounts/styles/former-single/styles.module.scss";
 import {
   Box,
   Button,

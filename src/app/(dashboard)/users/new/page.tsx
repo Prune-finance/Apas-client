@@ -13,7 +13,7 @@ import {
   Textarea,
   TextInput,
 } from "@mantine/core";
-import styles from "../styles.module.scss";
+import styles from "@/components/users/styles/styles.module.scss";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import { useUserPermissionsByCategory, Permission } from "@/lib/hooks/roles";
 import { useForm, zodResolver } from "@mantine/form";
@@ -24,7 +24,8 @@ import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { useRouter } from "next/navigation";
 import { SearchInput } from "@/ui/components/Inputs";
 import { useDebouncedValue } from "@mantine/hooks";
-import { HeaderAndSubtitle } from "../HeaderAndSubtitle";
+import { HeaderAndSubtitle } from "@/components/users/HeaderAndSubtitle";
+import { createRole } from "@/lib/api/roles";
 
 function New() {
   const [rolesState, setRolesState] = useState<string | null>("");
@@ -69,8 +70,7 @@ function New() {
   }, [permissions]);
 
   const { queryFn: handleSubmit, loading: processing } = useAxios({
-    baseURL: "auth",
-    endpoint: "roles",
+    request: (config) => createRole(config),
     method: "POST",
     body: {
       title: form.values.title,

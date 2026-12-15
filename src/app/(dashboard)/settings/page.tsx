@@ -22,11 +22,11 @@ import {
 
 import { useRouter, useSearchParams } from "next/navigation";
 
-import styles from "./styles.module.scss";
+import styles from "@/components/settings/styles/styles.module.scss";
 
 import { useUsers } from "@/lib/hooks/admins";
 import { useDisclosure } from "@mantine/hooks";
-import ModalComponent from "./modal";
+import ModalComponent from "@/components/settings/modal";
 import { useForm, zodResolver } from "@mantine/form";
 import {
   newUser,
@@ -36,15 +36,13 @@ import {
   validatePasswordChange,
 } from "@/lib/schema";
 import { Suspense, useMemo, useState } from "react";
-import Keys from "./(tabs)/keys";
+import Keys from "@/components/settings/tabs/keys";
 import useNotification from "@/lib/hooks/notification";
-import Pricing from "./(tabs)/pricing";
-import TransactionPin from "./(tabs)/pin";
+import Pricing from "@/components/settings/tabs/pricing";
+import TransactionPin from "@/components/settings/tabs/pin";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 
-import createAxiosInstance from "@/lib/axios";
-
-const axios = createAxiosInstance("auth");
+import { inviteUser, changePassword } from "@/lib/api/settings";
 
 function Users() {
   const router = useRouter();
@@ -89,7 +87,7 @@ function Users() {
         return;
       }
 
-      await axios.post(`/auth/users/add`, { email: form.values.email });
+      await inviteUser({ email: form.values.email });
 
       revalidate();
       close();
@@ -117,7 +115,7 @@ function Users() {
         );
       }
 
-      await axios.patch(`/auth/change-password`, passwordForm.values);
+      await changePassword(passwordForm.values);
 
       handleSuccess("Action Successful", "Your password has been updated");
     } catch (error) {

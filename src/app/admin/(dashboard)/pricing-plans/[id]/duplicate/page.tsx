@@ -1,5 +1,6 @@
 "use client";
 
+import { createPricingPlan } from "@/lib/api/pricingPlans";
 import { BackBtn, PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import { MultiSelectCreatable } from "@/ui/components/SelectCreatable";
@@ -26,12 +27,10 @@ import { useEffect, useState } from "react";
 
 import { parseError } from "@/lib/actions/auth";
 import { useSinglePricingPlan } from "@/lib/hooks/pricing-plan";
-import classes from "@/app/admin/(dashboard)/pricing-plans/styles.module.scss";
-import createAxiosInstance from "@/lib/axios";
+import classes from "@/components/admin/pricing-plans/styles/styles.module.scss";
 
 export default function EditPlan() {
   const params = useParams<{ id: string }>();
-  const axios = createAxiosInstance("auth");
   const [opened, { open, close }] = useDisclosure(false);
   const { handleError, handleSuccess } = useNotification();
   const { push } = useRouter();
@@ -70,7 +69,7 @@ export default function EditPlan() {
     setProcessing(true);
     const { description, ...rest } = form.values;
     try {
-      await axios.post(`/admin/pricing-plan`, {
+      await createPricingPlan({
         ...rest,
         features: selectedValues,
       });

@@ -15,7 +15,7 @@
     opacity: 1;
     transform: translateY(0);
     pointer-events: none;
-    transition: transform 180ms ease, color 180ms ease;
+    transition: transform 180ms ease, color 180ms ease, font-size 180ms ease;
     // empty field: the label stands in for the placeholder, so it matches
     // the typed text (14px)
     font-size: 14px !important;
@@ -51,7 +51,9 @@
   }
 
   .root:has(.label):has(:is(.input, .textarea):not(:placeholder-shown)) {
+    // filled: the label floats up and shrinks to 12px
     .label {
+      font-size: 12px !important;
       color: var(--prune-text-gray-500);
       transform: translateY(-11px);
     }

@@ -5,13 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Transaction from "@/lib/store/transaction";
 import { Suspense, useState } from "react";
 
-import { TransactionDrawer } from "@/app/(dashboard)/transactions/drawer";
+import { TransactionDrawer } from "@/components/transactions/drawer";
 import TabsComponent from "@/ui/components/Tabs";
 
-import { BusinessAccountTransactions } from "./(tabs)/business";
-import { IssuedAccountTransactions } from "./(tabs)/issued";
-import { PayoutAccountTransactions } from "./(tabs)/payout";
-import { AllAccountTransactions } from "./(tabs)/all";
+import { BusinessAccountTransactions } from "@/components/admin/transactions/tabs/business";
+import { IssuedAccountTransactions } from "@/components/admin/transactions/tabs/issued";
+import { PayoutAccountTransactions } from "@/components/admin/transactions/tabs/payout";
+import { AllAccountTransactions } from "@/components/admin/transactions/tabs/all";
 
 function TransactionForAccount() {
   const searchParams = useSearchParams();

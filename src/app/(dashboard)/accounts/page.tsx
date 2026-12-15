@@ -18,7 +18,7 @@ import {
 import { Text } from "@mantine/core";
 import { TableTr, TableTd } from "@mantine/core";
 
-import styles from "./styles.module.scss";
+import styles from "@/components/accounts/styles/styles.module.scss";
 import {
   IconBrandLinktree,
   IconX,
@@ -29,7 +29,7 @@ import {
   IconInfoCircle,
 } from "@tabler/icons-react";
 
-import ModalComponent from "./modal";
+import ModalComponent from "@/components/accounts/modal";
 import {
   useUserAccounts,
   useUserCurrencyAccount,
@@ -43,7 +43,7 @@ import { validateRequest } from "@/lib/schema";
 import { FilterValues, FilterSchema, FilterType } from "@/lib/schema";
 import { useRouter, useSearchParams } from "next/navigation";
 import Filter from "@/ui/components/Filter";
-import DebitRequestModal from "../debit-requests/new/modal";
+import DebitRequestModal from "@/components/debit-requests/new/modal";
 import { BadgeComponent } from "@/ui/components/Badge";
 import EmptyTable from "@/ui/components/EmptyTable";
 import PaginationComponent from "@/ui/components/Pagination";
@@ -52,24 +52,23 @@ import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { TableComponent } from "@/ui/components/Table";
 import TabsComponent from "@/ui/components/Tabs";
 import { parseError } from "@/lib/actions/auth";
-import { PendingAccounts } from "./PendingAccounts";
+import { PendingAccounts } from "@/components/accounts/PendingAccounts";
 import RequestModalComponent from "@/ui/components/Modal";
-import createAxiosInstance from "@/lib/axios";
 import { SendMoney } from "@/ui/components/SingleAccount/(tabs)/SendMoney";
 import User from "@/lib/store/user";
 import { useHasPermission } from "@/lib/hooks/checkPermission";
-import AddAccount from "./AddAccount";
+import AddAccount from "@/components/accounts/AddAccount";
 import SuccessModal from "@/ui/components/SuccessModal";
 import PendingModalImage from "@/assets/img/add-account-success.png";
 import NewAccountCard from "@/ui/components/Cards/NewAccountCard";
 import useCurrencySwitchStore from "@/lib/store/currency-switch";
 import useAddAccountCurrencyStore from "@/lib/store/add-account";
 import CountryFlag from "@/ui/components/CountryFlag";
+import { updateAccountStatus, requestAccountIssuance } from "@/lib/api/accounts";
 
 function Accounts() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const axios = createAxiosInstance("accounts");
 
   const { status, date, endDate, accountName, accountNumber, type, tab } =
     Object.fromEntries(searchParams.entries());
@@ -225,7 +224,7 @@ function Accounts() {
         requestForm.values;
       const { hasErrors } = requestForm.validate();
       if (hasErrors) return;
-      await axios.patch(`/accounts/${id}/freeze`, {
+      await updateAccountStatus(id, "freeze", {
         reason,
         ...(supportingDocumentName && { supportingDocumentName }),
         ...(supportingDocumentUrl && { supportingDocumentUrl }),
@@ -251,7 +250,7 @@ function Accounts() {
       const { hasErrors } = requestForm.validate();
       if (hasErrors) return;
 
-      await axios.patch(`/accounts/${id}/deactivate`, {
+      await updateAccountStatus(id, "deactivate", {
         reason,
         ...(supportingDocumentName && { supportingDocumentName }),
         ...(supportingDocumentUrl && { supportingDocumentUrl }),
@@ -280,7 +279,7 @@ function Accounts() {
       const { hasErrors } = requestForm.validate();
       if (hasErrors) return;
 
-      await axios.patch(`/accounts/${id}/activate`, {
+      await updateAccountStatus(id, "activate", {
         reason,
         ...(supportingDocumentName && { supportingDocumentName }),
         ...(supportingDocumentUrl && { supportingDocumentUrl }),
@@ -305,7 +304,7 @@ function Accounts() {
       const { hasErrors } = requestForm.validate();
       if (hasErrors) return;
 
-      await axios.patch(`/accounts/${id}/unfreeze`, {
+      await updateAccountStatus(id, "unfreeze", {
         reason,
         ...(supportingDocumentName && { supportingDocumentName }),
         ...(supportingDocumentUrl && { supportingDocumentUrl }),
@@ -509,7 +508,7 @@ function Accounts() {
   const handleRequestAccess = async () => {
     setProcessing(true);
     try {
-      await axios.get(`/accounts/account-issuance`);
+      await requestAccountIssuance();
       handleSuccess(
         "Request Sent",
         "You will receive as notification once your request has been approved"

@@ -1,9 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { AdminData } from "./admins";
+import { fetchLogList } from "@/lib/api/logs";
 
-import createAxiosInstance from "@/lib/axios";
 
-const axios = createAxiosInstance("auth");
 
 interface IParams {
   limit?: number;
@@ -37,7 +36,7 @@ export function useLogs(customParams: ILogs = {}) {
 
     setLoading(true);
     try {
-      const { data } = await axios.get(`/admin/logs/all?${params}`);
+      const { data } = await fetchLogList(params);
       setLogs(data.data);
       setMeta(data.meta);
     } catch (error) {

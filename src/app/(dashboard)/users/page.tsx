@@ -4,11 +4,11 @@ import TabsComponent from "@/ui/components/Tabs";
 import { Stack, TabsPanel, Text } from "@mantine/core";
 import { IconBriefcase, IconUsers } from "@tabler/icons-react";
 import { Suspense } from "react";
-import ActiveUsers from "./(tabs)/activeUsers";
-import ActiveRoles from "./(tabs)/activeRole";
-import DeactivatedRoles from "./(tabs)/deactivatedRole";
+import ActiveUsers from "@/components/users/tabs/activeUsers";
+import ActiveRoles from "@/components/users/tabs/activeRole";
+import DeactivatedRoles from "@/components/users/tabs/deactivatedRole";
 import { useSearchParams } from "next/navigation";
-import DeactivatedUsers from "./(tabs)/deactivatedUsers";
+import DeactivatedUsers from "@/components/users/tabs/deactivatedUsers";
 
 function Users() {
   const searchParam = useSearchParams();

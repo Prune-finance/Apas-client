@@ -7,7 +7,7 @@ import Photo1 from "@/assets/questionnaire/questionnaire1.png";
 
 import { checkOnboardingInvite } from "@/lib/actions/server";
 import { PrimaryBtn } from "@/ui/components/Buttons";
-import OnboardingInviteForm from "./form";
+import OnboardingInviteForm from "@/components/onboarding/id/form";
 
 type Props = {
   params: { id: string };

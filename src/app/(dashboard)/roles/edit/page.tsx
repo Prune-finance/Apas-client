@@ -13,7 +13,7 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
-import styles from "../styles.module.scss";
+import styles from "@/components/roles/styles/styles.module.scss";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 
 function New() {

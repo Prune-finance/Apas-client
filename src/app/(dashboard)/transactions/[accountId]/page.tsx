@@ -5,24 +5,16 @@ import {
   useUserTransactionsByIBAN,
 } from "@/lib/hooks/transactions";
 import { FilterSchema, FilterType, FilterValues } from "@/lib/schema";
-import { formatNumber, getInitials, calculateTotalPages } from "@/lib/utils";
-import { BadgeComponent } from "@/ui/components/Badge";
+import { getInitials, calculateTotalPages } from "@/lib/utils";
+
 import { SecondaryBtn } from "@/ui/components/Buttons";
 import InfoCards from "@/ui/components/Cards/InfoCards";
-import EmptyTable from "@/ui/components/EmptyTable";
+
 import Filter from "@/ui/components/Filter";
 import { SearchInput } from "@/ui/components/Inputs";
 import PaginationComponent from "@/ui/components/Pagination";
-import { TableComponent } from "@/ui/components/Table";
-import {
-  Avatar,
-  Group,
-  Skeleton,
-  Stack,
-  TableTd,
-  TableTr,
-  Text,
-} from "@mantine/core";
+
+import { Avatar, Group, Skeleton, Stack, Text } from "@mantine/core";
 import { useForm, zodResolver } from "@mantine/form";
 import { useDisclosure, useDebouncedValue } from "@mantine/hooks";
 import { IconListTree } from "@tabler/icons-react";
@@ -36,8 +28,8 @@ import { TransactionDrawer } from "@/components/transactions/drawer";
 import { useParams, useSearchParams } from "next/navigation";
 import { useSingleUserAccountByIBAN } from "@/lib/hooks/accounts";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
-import { IssuedAccountTableHeaders } from "@/lib/static";
-import { AmountGroup } from "@/ui/components/AmountGroup";
+
+import AccountTransactionsTable from "@/components/transactions/tables/AccountTransactionsTable";
 
 export default function AccountTransactions() {
   const { accountId } = useParams<{ accountId: string }>();
@@ -100,37 +92,6 @@ export default function AccountTransactions() {
     },
   ];
 
-  const rows = transactions.map((element) => (
-    <TableTr
-      key={element.id}
-      onClick={() => {
-        setSelectedRequest(element);
-        openDrawer();
-      }}
-      style={{ cursor: "pointer" }}
-    >
-      <TableTd className={styles.table__td}>{element.senderIban}</TableTd>
-      <TableTd>{"N/A"}</TableTd>
-      <TableTd className={styles.table__td}>
-        {element.recipientName || element.recipientIban}
-      </TableTd>
-      <TableTd className={styles.table__td}>
-        <AmountGroup type={element.type} fz={12} fw={400} />
-      </TableTd>
-      <TableTd className={styles.table__td}>
-        {formatNumber(element.amount, true, currencyCode)}
-      </TableTd>
-      <TableTd className={styles.table__td}>{element.reference}</TableTd>
-
-      <TableTd className={styles.table__td}>
-        {dayjs(element.createdAt).format("Do MMMM, YYYY - hh:mm a")}
-      </TableTd>
-      <TableTd className={styles.table__td}>
-        <BadgeComponent status={element.status} />
-      </TableTd>
-    </TableTr>
-  ));
-
   return (
     <main>
       <Breadcrumbs
@@ -191,18 +152,7 @@ export default function AccountTransactions() {
       </Group>
       <Filter<FilterType> opened={opened} toggle={toggle} form={form} />
 
-      <TableComponent
-        rows={rows}
-        loading={loading}
-        head={IssuedAccountTableHeaders}
-      />
-
-      <EmptyTable
-        rows={rows}
-        loading={loading}
-        title="There are no transactions"
-        text="When a transaction is recorded, it will appear here"
-      />
+      <AccountTransactionsTable transactions={transactions} loading={loading} currencyCode={currencyCode} setSelectedRequest={setSelectedRequest} openDrawer={openDrawer} />
       <PaginationComponent
         total={calculateTotalPages(limit, meta?.total || 0)}
         active={active}

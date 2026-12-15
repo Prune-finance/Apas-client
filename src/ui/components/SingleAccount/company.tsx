@@ -1,40 +1,12 @@
 "use client";
 
-import {
-  Dispatch,
-  forwardRef,
-  SetStateAction,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import { IconCheck, IconArrowRight } from "@tabler/icons-react";
+import { Dispatch, forwardRef, SetStateAction, useEffect, useMemo, useState } from "react";
 
 import styles from "./sendMoney.module.scss";
 
-import {
-  Flex,
-  Text,
-  Box,
-  NumberInput,
-  Textarea,
-  Group,
-  TabsPanel,
-  ActionIcon,
-  Badge,
-  Loader,
-  ScrollArea,
-  Checkbox,
-  Skeleton,
-  Modal,
-  Avatar,
-  Stack,
-  ThemeIcon,
-  Image,
-} from "@mantine/core";
+import { Flex, Text, Box, NumberInput, TabsPanel, ScrollArea, Skeleton } from "@mantine/core";
 import { TextInput, Select } from "@mantine/core";
-import { useForm, UseFormReturnType, zodResolver } from "@mantine/form";
+import { useForm, zodResolver } from "@mantine/form";
 import { PrimaryBtn, SecondaryBtn } from "../Buttons";
 import {
   DefaultAccount,
@@ -44,23 +16,34 @@ import {
   useSendMoneyBeneficiary,
   BeneficiaryAccountProps,
 } from "@/lib/hooks/accounts";
-import DropzoneComponent from "../Dropzone";
+
 import { sendMoneyCompanyValidate } from "@/lib/schema";
-// import { countries } from "@/lib/static";
+// 
 import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
-import { removeWhitespace, getInitials } from "@/lib/utils";
-import countries from "@/assets/countries.json";
+import { removeWhitespace } from "@/lib/utils";
+
 import TransactionProcessingTimes from "./TransactionProcessingTimes";
 import useCurrencySwitchStore from "@/lib/store/currency-switch";
 import TransactionProcessTimeGBP from "./TransactionProcessTimeGBP";
-import NoticeBanner from "../NoticeBanner";
+
 import useTransferCurrencySwitchStore from "@/lib/store/transfer-currency-type";
 import SelectTypeOfTransfer from "@/components/accounts/SelectTypeOfTransfer";
 import USDSelectTypeOfTransfer from "@/components/accounts/USDSelectTypeOfTransfer";
 import USDuseTransferCurrencySwitchStore from "@/lib/store/usd-transfer-currency-type";
-import { SearchInput } from "../Inputs";
+
 import SaveBeneficiaryToggle from "./SaveBeneficiaryToggle";
-import CountryFlag from "@/ui/components/CountryFlag";
+
+import { sendMoneyRequest } from "./forms/companyRequest";
+import {
+  AmountField,
+  BankField,
+  CountryField,
+  DropzoneOptional,
+  FullNameField,
+  NarrationField,
+} from "./forms/CompanyFields";
+import { OnBehalfChoice, ValidationBadge } from "./forms/TransferExtras";
+import { BeneficiaryPickerModal, SavedBeneficiaryStrip } from "./forms/BeneficiaryPicker";
 
 interface CompanyProps {
   account: DefaultAccount | null;
@@ -77,28 +60,7 @@ interface CompanyProps {
   setPaymentType: Dispatch<SetStateAction<string>>;
 }
 
-export const sendMoneyRequest = {
-  amount: "",
-  companyName: "",
-  destinationIBAN: "",
-  destinationBIC: "",
-  destinationAccountNumber: "",
-  destinationSortCode: "",
-  routingNumber: "",
-  destinationBank: "",
-  bankAddress: "",
-  destinationCountry: "",
-  invoice: "",
-  reference: crypto.randomUUID(),
-  narration: "",
-  currency: "",
-  phoneNumber: "",
-  accountNumber: "",
-  beneficiaryBankCode: "",
-  gshTransferType: "",
-  usdTransferType: "",
-  saveBeneficiary: true,
-};
+export { sendMoneyRequest } from "./forms/companyRequest";
 
 const Company = forwardRef<HTMLDivElement, CompanyProps>(function Company(
   {
@@ -415,162 +377,6 @@ const Company = forwardRef<HTMLDivElement, CompanyProps>(function Company(
       }
     }
   }, [form2.values.accountNumber, iban]);
-
-  const CountryField = useCallback(
-    ({ form2 }: { form2: UseFormReturnType<typeof sendMoneyRequest> }) => (
-      <Flex gap={20} mt={24}>
-        <Select
-          searchable
-          placeholder="Select Country"
-          classNames={{ input: styles.input, label: styles.label }}
-          flex={1}
-          label={
-            <Text fz={14} c="#667086">
-              Country <span style={{ color: "red" }}>*</span>
-            </Text>
-          }
-          data={countries.map((c) => c.name)}
-          disabled={disableCountry}
-          {...form2.getInputProps("destinationCountry")}
-        />
-      </Flex>
-    ),
-    [disableCountry]
-  );
-
-  const AmountField = useCallback(
-    ({ form2 }: { form2: UseFormReturnType<typeof sendMoneyRequest> }) => (
-      <Flex gap={20} mt={24}>
-        <NumberInput
-          flex={1}
-          classNames={{ input: styles.input, label: styles.label }}
-          description={
-            <Text fz={12}>
-              {Number(form2.values.amount) > Number(account?.accountBalance)
-                ? `Insufficient Balance`
-                : ""}
-            </Text>
-          }
-          styles={{
-            description: {
-              color: "var(--prune-warning)",
-            },
-            input: {
-              border:
-                Number(form2.values.amount) > Number(account?.accountBalance)
-                  ? "1px solid red"
-                  : "1px solid #eaecf0",
-            },
-          }}
-          label={
-            <Text fz={14} c="#667085">
-              Amount <span style={{ color: "red" }}>*</span>
-            </Text>
-          }
-          hideControls
-          size="lg"
-          placeholder="Enter amount"
-          {...form2.getInputProps("amount")}
-          errorProps={{ fz: 12 }}
-        />
-      </Flex>
-    ),
-    [account?.accountBalance]
-  );
-
-  const DropzoneOptional = useCallback(
-    ({ form2 }: { form2: UseFormReturnType<typeof sendMoneyRequest> }) => (
-      <Flex gap={20} mt={24} direction="column">
-        <Text fz={14} c="#667085" m={0} p={0}>
-          Upload supporting document (Optional)
-        </Text>
-        <DropzoneComponent<typeof sendMoneyRequest>
-          style={{ flex: 1 }}
-          otherForm={form2}
-          formKey="invoice"
-          uploadedFileUrl={form2.values.invoice}
-          isUser
-        />
-      </Flex>
-    ),
-    []
-  );
-
-  const NarrationField = useCallback(
-    ({ form2 }: { form2: UseFormReturnType<typeof sendMoneyRequest> }) => (
-      <Flex gap={20} mt={24}>
-        <Textarea
-          flex={1}
-          autosize
-          minRows={3}
-          size="lg"
-          maxLength={24}
-          classNames={{ input: styles.textarea, label: styles.label }}
-          label={
-            <Text fz={14} c="#667085">
-              Narration <span style={{ color: "red" }}>*</span>
-            </Text>
-          }
-          placeholder="Enter narration"
-          {...form2.getInputProps("narration")}
-          errorProps={{ fz: 12 }}
-        />
-      </Flex>
-    ),
-    []
-  );
-
-  const BankField = useCallback(
-    ({ form2 }: { form2: UseFormReturnType<typeof sendMoneyRequest> }) => (
-      <Flex gap={20} mt={24}>
-        <TextInput
-          placeholder="Enter Bank Name"
-          classNames={{ input: styles.input, label: styles.label }}
-          flex={1}
-          size="lg"
-          label={
-            <Text fz={14} c="#667085">
-              Bank <span style={{ color: "red" }}>*</span>
-            </Text>
-          }
-          disabled={disableBank}
-          {...form2.getInputProps("destinationBank")}
-          errorProps={{ fz: 12 }}
-        />
-      </Flex>
-    ),
-    [disableBank]
-  );
-
-  const FullNameField = useCallback(
-    ({
-      form2,
-      mt = 24,
-    }: {
-      form2: UseFormReturnType<typeof sendMoneyRequest>;
-      mt?: number;
-    }) => (
-      <Flex gap={20} mt={mt}>
-        <TextInput
-          classNames={{ input: styles.input, label: styles.label }}
-          flex={1}
-          size="lg"
-          label={
-            <Text fz={14} c="#667085">
-              Company Name <span style={{ color: "red" }}>*</span>
-            </Text>
-          }
-          placeholder="Enter company name"
-          {...form2.getInputProps("companyName")}
-          errorProps={{
-            fz: 12,
-          }}
-        />
-      </Flex>
-    ),
-    []
-  );
-
   return (
     <TabsPanel value="To A Company">
       <Box mt={20}>
@@ -579,69 +385,13 @@ const Company = forwardRef<HTMLDivElement, CompanyProps>(function Company(
           scrollbarSize={3}
           // pr={20}
         >
-          {beneficiaryAccount && beneficiaryAccount?.length > 0 ? (
-            <Box mt={10} mb={32}>
-              <Text fz={14} fw={500} c="#97AD05">
-                Beneficiary
-              </Text>
-
-              <Group mt={12} gap={24} wrap="nowrap">
-                {beneficiaryAccountLoading ? (
-                  <Group align="center" gap={6}>
-                    {[1, 2, 3].map((item) => (
-                      <Skeleton h={48} w={48} radius={100} key={item} />
-                    ))}
-                  </Group>
-                ) : (
-                  (beneficiaryAccount || []).slice(0, 5)?.map((data) => (
-                    <Stack key={data?.id} align="center" gap={6}>
-                      <Box
-                        pos="relative"
-                        onClick={() => handlePopulateForm(data)}
-                        style={{ cursor: "pointer" }}
-                      >
-                        <Avatar size={48} variant="light" bg="#F2F4F7">
-                          {getInitials(data?.alias)}
-                        </Avatar>
-
-                        <Box pos="absolute" bottom={2} right={-4}>
-                          <CountryFlag code={switchCurrency} size={16} />
-                        </Box>
-                      </Box>
-                      <Text
-                        fz={12}
-                        c="var(--prune-text-gray-700)"
-                        lineClamp={1}
-                      >
-                        {data?.alias}
-                      </Text>
-                    </Stack>
-                  ))
-                )}
-
-                {beneficiaryAccount && beneficiaryAccount.length > 6 && (
-                  <Stack
-                    align="center"
-                    gap={6}
-                    onClick={openBeneficiaryModal}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <ThemeIcon
-                      size={48}
-                      radius="xl"
-                      variant="light"
-                      bg="#FBFEE6"
-                    >
-                      <IconArrowRight color="#97AD05" />
-                    </ThemeIcon>
-                    <Text fz={12} c="#97AD05">
-                      See More
-                    </Text>
-                  </Stack>
-                )}
-              </Group>
-            </Box>
-          ) : null}
+          <SavedBeneficiaryStrip
+            beneficiaries={beneficiaryAccount}
+            loading={beneficiaryAccountLoading}
+            currency={switchCurrency}
+            onPick={handlePopulateForm}
+            onSeeMore={openBeneficiaryModal}
+          />
           {switchCurrency === "GHS" ? (
             <>
               <SelectTypeOfTransfer setSwitchStatus={setSwitchStatus} />
@@ -922,11 +672,11 @@ const Company = forwardRef<HTMLDivElement, CompanyProps>(function Company(
                     {
                       (!validated && !processing) && (
                         <>
-                          <BankField form2={form2} />
+                          <BankField form2={form2} disabled={disableBank} />
 
-                          <CountryField form2={form2} />
+                          <CountryField form2={form2} disabled={disableCountry} />
 
-                          <AmountField form2={form2} />
+                          <AmountField form2={form2} account={account} />
 
                           <DropzoneOptional form2={form2} />
 
@@ -1046,48 +796,12 @@ const Company = forwardRef<HTMLDivElement, CompanyProps>(function Company(
               </Flex>
 
               {(processing || validated) && showBadge && (
-                <Group
-                  justify="space-between"
-                  bg="#ECFDF3"
-                  w="100%"
-                  px={20}
-                  py={8}
-                  my={32} wrap="wrap">
-                  <Badge
-                    fz={14}
-                    px={0}
-                    c="#12B76A"
-                    variant="transparent"
-                    fw={600}
-                    color="#12B76A"
-                    tt="capitalize"
-                    rightSection={
-                      validated ? (
-                        <ActionIcon
-                          variant="light"
-                          radius="xl"
-                          color="#12B76A"
-                          size={23}
-                        >
-                          <IconCheck />
-                        </ActionIcon>
-                      ) : null
-                    }
-                  >
-                    {validated
-                      ? "Information Validated "
-                      : "Verifying Account Details"}
-                  </Badge>
-
-                  {processing && (
-                    <Loader type="oval" size={24} color="#12B76A" />
-                  )}
-                </Group>
+                <ValidationBadge processing={processing} validated={validated} my={32} />
               )}
 
               {validated && (
                 <>
-                  <BankField form2={form2} />
+                  <BankField form2={form2} disabled={disableBank} />
 
                   <Flex gap={20} mt={24}>
                     <TextInput
@@ -1106,9 +820,9 @@ const Company = forwardRef<HTMLDivElement, CompanyProps>(function Company(
                     />
                   </Flex>
 
-                  <CountryField form2={form2} />
+                  <CountryField form2={form2} disabled={disableCountry} />
 
-                  <AmountField form2={form2} />
+                  <AmountField form2={form2} account={account} />
 
                   <DropzoneOptional form2={form2} />
 
@@ -1120,35 +834,7 @@ const Company = forwardRef<HTMLDivElement, CompanyProps>(function Company(
 
           <SaveBeneficiaryToggle<typeof sendMoneyRequest> form={form2} />
 
-          <Flex
-            align="center"
-            justify="flex-start"
-            mt={24}
-            direction="column"
-            gap={10}
-          >
-            <Box p={12} bg="#F9FAFB" w="100%">
-              <Checkbox
-                color="#97AD05"
-                fz={12}
-                value="non-individual"
-                onChange={(e) => setPaymentType(e.currentTarget.value)}
-                checked={paymentType === "non-individual"}
-                label="Yes, I am making this payment on behalf of another party"
-              />
-            </Box>
-
-            <Box p={12} bg="#F9FAFB" w="100%">
-              <Checkbox
-                color="#97AD05"
-                fz={12}
-                value="individual"
-                onChange={(e) => setPaymentType(e.currentTarget.value)}
-                checked={paymentType === "individual"}
-                label="No, I am making this payment on my own behalf"
-              />
-            </Box>
-          </Flex>
+          <OnBehalfChoice paymentType={paymentType} setPaymentType={setPaymentType} />
 
           {switchCurrency === "EUR" ? (
             <TransactionProcessingTimes />
@@ -1178,92 +864,17 @@ const Company = forwardRef<HTMLDivElement, CompanyProps>(function Company(
         </Flex>
       </Box>
 
-      <Modal
+      <BeneficiaryPickerModal
         opened={beneficiaryModalOpened}
         onClose={closeBeneficiaryModal}
-        title={
-          <Text fz={18} fw={600}>
-            Beneficiary
-          </Text>
-        }
-        centered
-        size={500}
-      >
-        <Group gap={8} mb={12}>
-          <CountryFlag code={switchCurrency} size={18} />
-          <Text fz={14}>{switchCurrency}</Text>
-        </Group>
-
-        <SearchInput
-          search={search}
-          setSearch={setSearch}
-          w={270}
-          placeholder="Search here......"
-        />
-
-        <ScrollArea h={320} mt={22} scrollbarSize={0}>
-          <Stack gap={12}>
-            {(beneficiaryAccount || []).map((b) => (
-              <Group
-                key={b?.id}
-                justify="space-between"
-                onClick={() => {
-                  handlePopulateForm(b);
-                  closeBeneficiaryModal();
-                }}
-                style={{ cursor: "pointer" }}
-              >
-                <Group gap={16}>
-                  <Avatar
-                    size={36}
-                    variant="light"
-                    bg="#fbfee6"
-                    fz={12}
-                    color="#596603"
-                  >
-                    {getInitials(b?.alias)}
-                  </Avatar>
-                  <Stack gap={2}>
-                    <Text fz={12} fw={500} c="#101828">
-                      {(b?.Company?.name || b?.alias || "").trim()}
-                    </Text>
-                    <Text fz={12} c="#667085">
-                      {switchCurrency === "EUR" &&
-                        `${b?.accountIban} - ${b?.bankName}`}
-                      {switchCurrency === "GBP" &&
-                        `${b?.accountNumber ?? ""} - ${b?.bankName}`}
-                      {switchCurrency === "USD" &&
-                        (switchCurrencyOutsideUS === "WithinUSA"
-                          ? `${b?.accountIban} - ${b?.bankName}`
-                          : `${b?.routingNumber ?? ""} - ${
-                              b?.accountNumber ?? ""
-                            }`)}
-                      {switchCurrency === "GHS" &&
-                        `${b?.accountNumber ?? b?.identifierValue ?? ""} - ${
-                          b?.bankName
-                        }`}
-                    </Text>
-                  </Stack>
-                </Group>
-                <Text fz={12} c="#667085">
-                  {switchCurrency === "EUR" &&
-                    (b?.swiftBic ? `BIC: ${b?.swiftBic}` : "")}
-                  {switchCurrency === "GBP" &&
-                    (b?.sortCode ? `Sort Code: ${b?.sortCode}` : "")}
-                  {switchCurrency === "USD" &&
-                    (switchCurrencyOutsideUS === "WithinUSA"
-                      ? b?.swiftBic
-                        ? `BIC: ${b?.swiftBic}`
-                        : ""
-                      : b?.routingNumber
-                      ? `ABA: ${b?.routingNumber}`
-                      : "")}
-                </Text>
-              </Group>
-            ))}
-          </Stack>
-        </ScrollArea>
-      </Modal>
+        currency={switchCurrency}
+        usdTransferType={switchCurrencyOutsideUS}
+        search={search}
+        setSearch={setSearch}
+        beneficiaries={beneficiaryAccount}
+        onPick={handlePopulateForm}
+        nameOf={(b) => (b?.Company?.name || b?.alias || "").trim()}
+      />
     </TabsPanel>
   );
 });

@@ -32,12 +32,186 @@ $gray-50: #f9fafb;
   }
 }
 
+// ─── Arrangeable sections ("Customise dashboard") ───
+// two columns: "half" sections side by side, the rest across both
+.sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 24px;
+  align-items: stretch;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sectionSlot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 16px;
+  transition: opacity 0.15s ease, outline-color 0.15s ease;
+}
+.sectionFull {
+  grid-column: 1 / -1;
+}
+.sectionBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+
+  > * {
+    flex: 1;
+  }
+}
+.sectionArranging {
+  cursor: grab;
+  outline: 2px dashed #d0d5dd;
+  outline-offset: 4px;
+
+  &:hover {
+    outline-color: #97ad05;
+  }
+  .sectionBody {
+    pointer-events: none;
+    user-select: none;
+  }
+}
+.sectionDragging {
+  opacity: 0.4;
+  cursor: grabbing;
+}
+.sectionBar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 999px;
+  background: #101828;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(20, 20, 20, 0.16);
+}
+.sectionGrip {
+  font-size: 14px;
+  line-height: 1;
+}
+.sectionLabel {
+  white-space: nowrap;
+}
+.sectionMove {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.28);
+  }
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+.arrangeBar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #f7fbe5;
+  border: 1px solid #d9e68f;
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    color: #344054;
+  }
+}
+.arrangeActions {
+  display: flex;
+  gap: 8px;
+}
+.arrangeReset,
+.arrangeDone {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.arrangeReset {
+  border: 1px solid #d0d5dd;
+  background: #fff;
+  color: #344054;
+}
+.arrangeDone {
+  border: 0;
+  background: #97ad05;
+  color: #fff;
+}
+
 .empty {
   margin: 0;
   padding: 24px 0;
   font-size: 12px;
   color: $muted;
   text-align: center;
+}
+
+// "There is no data here for now." (Figma 16119:160933): illustration, 14px, 12px medium text
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  p {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 14px;
+    color: $base;
+  }
+}
+// in a card body: 24px around, filling the space under the header
+.emptyPad {
+  flex: 1;
+  padding: 24px;
+}
+// over the empty volume chart, centred on the grid (Figma 16119:160999: 82px down)
+.volumeEmpty {
+  position: absolute;
+  top: 82px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  pointer-events: none;
+}
+// under the table's headers, 40px below (Figma 16119:161282)
+.trxEmpty {
+  padding: 40px 0 24px;
 }
 
 // grey 87×22 select (Daily / 12 months): text 10px at 10px, chevron at 63px
@@ -274,7 +448,7 @@ $gray-50: #f9fafb;
   height: 76px;
   padding: 0 14px 0 16px;
   border: 1px solid $line;
-  border-radius: 4px;
+  border-radius: 16px;
   background: #fff;
 }
 
@@ -320,7 +494,7 @@ $gray-50: #f9fafb;
   text-overflow: ellipsis;
 }
 
-// Currency: #F9FAFB, 12px padding, gap 12, radius 4; flag 20 + code 12px (gap 8) + 16px chevron
+// Currency: #F9FAFB, 12px padding, gap 12, pill; flag 20 + code 12px (gap 8) + 16px chevron
 .currencyPill {
   flex-shrink: 0;
   display: flex;
@@ -328,7 +502,7 @@ $gray-50: #f9fafb;
   gap: 12px;
   padding: 12px;
   border: none;
-  border-radius: 4px;
+  border-radius: 9999px;
   background: $gray-50;
   font-family: inherit;
   font-size: 12px;
@@ -422,6 +596,31 @@ $gray-50: #f9fafb;
     font-size: 12px;
     color: $muted;
   }
+}
+
+// What's New isn't available to customers yet: blur the list, label it
+.newsLocked {
+  position: relative;
+
+  .newsList {
+    filter: blur(6px);
+    user-select: none;
+    pointer-events: none;
+  }
+}
+.newsLockedNote {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(20, 20, 20, 0.08);
+  font-size: 14px;
+  font-weight: 600;
+  color: #101828;
+  white-space: nowrap;
 }
 
 .newsList {
@@ -729,6 +928,7 @@ $gray-50: #f9fafb;
 }
 
 .volumeChart {
+  position: relative;
   padding: 0 16px 0 0;
 }
 

@@ -8,22 +8,17 @@ dayjs.extend(advancedFormat);
 import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
 import { Box, Group, Image, Paper, TabsPanel } from "@mantine/core";
 
-import { Text, Pagination } from "@mantine/core";
-import { TableTr, TableTd } from "@mantine/core";
+import { Text } from "@mantine/core";
 
 // Tabler Imports
-import { IconCircleDashedPlus, IconUsers, IconX } from "@tabler/icons-react";
-import { IconTrash, IconListTree, IconSearch } from "@tabler/icons-react";
+import { IconCircleDashedPlus, IconX } from "@tabler/icons-react";
+import { IconTrash, IconListTree } from "@tabler/icons-react";
 
 // Lib Imports
-import {
-  RequestData,
-  useRequests,
-  useUserRequests,
-} from "@/lib/hooks/requests";
+import { RequestData, useUserRequests } from "@/lib/hooks/requests";
 
 // UI Imports
-import Breadcrumbs from "@/ui/components/Breadcrumbs";
+
 import ModalComponent from "@/ui/components/Modal";
 import styles from "@/components/account-requests/styles/styles.module.scss";
 
@@ -34,20 +29,19 @@ import { useSearchParams } from "next/navigation";
 import { useForm, zodResolver } from "@mantine/form";
 import { FilterSchema, FilterType, FilterValues } from "@/lib/schema";
 import Filter from "@/ui/components/Filter";
-import { BadgeComponent } from "@/ui/components/Badge";
-import EmptyTable from "@/ui/components/EmptyTable";
+
 import PaginationComponent from "@/ui/components/Pagination";
 import { AccountRequestsDrawer } from "@/components/account-requests/drawer";
 import { SearchInput, SelectBox, TextBox } from "@/ui/components/Inputs";
-import { filteredSearch } from "@/lib/search";
-import { TableComponent } from "@/ui/components/Table";
+
 import { SecondaryBtn } from "@/ui/components/Buttons";
-import { getUserType } from "@/lib/utils";
+
 import { usePaginationReset } from "@/lib/hooks/pagination-reset";
 import TabsComponent from "@/ui/components/Tabs";
 import AccountRequestIcon from "@/assets/img/account-req-icon.png";
 import AdditionalCurrency from "@/components/account-requests/AdditionalCurrency";
 import { cancelAccountRequest } from "@/lib/api/account-requests";
+import AccountRequestsTable from "@/components/account-requests/tables/AccountRequestsTable";
 
 function AccountRequests() {
   const searchParams = useSearchParams();
@@ -108,34 +102,6 @@ function AccountRequests() {
       setProcessing(false);
     }
   };
-
-  const rows = filteredSearch(
-    requests,
-    ["firstName", "lastName", "country", "accountName"],
-    debouncedSearch
-  ).map((element, index) => (
-    <TableTr
-      style={{ cursor: "pointer" }}
-      key={index}
-      onClick={() => {
-        setSelectedRequest(element);
-        openDrawer();
-      }}
-    >
-      <TableTd tt="capitalize">{element.firstName}</TableTd>
-      <TableTd tt="capitalize">{element.lastName}</TableTd>
-      <TableTd tt="capitalize">{element?.country}</TableTd>
-      <TableTd tt="capitalize">{getUserType(element.accountType)}</TableTd>
-      <TableTd>{dayjs(element.createdAt).format("Do MMMM, YYYY")}</TableTd>
-      <TableTd>
-        <BadgeComponent status={element.status} />
-      </TableTd>
-
-      {/* <TableTd className={`${styles.table__td}`}>
-        <MenuComponent id={element.id} status={element.status} />
-      </TableTd> */}
-    </TableTr>
-  ));
 
   return (
     <main className={styles.main}>
@@ -205,14 +171,7 @@ function AccountRequests() {
               />
             </Filter>
 
-            <TableComponent head={tableHeaders} rows={rows} loading={loading} />
-
-            <EmptyTable
-              rows={rows}
-              loading={loading}
-              title="There are no account requests"
-              text="When a request is created, it will appear here"
-            />
+            <AccountRequestsTable requests={requests} loading={loading} debouncedSearch={debouncedSearch} setSelectedRequest={setSelectedRequest} openDrawer={openDrawer} />
 
             <PaginationComponent
               total={Math.ceil(
@@ -264,15 +223,6 @@ const accountRequestTabs = [
     value: "Issued Account Request",
     icon: <Image src={AccountRequestIcon.src} h={18} w={18} alt="icon" />,
   },
-];
-
-const tableHeaders = [
-  "First Name",
-  "Last Name",
-  "Country(short)",
-  "Type",
-  "Date Created",
-  "Status",
 ];
 
 export default function AccountRequestsSus() {

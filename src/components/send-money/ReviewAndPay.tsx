@@ -457,7 +457,10 @@ export default function ReviewAndPay({
                     <button type="button" className={styles.editBtn} onClick={onEdit}>Edit</button>
                   </div>
                   <div className={styles.detailPair}>
-                    <Caption label="SWIFT/BIC" value={data.intermediary.swift || "—"} />
+                    <Caption
+                      label={/^\d{9}$/.test(data.intermediary.swift ?? "") ? "Routing number" : "SWIFT/BIC"}
+                      value={data.intermediary.swift || "—"}
+                    />
                     <Caption label="Country" value={data.intermediary.country || "—"} />
                   </div>
                 </div>

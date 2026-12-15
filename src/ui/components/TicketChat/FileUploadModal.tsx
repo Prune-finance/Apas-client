@@ -1,4 +1,4 @@
-import { FormValues } from "@/app/(dashboard)/payouts/[id]/inquiry/page";
+import type { FormValues } from "@/components/payouts/forms/PayoutInquiryForm";
 import { closeButtonProps } from "@/components/admin/businesses/id/tabs/utils";
 import {
   ActionIcon,

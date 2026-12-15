@@ -83,6 +83,15 @@ export function savedToForm(
     ) ??
     methods[0];
 
+  // USD: one field holds the SWIFT/BIC or the routing number; a record with
+  // only a routing number shows it there
+  if (
+    !account.swiftBic &&
+    account.routingNumber &&
+    method.fields.some((f) => f.key === "swiftBic" && f.check.kind === "bicOrRouting")
+  )
+    account.swiftBic = account.routingNumber;
+
   // the address: structured when the API gives one, else the one-line holder address
   const structured = (b.address ?? null) as Record<string, unknown> | null;
   const address = structured

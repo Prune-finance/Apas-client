@@ -8,7 +8,6 @@ dayjs.extend(advancedFormat);
 import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
 import { Group, Modal, Paper } from "@mantine/core";
 import { Text } from "@mantine/core";
-import { TableTr, TableTd } from "@mantine/core";
 
 // Tabler Imports
 import { IconAlignCenter, IconPlus } from "@tabler/icons-react";
@@ -22,20 +21,20 @@ import styles from "@/components/debit-requests/styles/styles.module.scss";
 
 // Asset Imports
 import { Suspense, useState } from "react";
-import { calculateTotalPages, formatNumber } from "@/lib/utils";
+import { calculateTotalPages } from "@/lib/utils";
 import { useForm, zodResolver } from "@mantine/form";
 import { FilterSchema, FilterType, FilterValues } from "@/lib/schema";
 import Filter from "@/ui/components/Filter";
 import { useSearchParams } from "next/navigation";
-import { BadgeComponent } from "@/ui/components/Badge";
-import EmptyTable from "@/ui/components/EmptyTable";
+
 import PaginationComponent from "@/ui/components/Pagination";
 import { SearchInput, TextBox } from "@/ui/components/Inputs";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
-import { TableComponent } from "@/ui/components/Table";
+
 import DebitRequestModal from "@/components/debit-requests/new/modal";
 import { DebitRequestDrawer } from "@/components/debit-requests/drawer";
 import { usePaginationReset } from "@/lib/hooks/pagination-reset";
+import DebitRequestsTable from "@/components/debit-requests/tables/DebitRequestsTable";
 
 function DebitRequests() {
   const [search, setSearch] = useState("");
@@ -77,33 +76,6 @@ function DebitRequests() {
     initialValues: FilterValues,
     validate: zodResolver(FilterSchema),
   });
-
-  const rows = requests.map((element, index) => (
-    <TableTr
-      style={{ cursor: "pointer" }}
-      key={index}
-      onClick={() => {
-        setSelectedRequest(element);
-        openDrawer();
-      }}
-    >
-      {/* <TableTd className={styles.table__td}>
-        {element.Account.Company.name}
-      </TableTd> */}
-      <TableTd className={styles.table__td}>
-        {formatNumber(element.amount, true, "EUR")}
-      </TableTd>
-      <TableTd className={styles.table__td}>
-        {element.Account.accountName}
-      </TableTd>
-      <TableTd className={`${styles.table__td}`}>
-        {dayjs(element.createdAt).format("Do MMMM YYYY - hh:mma")}
-      </TableTd>
-      <TableTd className={styles.table__td}>
-        <BadgeComponent status={element.status} />
-      </TableTd>
-    </TableTr>
-  ));
 
   return (
     <main className={styles.main}>
@@ -147,14 +119,7 @@ function DebitRequests() {
           />
         </Filter>
 
-        <TableComponent rows={rows} head={tableHeaders} loading={loading} />
-
-        <EmptyTable
-          rows={rows}
-          loading={loading}
-          title="There are no debit requests"
-          text="When a request is created, it will appear here"
-        />
+        <DebitRequestsTable requests={requests} loading={loading} setSelectedRequest={setSelectedRequest} openDrawer={openDrawer} />
 
         <PaginationComponent
           total={calculateTotalPages(limit, meta?.total)}
@@ -193,10 +158,3 @@ export default function DebitReqSuspense() {
   );
 }
 
-const tableHeaders = [
-  // "Business Name",
-  "Amount",
-  "Source Account",
-  "Date Created",
-  "Status",
-];

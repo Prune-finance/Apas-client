@@ -505,7 +505,7 @@ export default function AddBeneficiaryModal({
                     {...form.getInputProps("intermediary.bankName")}
                   />
                   <TextInputWithInsideLabel
-                    label="Intermediary SWIFT/BIC"
+                    label="Intermediary SWIFT/BIC or Routing Number"
                     withAsterisk
                     {...form.getInputProps("intermediary.bic")}
                   />

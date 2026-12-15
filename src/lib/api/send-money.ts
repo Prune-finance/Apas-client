@@ -87,7 +87,7 @@ export async function fetchCollectionBanks(params: {
 }
 
 /**
- * The final submit: POST /send-money/transfers/:id/submit with the bank the
+ * The final submit: POST /send-money/transfers/:id/virtual-account with the bank the
  * sender pays into and their PIN. Returns the updated transfer.
  */
 export async function submitTransfer(
@@ -95,7 +95,7 @@ export async function submitTransfer(
   body: { collectionBankId: string; pin: string },
 ) {
   const { data } = await sendMoneyApi.post<{ message: string; data: Transfer }>(
-    `/send-money/transfers/${transferId}/submit`,
+    `/send-money/transfers/${transferId}/virtual-account`,
     body,
   );
   return data.data;

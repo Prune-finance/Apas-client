@@ -296,6 +296,7 @@ export default function DocumentDetails({
                   <button
                     type="button"
                     className={styles.docSave}
+                    data-saved={saved || undefined}
                     onClick={() => save(doc)}
                     disabled={saving || !isDocumentFilled(doc) || saved}
                   >

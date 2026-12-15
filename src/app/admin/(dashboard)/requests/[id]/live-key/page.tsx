@@ -6,18 +6,7 @@ import { BadgeComponent } from "@/ui/components/Badge";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import styles from "@/ui/styles/accounts.module.scss";
-import {
-  Avatar,
-  Divider,
-  Group,
-  Select,
-  SimpleGrid,
-  Skeleton,
-  Stack,
-  TableTd,
-  TableTr,
-  Text,
-} from "@mantine/core";
+import { Avatar, Divider, Group, Select, Skeleton, Stack, TableTd, TableTr, Text } from "@mantine/core";
 import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
 
@@ -36,8 +25,7 @@ import {
 } from "@/lib/data/admin/businesses/schema";
 import { IconCheck, IconListTree, IconX } from "@tabler/icons-react";
 import useNotification from "@/lib/hooks/notification";
-import { TableComponent } from "@/ui/components/Table";
-import EmptyTable from "@/ui/components/EmptyTable";
+
 import Filter from "@/ui/components/Filter";
 import PaginationComponent from "@/ui/components/Pagination";
 import ModalComponent from "@/ui/components/Modal";
@@ -46,6 +34,7 @@ import { useSingleLiveKeyRequests } from "@/lib/hooks/requests";
 import { useSingleBusiness } from "@/lib/hooks/businesses";
 
 import { Can } from "@/lib/hooks/privileges";
+import ApiCallsTable from "@/components/admin/requests/tables/ApiCallsTable";
 export default function SingleLiveKey() {
   const { id } = useParams<{ id: string }>();
   const [search, setSearch] = useState("");
@@ -228,14 +217,7 @@ export default function SingleLiveKey() {
         isStatus={true}
       />
 
-      <TableComponent head={tableHeaders} rows={[]} loading={false} />
-
-      <EmptyTable
-        rows={[]}
-        loading={false}
-        title="There are no api calls"
-        text="When api calls are made, they will appear here"
-      />
+      <ApiCallsTable />
 
       <PaginationComponent
         total={0}
@@ -272,4 +254,3 @@ export default function SingleLiveKey() {
   );
 }
 
-const tableHeaders = ["API Calls", "Date & Time"];

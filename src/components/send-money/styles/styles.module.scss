@@ -10,7 +10,12 @@
   flex-direction: column;
   min-height: calc(100vh - 56px - 2 * var(--mantine-spacing-xl));
 
-  h1, h2, h3, p { margin: 0; }
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
 }
 
 // ─── Top container: breadcrumb, title, progress (16007:180798) ───
@@ -63,7 +68,9 @@
   height: 2px;
   background: #eaecf0;
 
-  &[data-done] { background: #97ad05; }
+  &[data-done] {
+    background: #97ad05;
+  }
 }
 .stepDot {
   display: flex;
@@ -163,12 +170,23 @@
     top: 0;
     bottom: 0;
     z-index: 0;
-    background: url("/images/send-money/card-send.svg") right center / auto 100% no-repeat;
+    background: url("/images/send-money/card-send.svg") right center / auto 100%
+      no-repeat;
   }
-  &::before { left: 0; right: 0; }
-  &::after { left: 0; width: 12px; background-position: left center; }
+  &::before {
+    left: 0;
+    right: 0;
+  }
+  &::after {
+    left: 0;
+    width: 12px;
+    background-position: left center;
+  }
 
-  > * { position: relative; z-index: 1; }
+  > * {
+    position: relative;
+    z-index: 1;
+  }
 }
 .amountCardSend {
   margin-right: -18px;
@@ -184,7 +202,10 @@
     background-image: url("/images/send-money/card-receive.svg");
     transform: rotate(180deg);
   }
-  &::after { left: auto; right: 0; }
+  &::after {
+    left: auto;
+    right: 0;
+  }
 }
 .amountText {
   display: flex;
@@ -226,9 +247,15 @@
   }
 
   // long amounts get smaller so they fit the card (set from the amount's length)
-  &[data-fit="md"] { font-size: 15px !important; }
-  &[data-fit="sm"] { font-size: 13px !important; }
-  &[data-fit="xs"] { font-size: 11px !important; }
+  &[data-fit="md"] {
+    font-size: 15px !important;
+  }
+  &[data-fit="sm"] {
+    font-size: 13px !important;
+  }
+  &[data-fit="xs"] {
+    font-size: 11px !important;
+  }
 }
 .amountValue {
   font-size: 18px;
@@ -289,7 +316,9 @@
     background: #eaecf0;
     cursor: not-allowed;
 
-    img { opacity: 0.4; }
+    img {
+      opacity: 0.4;
+    }
   }
 }
 
@@ -409,7 +438,9 @@
   font-weight: 500;
   color: #667085;
 
-  &[data-active] { color: #344054; }
+  &[data-active] {
+    color: #344054;
+  }
 }
 .addressRow {
   display: flex;
@@ -445,7 +476,9 @@
     gap: 32px;
     padding: 24px;
 
-    .moreRow { padding: 0; }
+    .moreRow {
+      padding: 0;
+    }
   }
 }
 .moreRow {
@@ -546,8 +579,10 @@
   margin-top: auto;
   padding: 20px 21px;
   border-top: 1px solid #f2f4f7;
-  background: #f9f9f9;
-  box-shadow: 0 0 0.5px rgba(20, 20, 20, 0.12), 0 8px 8px rgba(20, 20, 20, 0.04);
+  background: #fff;
+  box-shadow:
+    0 0 0.5px rgba(20, 20, 20, 0.12),
+    0 8px 8px rgba(20, 20, 20, 0.04);
 }
 .footerLeft {
   display: flex;
@@ -569,7 +604,9 @@
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
   cursor: pointer;
 
-  &:disabled { cursor: not-allowed; }
+  &:disabled {
+    cursor: not-allowed;
+  }
 }
 .cancelBtn {
   min-width: 123px;
@@ -587,7 +624,6 @@
     color: #98a2b3;
   }
 }
-
 
 // ─── Document details: error, files, type chips (16022:193369 · 16022:192795) ───
 .docCard[data-error] {
@@ -612,7 +648,10 @@
 .docErrorRow {
   margin-top: 0;
 
-  img { width: 12px; height: 12px; }
+  img {
+    width: 12px;
+    height: 12px;
+  }
 }
 .docCard[data-error] .badgeRequired[data-error] {
   background: #fff3f0; // semantic/bg/error
@@ -729,7 +768,9 @@
   background: #fcfcfd;
   overflow: hidden;
 
-  &[data-open] { border-color: #ffd84d; }
+  &[data-open] {
+    border-color: #ffd84d;
+  }
 }
 .docEntryHead {
   display: flex;
@@ -780,14 +821,34 @@
   line-height: 1;
   cursor: pointer;
 
-  &:disabled { cursor: not-allowed; opacity: 0.6; }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
 }
-.docRemove { color: #667085; }
+.docRemove {
+  color: #667085;
+}
 .docSave {
   border-color: #758604;
   color: #758604;
 
-  &:hover:not(:disabled) { background: #f8fde0; }
+  &:hover:not(:disabled) {
+    background: #f8fde0;
+  }
+  // disabled (details not filled in yet): a grey pill, Figma 16119:160854
+  // ("Saved" keeps its green look: it's a confirmation, not a blocked action)
+  &:disabled:not([data-saved]) {
+    opacity: 1;
+    border-color: transparent;
+    border-radius: 9999px;
+    background: #f9fafb;
+    color: #667085;
+
+    img {
+      filter: grayscale(1) opacity(0.6);
+    }
+  }
 }
 .docTypes {
   display: flex;
@@ -926,7 +987,9 @@
   line-height: 1.5;
   color: #0a69fa;
 
-  img { flex-shrink: 0; }
+  img {
+    flex-shrink: 0;
+  }
 }
 
 // ─── Saved beneficiaries (16071:212102) ───
@@ -936,7 +999,10 @@
   gap: 24px;
   padding: 40px 24px !important;
 
-  h2, p { margin: 0; }
+  h2,
+  p {
+    margin: 0;
+  }
 }
 .savedSearch {
   display: flex;
@@ -948,7 +1014,11 @@
   background: #f2f4f7;
   cursor: text;
 
-  img { flex-shrink: 0; width: 20px; height: 20px; }
+  img {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+  }
 
   input {
     flex: 1;
@@ -961,11 +1031,17 @@
     line-height: 1;
     color: #344054;
 
-    &::placeholder { color: #98a2b3; }
-    &::-webkit-search-cancel-button { cursor: pointer; }
+    &::placeholder {
+      color: #98a2b3;
+    }
+    &::-webkit-search-cancel-button {
+      cursor: pointer;
+    }
   }
 
-  &:focus-within { box-shadow: 0 0 0 2px #d9e68a; }
+  &:focus-within {
+    box-shadow: 0 0 0 2px #d9e68a;
+  }
 }
 .savedList {
   display: flex;
@@ -977,14 +1053,24 @@
   margin-right: -14px;
   transition: opacity 0.15s;
 
-  &[data-loading] { opacity: 0.6; }
+  &[data-loading] {
+    opacity: 0.6;
+  }
 
   // the design's thin rounded scrollbar
   scrollbar-width: thin;
   scrollbar-color: #eaecf0 transparent;
-  &::-webkit-scrollbar { width: 4px; }
-  &::-webkit-scrollbar-thumb { border-radius: 1234px; background: #eaecf0; }
-  &::-webkit-scrollbar-track { background: #fcfcfd; border-radius: 1234px; }
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 1234px;
+    background: #eaecf0;
+  }
+  &::-webkit-scrollbar-track {
+    background: #fcfcfd;
+    border-radius: 1234px;
+  }
 }
 .savedRow {
   display: flex;
@@ -995,10 +1081,19 @@
   border: 1px solid transparent;
   border-radius: 16px;
   background: #fff;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 
-  &:hover:not(:disabled), &:focus-visible { border-color: #d9e68a; background: #fdfff2; }
-  &:disabled:not([data-picking]) { opacity: 0.6; cursor: default; }
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: #d9e68a;
+    background: #fdfff2;
+  }
+  &:disabled:not([data-picking]) {
+    opacity: 0.6;
+    cursor: default;
+  }
 }
 .savedAvatar {
   display: flex;
@@ -1042,7 +1137,9 @@
 // ─── Choose bank to deposit to (16007:183726) ───
 .bankModal {
   background: #f9f9f9 !important;
-  box-shadow: 0 0 1px rgba(20, 20, 20, 0.12), 0 1px 8px rgba(20, 20, 20, 0.08) !important;
+  box-shadow:
+    0 0 1px rgba(20, 20, 20, 0.12),
+    0 1px 8px rgba(20, 20, 20, 0.08) !important;
 }
 .bankBody {
   display: flex;
@@ -1050,7 +1147,10 @@
   gap: 16px;
   padding: 24px !important;
 
-  h2, p { margin: 0; }
+  h2,
+  p {
+    margin: 0;
+  }
 }
 .bankHeader {
   display: flex;
@@ -1102,7 +1202,10 @@
   width: 40px;
   height: 40px;
 
-  img { width: 40px; height: 40px; }
+  img {
+    width: 40px;
+    height: 40px;
+  }
 }
 .bankText {
   display: flex;
@@ -1162,15 +1265,24 @@
 }
 
 @media (max-width: 40em) {
-  .fieldGrid { grid-template-columns: minmax(0, 1fr); }
-  .resolvedBank { padding: 12px; }
-  .moreCard[data-open] { padding: 16px; }
-  .bankFooter { flex-wrap: wrap; }
+  .fieldGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .resolvedBank {
+    padding: 12px;
+  }
+  .moreCard[data-open] {
+    padding: 16px;
+  }
+  .bankFooter {
+    flex-wrap: wrap;
+  }
 }
 
-
 // ─── Authorise Transaction (16007:183199) ───
-.authBody { gap: 0; }
+.authBody {
+  gap: 0;
+}
 .authForm {
   display: flex;
   flex-direction: column;
@@ -1199,9 +1311,20 @@
   line-height: 1.5;
   color: #475467;
 
-  &[data-tone="danger"] { background: #fef3f2; color: #d92d20; }
-  &[data-tone="warning"] { padding: 0; background: none; font-size: 13px; color: #b54708; }
-  &[data-tone="success"] { background: #ecfdf3; color: #027a48; }
+  &[data-tone="danger"] {
+    background: #fef3f2;
+    color: #d92d20;
+  }
+  &[data-tone="warning"] {
+    padding: 0;
+    background: none;
+    font-size: 13px;
+    color: #b54708;
+  }
+  &[data-tone="success"] {
+    background: #ecfdf3;
+    color: #027a48;
+  }
 }
 // "Forgot your PIN? Reset PIN" under the Authorise button
 .authFootWrap {
@@ -1226,8 +1349,13 @@
   color: #758604;
   cursor: pointer;
 
-  &:hover:not(:disabled) { text-decoration: underline; }
-  &:disabled { color: #98a2b3; cursor: default; }
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+  &:disabled {
+    color: #98a2b3;
+    cursor: default;
+  }
 }
 .authBtn {
   width: 100%;
@@ -1244,12 +1372,15 @@
 }
 
 @media (max-width: 40em) {
-  .authForm { gap: 28px; }
+  .authForm {
+    gap: 28px;
+  }
 }
 
-
 // ─── Review and Pay (16007:181134 · 16022:194805) ───
-.crumbCurrent { color: #758604; }
+.crumbCurrent {
+  color: #758604;
+}
 .rightCol {
   display: flex;
   flex-direction: column;
@@ -1272,7 +1403,10 @@
   width: 60px;
   height: 60px;
 
-  img { position: absolute; inset: -3.5px; }
+  img {
+    position: absolute;
+    inset: -3.5px;
+  }
 }
 .timerText {
   position: absolute;
@@ -1294,21 +1428,29 @@
 .expiryCard[data-urgent] {
   background: #fff3f0;
 
-  .timerText { color: #db340b; }
+  .timerText {
+    color: #db340b;
+  }
 }
 // expired: no card colour, grey ring, red caption
 .expiryCard[data-expired] {
   background: transparent;
 
-  .timerText { color: #667085; }
-  .expiryLabel { color: #db340b; }
+  .timerText {
+    color: #667085;
+  }
+  .expiryLabel {
+    color: #db340b;
+  }
 }
 
 // One-time account card: faded out with a centred "Generate new virtual account" when expired
 .accountCard {
   position: relative;
 
-  &[data-expired] .accountDetails { opacity: 0.054; }
+  &[data-expired] .accountDetails {
+    opacity: 0.054;
+  }
 }
 .regenerateBtn {
   position: absolute;
@@ -1329,8 +1471,15 @@
   transform: translate(-50%, -50%);
   cursor: pointer;
 }
-.expiryLabel { font-size: 14px; color: #667085; }
-.expiryTitle { font-size: 18px; font-weight: 700; color: #344054; }
+.expiryLabel {
+  font-size: 14px;
+  color: #667085;
+}
+.expiryTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: #344054;
+}
 
 .payCard {
   position: relative;
@@ -1349,13 +1498,16 @@
     left: 0;
     width: 1003px;
     height: 606px;
-    background: url("/images/send-money/pay-pattern.svg") center / 100% 100% no-repeat;
+    background: url("/images/send-money/pay-pattern.svg") center / 100% 100%
+      no-repeat;
     opacity: 0.09;
     transform: translateY(-50%);
     pointer-events: none;
   }
 
-  > * { position: relative; }
+  > * {
+    position: relative;
+  }
 }
 .payRow {
   display: flex;
@@ -1371,8 +1523,17 @@
   padding: 12px 0;
   color: #fff;
 }
-.payLabel { font-size: 14px; font-weight: 500; line-height: 1; }
-.payAmount { font-size: 32px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.payLabel {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+}
+.payAmount {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
 
 .copyBtn {
   flex-shrink: 0;
@@ -1387,7 +1548,10 @@
   color: #344054;
   cursor: pointer;
 
-  &:disabled { color: #98a2b3; cursor: not-allowed; }
+  &:disabled {
+    color: #98a2b3;
+    cursor: not-allowed;
+  }
 }
 .copyRow {
   display: flex;
@@ -1403,8 +1567,16 @@
   padding: 12px 0;
   line-height: 1;
 }
-.copyLabel { font-size: 12px; color: #667085; }
-.copyValue { font-size: 16px; font-weight: 700; color: #344054; overflow-wrap: anywhere; }
+.copyLabel {
+  font-size: 12px;
+  color: #667085;
+}
+.copyValue {
+  font-size: 16px;
+  font-weight: 700;
+  color: #344054;
+  overflow-wrap: anywhere;
+}
 
 .notice {
   display: flex;
@@ -1416,11 +1588,25 @@
   font-size: 12px;
   line-height: 1.5;
 
-  img { flex-shrink: 0; }
+  img {
+    flex-shrink: 0;
+  }
 
-  &[data-tone="info"] { border-color: #0a69fa; background: #f2f7ff; color: #0a69fa; }
-  &[data-tone="warning"] { border-color: #ffd84d; background: #fff9e6; color: #b26205; }
-  &[data-tone="danger"] { border-color: #db340b; background: #ffcec2; color: #db340b; }
+  &[data-tone="info"] {
+    border-color: #0a69fa;
+    background: #f2f7ff;
+    color: #0a69fa;
+  }
+  &[data-tone="warning"] {
+    border-color: #ffd84d;
+    background: #fff9e6;
+    color: #b26205;
+  }
+  &[data-tone="danger"] {
+    border-color: #db340b;
+    background: #ffcec2;
+    color: #db340b;
+  }
 }
 .noticeText {
   display: flex;
@@ -1428,7 +1614,10 @@
   flex-direction: column;
   gap: 4px;
 }
-.noticeTitle { font-weight: 700; line-height: 1; }
+.noticeTitle {
+  font-weight: 700;
+  line-height: 1;
+}
 .badgeDot::before {
   content: "";
   display: inline-block;
@@ -1489,8 +1678,15 @@
   padding: 1px 0;
   line-height: 1;
 }
-.beneficiaryName { font-size: 14px; font-weight: 700; color: #344054; }
-.beneficiarySub { font-size: 12px; color: #667085; }
+.beneficiaryName {
+  font-size: 14px;
+  font-weight: 700;
+  color: #344054;
+}
+.beneficiarySub {
+  font-size: 12px;
+  color: #667085;
+}
 .summaryList {
   display: flex;
   flex-direction: column;
@@ -1505,11 +1701,19 @@
   line-height: 1;
 
   &[data-strong] {
-    .summaryLabel { font-weight: 600; color: #344054; }
-    .summaryValue { font-size: 18px; font-weight: 700; }
+    .summaryLabel {
+      font-weight: 600;
+      color: #344054;
+    }
+    .summaryValue {
+      font-size: 18px;
+      font-weight: 700;
+    }
   }
 }
-.summaryLabel { color: #667085; }
+.summaryLabel {
+  color: #667085;
+}
 .summaryValue {
   font-weight: 600;
   line-height: 1.2;
@@ -1557,20 +1761,40 @@
   padding: 1px 0;
   line-height: 1;
 }
-.captionLabel { font-size: 12px; color: #667085; }
-.captionValue { font-size: 14px; font-weight: 700; color: #344054; overflow-wrap: anywhere; }
+.captionLabel {
+  font-size: 12px;
+  color: #667085;
+}
+.captionValue {
+  font-size: 14px;
+  font-weight: 700;
+  color: #344054;
+  overflow-wrap: anywhere;
+}
 
 @media (max-width: 75em) {
-  .rightCol { width: 100%; }
+  .rightCol {
+    width: 100%;
+  }
 }
 @media (max-width: 40em) {
-  .expiryCard { gap: 16px; padding: 16px; }
-  .expiryTitle { font-size: 16px; }
-  .payCard { padding: 16px; }
-  .payAmount { font-size: 26px; }
-  .summaryCard { padding: 16px; }
+  .expiryCard {
+    gap: 16px;
+    padding: 16px;
+  }
+  .expiryTitle {
+    font-size: 16px;
+  }
+  .payCard {
+    padding: 16px;
+  }
+  .payAmount {
+    font-size: 26px;
+  }
+  .summaryCard {
+    padding: 16px;
+  }
 }
-
 
 // ─── Payment status (16007:183837 · 184939 · 187695 · 186586) ───
 .statusPage {
@@ -1586,11 +1810,19 @@
 .statusIcon {
   display: flex;
 
-  &[data-spin] img { animation: statusSpin 1.2s linear infinite; }
+  &[data-spin] img {
+    animation: statusSpin 1.2s linear infinite;
+  }
 }
-@keyframes statusSpin { to { transform: rotate(360deg); } }
+@keyframes statusSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .statusIcon[data-spin] img { animation: none; }
+  .statusIcon[data-spin] img {
+    animation: none;
+  }
 }
 .statusHeading {
   display: flex;
@@ -1627,9 +1859,18 @@
     background: currentColor;
   }
 
-  &[data-tone="info"] { background: #f2f7ff; color: #0a69fa; }
-  &[data-tone="warning"] { background: #fff9e6; color: #b26205; }
-  &[data-tone="success"] { background: #e8faf0; color: #12b76a; }
+  &[data-tone="info"] {
+    background: #f2f7ff;
+    color: #0a69fa;
+  }
+  &[data-tone="warning"] {
+    background: #fff9e6;
+    color: #b26205;
+  }
+  &[data-tone="success"] {
+    background: #e8faf0;
+    color: #12b76a;
+  }
 }
 .statusRef {
   font-size: 14px;
@@ -1651,7 +1892,9 @@
   color: #db340b;
   text-align: left;
 
-  img { flex-shrink: 0; }
+  img {
+    flex-shrink: 0;
+  }
 }
 .statusCardTight {
   padding: 16px 24px;
@@ -1674,9 +1917,13 @@
   color: #344054;
   overflow-wrap: anywhere;
 
-  &[data-danger] { color: #db340b; }
+  &[data-danger] {
+    color: #db340b;
+  }
 }
-.statusAmounts .statusFieldValue { font-size: 18px; }
+.statusAmounts .statusFieldValue {
+  font-size: 18px;
+}
 .reasons {
   display: flex;
   flex-direction: column;
@@ -1694,7 +1941,9 @@
     line-height: 1;
   }
 
-  li::before { content: "• "; }
+  li::before {
+    content: "• ";
+  }
 }
 .reasonsTitle {
   font-size: 14px;
@@ -1762,8 +2011,12 @@
   width: 2px;
   background: #eaecf0;
 
-  &[data-done] { background: #12b76a; }
-  &[data-hidden] { background: transparent; }
+  &[data-done] {
+    background: #12b76a;
+  }
+  &[data-hidden] {
+    background: transparent;
+  }
 }
 .timelineDot {
   display: flex;
@@ -1774,7 +2027,9 @@
   height: 24px;
   border-radius: 1234px;
 
-  &[data-state="done"] { background: #12b76a; }
+  &[data-state="done"] {
+    background: #12b76a;
+  }
   &[data-state="current"] {
     border: 1px solid #97ad05;
     background: #fff;
@@ -1796,7 +2051,9 @@
   line-height: 1;
   color: #344054;
 
-  .timelineItem[data-state="upcoming"] & { color: #98a2b3; }
+  .timelineItem[data-state="upcoming"] & {
+    color: #98a2b3;
+  }
 }
 .timelineTime {
   line-height: 1.5;
@@ -1823,18 +2080,35 @@
   white-space: nowrap;
   cursor: pointer;
 
-  &:disabled { color: #98a2b3; cursor: not-allowed; }
+  &:disabled {
+    color: #98a2b3;
+    cursor: not-allowed;
+  }
 }
 
 @media (max-width: 62em) {
-  .statusTimelineCard { flex: 1 1 100%; }
+  .statusTimelineCard {
+    flex: 1 1 100%;
+  }
 }
 @media (max-width: 40em) {
-  .statusMessage { white-space: normal; }
-  .statusAmounts { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .statusFacts { grid-template-columns: minmax(0, 1fr); }
-  .statusCardTight { padding: 16px; }
-  .greyPill { min-width: 0; font-size: 14px; }
+  .statusMessage {
+    white-space: normal;
+  }
+  .statusAmounts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .statusFacts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .statusCardTight {
+    padding: 16px;
+  }
+  .greyPill {
+    min-width: 0;
+    font-size: 14px;
+  }
 }
 
 // ─── Smaller screens ───
@@ -1842,18 +2116,31 @@
 // form narrowing to fit. Below that the document card goes underneath and
 // takes the form's width.
 @media (min-width: 80em) {
-  .row:has(> .formCol) { flex-wrap: nowrap; }
+  .row:has(> .formCol) {
+    flex-wrap: nowrap;
+  }
 }
 @media (max-width: 79.99em) {
-  .formCol { flex: 0 0 596px; }
-  .docCard { flex: 0 0 596px; width: 596px; max-width: 100%; }
+  .formCol {
+    flex: 0 0 596px;
+  }
+  .docCard {
+    flex: 0 0 596px;
+    width: 596px;
+    max-width: 100%;
+  }
 }
 
 @media (max-width: 40em) {
-  .card { padding: 16px; }
+  .card {
+    padding: 16px;
+  }
 
   // cards stack, notches dropped, swap button turned to point up/down
-  .amounts { flex-direction: column; gap: 0; }
+  .amounts {
+    flex-direction: column;
+    gap: 0;
+  }
   .amountCard,
   .amountCardReceive {
     flex: none;
@@ -1865,30 +2152,57 @@
     justify-content: space-between;
 
     &::before,
-    &::after { display: none; }
+    &::after {
+      display: none;
+    }
   }
-  .amountCardSend { flex-direction: row-reverse; }
+  .amountCardSend {
+    flex-direction: row-reverse;
+  }
   .swap {
     margin: -8px 0;
     transform: rotate(90deg);
     box-shadow: 0 0 0 4px #fff;
   }
 
-  .quote { flex-direction: column; align-items: flex-start; }
-  .fieldRow { grid-template-columns: minmax(0, 1fr); }
+  .quote {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .fieldRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-  .footer { flex-wrap: wrap; padding: 12px 0; }
-  .footerLeft { flex: 1; }
-  .pillBtn { padding: 10px 14px; }
-  .cancelBtn { min-width: 0; }
+  .footer {
+    flex-wrap: wrap;
+    padding: 12px 0;
+  }
+  .footerLeft {
+    flex: 1;
+  }
+  .pillBtn {
+    padding: 10px 14px;
+  }
+  .cancelBtn {
+    min-width: 0;
+  }
 }
 
 // ─── Phones: the newer pieces (desktop layout unchanged) ───
 @media (max-width: 40em) {
-  .page { min-height: 0; }
-  .top { gap: 16px; padding: 16px 0; }
-  .title { font-size: 20px; }
-  .stepLabel { padding: 0 4px; }
+  .page {
+    min-height: 0;
+  }
+  .top {
+    gap: 16px;
+    padding: 16px 0;
+  }
+  .title {
+    font-size: 20px;
+  }
+  .stepLabel {
+    padding: 0 4px;
+  }
 
   // the countdown drops under "Exchange rate" instead of squeezing it
   .quoteLabel {
@@ -1897,9 +2211,16 @@
     align-items: center;
     gap: 6px;
   }
-  .rateTimer { margin-left: 0; }
-  .quoteValue { white-space: normal; overflow-wrap: anywhere; }
-  .amountInput:not([data-fit]) { font-size: 16px !important; }
+  .rateTimer {
+    margin-left: 0;
+  }
+  .quoteValue {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .amountInput:not([data-fit]) {
+    font-size: 16px !important;
+  }
 
   // buttons: the main action on top, full width; the others share a row
   .footer {
@@ -1908,41 +2229,86 @@
     gap: 12px;
     padding: 12px 0;
 
-    > :not(.footerLeft) { width: 100% !important; min-width: 0 !important; }
+    > :not(.footerLeft) {
+      width: 100% !important;
+      min-width: 0 !important;
+    }
   }
   .footerLeft {
     flex: none;
     gap: 8px;
 
-    > * { flex: 1 1 0; min-width: 0; }
+    > * {
+      flex: 1 1 0;
+      min-width: 0;
+    }
   }
-  .pillBtn { white-space: normal; text-align: center; line-height: 1.2; }
-  .greyPill { flex: 1 1 0; white-space: normal; }
+  .pillBtn {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .greyPill {
+    flex: 1 1 0;
+    white-space: normal;
+  }
 
   // document cards
-  .docEntry { padding: 12px; }
-  .docFooter { flex-wrap: wrap; gap: 8px; }
-  .fileName { font-size: 14px; }
+  .docEntry {
+    padding: 12px;
+  }
+  .docFooter {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .fileName {
+    font-size: 14px;
+  }
 
   // modals (Authorise, Choose bank): less padding, buttons fill the row
-  .bankBody { padding: 16px !important; }
-  .bankDivider { margin: 0 -16px; }
-  .bankTitle { font-size: 20px; }
-  .authSub { font-size: 14px; }
-  .bankOption { gap: 12px; padding: 12px; }
+  .bankBody {
+    padding: 16px !important;
+  }
+  .bankDivider {
+    margin: 0 -16px;
+  }
+  .bankTitle {
+    font-size: 20px;
+  }
+  .authSub {
+    font-size: 14px;
+  }
+  .bankOption {
+    gap: 12px;
+    padding: 12px;
+  }
   .bankFooter {
     gap: 12px;
     padding-top: 16px;
 
-    > button { flex: 1 1 140px; padding-left: 16px; padding-right: 16px; }
+    > button {
+      flex: 1 1 140px;
+      padding-left: 16px;
+      padding-right: 16px;
+    }
   }
-  .authFootWrap { margin-top: -12px; }
+  .authFootWrap {
+    margin-top: -12px;
+  }
 
   // Review and Pay / status
-  .detailPair { grid-template-columns: minmax(0, 1fr); }
-  .payText { flex-wrap: wrap; }
-  .statusFacts { padding: 0 16px; }
-  .statusTimelineCard { padding: 16px; }
+  .detailPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .payText {
+    flex-wrap: wrap;
+  }
+  .statusFacts {
+    padding: 0 16px;
+  }
+  .statusTimelineCard {
+    padding: 16px;
+  }
 }
 
 // error from POST /accounts/validate/dashboard not tied to one field

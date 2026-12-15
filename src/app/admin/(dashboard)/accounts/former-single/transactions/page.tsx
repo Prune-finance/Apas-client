@@ -1,71 +1,24 @@
 "use client";
-import dayjs from "dayjs";
 
-import Image from "next/image";
 import { ThemeIcon } from "@mantine/core";
-import { Button, TextInput, Table, TableScrollContainer } from "@mantine/core";
-import { UnstyledButton, rem, Text, Pagination } from "@mantine/core";
-import { TableTr, TableTd, TableTbody } from "@mantine/core";
-import { Checkbox, Flex, TableTh, TableThead } from "@mantine/core";
+import { Button, TextInput } from "@mantine/core";
+import { UnstyledButton, Text, Pagination } from "@mantine/core";
+
+import { Flex } from "@mantine/core";
 
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import styles from "@/components/admin/accounts/styles/former-single/transactions/styles.module.scss";
-import {
-  IconArrowUpRight,
-  IconArrowLeft,
-  IconSearch,
-  IconListTree,
-} from "@tabler/icons-react";
-
-import { DynamicSkeleton } from "@/lib/static";
-import { formatNumber } from "@/lib/utils";
-
-import EmptyImage from "@/assets/img/empty.png";
+import { IconArrowLeft, IconSearch, IconListTree } from "@tabler/icons-react";
 
 import { useParams, useRouter } from "next/navigation";
 import { useTransactions } from "@/lib/hooks/transactions";
+import FormerAccountTransactionsTable from "@/components/admin/accounts/tables/FormerAccountTransactionsTable";
 
 export default function AccountTrx() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const { loading, transactions } = useTransactions(params.id);
   const searchIcon = <IconSearch style={{ width: 20, height: 20 }} />;
-
-  const rows = transactions.map((element) => (
-    <TableTr key={element.id}>
-      <TableTd className={styles.table__td}>{element.recipientIban}</TableTd>
-      <TableTd className={styles.table__td}>
-        {element.recipientBankAddress}
-      </TableTd>
-      <TableTd className={styles.table__td}>{element.reference}</TableTd>
-      {/* <TableTd className={styles.table__td}>{dayjs().format()}</TableTd> */}
-      <TableTd className={`${styles.table__td}`}>
-        <IconArrowUpRight
-          color="#D92D20"
-          size={16}
-          className={styles.table__td__icon}
-        />
-        {formatNumber(element.amount, true, "EUR")}
-        {/* <Text fz={12}></Text> */}
-      </TableTd>
-      <TableTd className={styles.table__td}>
-        {dayjs(element.createdAt).format("DD MMM, YYYY")}
-      </TableTd>
-      <TableTd className={styles.table__td}>
-        <div className={styles.table__td__status}>
-          {/* <IconPointFilled size={14} color="#12B76A" /> */}
-          <Text
-            tt="capitalize"
-            fz={10}
-            fw={700}
-            c={element.status === "PENDING" ? "#F79009" : "#12B76A"}
-          >
-            {element.status}
-          </Text>
-        </div>
-      </TableTd>
-    </TableTr>
-  ));
 
   return (
     <main className={styles.main}>
@@ -112,36 +65,10 @@ export default function AccountTrx() {
           </Button>
         </div>
 
-        <TableScrollContainer minWidth={500}>
-          <Table className={styles.table} verticalSpacing="md">
-            <TableThead>
-              <TableTr>
-                <TableTh className={styles.table__th}>Recipient IBAN</TableTh>
-                <TableTh className={styles.table__th}>Bank</TableTh>
-                <TableTh className={styles.table__th}>Reference</TableTh>
-                <TableTh className={styles.table__th}>Amount</TableTh>
-                <TableTh className={styles.table__th}>Date Created</TableTh>
-                <TableTh className={styles.table__th}>Status</TableTh>
-              </TableTr>
-            </TableThead>
-            <TableTbody>{loading ? DynamicSkeleton(0) : rows}</TableTbody>
-          </Table>
-        </TableScrollContainer>
-
-        {!loading && !!!rows.length && (
-          <Flex direction="column" align="center" mt={70}>
-            <Image src={EmptyImage} alt="no content" width={156} height={120} />
-            <Text mt={14} fz={14} c="#1D2939">
-              There are no transactions.
-            </Text>
-            <Text fz={10} c="#667085">
-              When a transaction is recorded, it will appear here
-            </Text>
-          </Flex>
-        )}
+        <FormerAccountTransactionsTable transactions={transactions} loading={loading} />
 
         <div className={styles.pagination__container}>
-          <Text fz={14}>Rows: {rows.length}</Text>
+          <Text fz={14}>Rows: {transactions.length}</Text>
           <Pagination
             autoContrast
             color="#fff"

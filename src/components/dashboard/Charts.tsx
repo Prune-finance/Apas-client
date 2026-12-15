@@ -21,6 +21,7 @@ import {
   totalsByCurrency,
 } from "@/lib/data/dashboard";
 import chevronDown from "@/assets/icons/dashboard/chevron-down.svg";
+import { EmptyState } from "./EmptyState";
 import styles from "./styles/styles.module.scss";
 
 type Props = { transactions: TransactionType[]; loading: boolean };
@@ -96,9 +97,7 @@ export function ExpenseBreakdown({ transactions, loading }: Props) {
           </div>
         </div>
       ) : (
-        <p className={styles.empty} style={{ paddingBottom: 40 }}>
-          No completed payments in this period.
-        </p>
+        <EmptyState className={styles.emptyPad} />
       )}
     </section>
   );
@@ -116,6 +115,8 @@ export function TransactionVolume({ transactions, loading }: Props) {
   );
   const first = data[0]?.month;
   const last = data[data.length - 1]?.month;
+  // nothing completed in the range: keep the empty axes, the message on top
+  const noData = !data.some((d) => Number(d.volume) > 0);
 
   return (
     <section className={styles.volumeCard}>
@@ -132,6 +133,7 @@ export function TransactionVolume({ transactions, loading }: Props) {
         <Skeleton height={348} mx={24} w="auto" />
       ) : (
         <div className={styles.volumeChart}>
+          {noData && <EmptyState size="sm" className={styles.volumeEmpty} />}
           <BarChart
             h={348}
             data={data}
@@ -146,6 +148,8 @@ export function TransactionVolume({ transactions, loading }: Props) {
             withYAxis
             yAxisProps={{
               tickFormatter: (v: number) => compactAmount(v, currency),
+              // with no data the axis would collapse to 0: show a 0 to 1M scale
+              domain: noData ? [0, 1_000_000] : undefined,
               width: 60,
               tickMargin: 8,
               tick: { fontSize: 12, fill: "#98A2B3" },
@@ -220,7 +224,7 @@ export function VolumeBreakdown({ transactions, loading }: Props) {
           })}
         </div>
       ) : (
-        <p className={styles.empty}>No completed transactions in this period.</p>
+        <EmptyState className={styles.emptyPad} />
       )}
     </section>
   );

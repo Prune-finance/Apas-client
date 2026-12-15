@@ -1,4 +1,5 @@
 import { sendMoneyApi } from "./clients";
+import { postIdempotent } from "./idempotency";
 import { toCountryCode } from "@/lib/data/send-money/country";
 import {
   CollectionBank,
@@ -86,6 +87,10 @@ export async function fetchCollectionBanks(params: {
     .filter((b): b is CollectionBank => !!b);
 }
 
+// The three actions below need an Idempotency-Key (400 without it). Call each
+// once per button press: postIdempotent makes the key and reuses it only for
+// that request's own retries (409 still processing, no answer).
+
 /**
  * The final submit: POST /send-money/transfers/:id/virtual-account with the bank the
  * sender pays into and their PIN. Returns the updated transfer.
@@ -94,8 +99,38 @@ export async function submitTransfer(
   transferId: string,
   body: { collectionBankId: string; pin: string },
 ) {
-  const { data } = await sendMoneyApi.post<{ message: string; data: Transfer }>(
+  const { data } = await postIdempotent<{ message: string; data: Transfer }>(
+    sendMoneyApi,
     `/send-money/transfers/${transferId}/virtual-account`,
+    body,
+  );
+  return data.data;
+}
+
+/** POST /send-money/transfers/:id/submit. Returns the updated transfer. */
+export async function submitTransferDraft(
+  transferId: string,
+  body: Record<string, unknown> = {},
+) {
+  const { data } = await postIdempotent<{ message: string; data: Transfer }>(
+    sendMoneyApi,
+    `/send-money/transfers/${transferId}/submit`,
+    body,
+  );
+  return data.data;
+}
+
+/**
+ * POST /send-money/transfers/:id/confirm-payment: the sender says they've paid
+ * (e.g. with the proof of payment's document id). Returns the updated transfer.
+ */
+export async function confirmTransferPayment(
+  transferId: string,
+  body: Record<string, unknown> = {},
+) {
+  const { data } = await postIdempotent<{ message: string; data: Transfer }>(
+    sendMoneyApi,
+    `/send-money/transfers/${transferId}/confirm-payment`,
     body,
   );
   return data.data;

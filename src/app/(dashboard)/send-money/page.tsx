@@ -50,7 +50,7 @@ import {
   symbolOf,
   validateTransfer,
 } from "@/components/send-money/forms/transferForm";
-import { timelineFor, virtualAccountOf } from "@/lib/data/send-money/review";
+import { figuresOf, timelineFor, virtualAccountOf } from "@/lib/data/send-money/review";
 import dayjs from "dayjs";
 import User from "@/lib/store/user";
 import styles from "@/components/send-money/styles/styles.module.scss";
@@ -658,16 +658,22 @@ export default function SendMoney() {
     const joinAddress = (a: AddressValues) =>
       [a.line1, a.line2, a.city, a.postalCode, countryName(a.country)].filter(Boolean).join(", ");
     const q = quote;
-    // "Pay exactly" is the total debit (amount + fees); without a quote it falls back to the amount
-    const payAmountText = `${symbolFor(sendCurrency)}${new Intl.NumberFormat("en-US", {
+    // once submitted, the API's figures win over the local quote
+    const va = virtualAccountOf(draft);
+    const fig = figuresOf(draft);
+    const cur = fig?.currency ?? sendCurrency;
+    // "Pay exactly": the virtual account's amount (amount + fees), else the total debit
+    const pay = va?.amount ?? fig?.totalDebit ?? (q ? q.totalDebit : amount);
+    const payAmountText = `${symbolFor(va?.currency ?? cur)}${new Intl.NumberFormat("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    }).format(q ? q.totalDebit : amount)}`;
+    }).format(pay)}`;
+    const feePercent = fig?.feePercent ?? depositBank?.feePercent;
     return {
       amountText: payAmountText,
       sendCurrency: sendCurrency ?? "",
-      depositBank: depositBank?.name ?? "",
-      virtualAccount: virtualAccountOf(draft),
+      depositBank: va?.bankName || depositBank?.name || "",
+      virtualAccount: va,
       beneficiary: {
         name: beneficiaryDisplayName(v.beneficiary),
         bank:
@@ -682,19 +688,13 @@ export default function SendMoney() {
           .join(", "),
       },
       summary: [
-        { label: "Guaranteed Exchange rate", value: q ? `${money(q.rate)} ${sendCurrency}` : "—" },
+        { label: "Guaranteed Exchange rate", value: fig?.rate ?? (q ? `${money(q.rate)} ${sendCurrency}` : "—") },
         { label: "Payment method", value: `${receiveCurrency} - ${beneficiaryMethod.label}` },
-        { label: "Total amount we’ll convert", value: `${money(amount)} ${sendCurrency}` },
-        {
-          label: "Fee percentage",
-          value: (() => {
-            const fee = depositBank?.feePercent;
-            return fee != null ? `${fee}%` : "—";
-          })(),
-        },
-        { label: "Transaction fee", value: q ? `${money(q.fee)} ${q.feeCurrency}` : "—" },
+        { label: "Total amount we’ll convert", value: `${money(fig?.sendAmount ?? amount)} ${cur}` },
+        { label: "Fee percentage", value: feePercent != null ? `${feePercent}%` : "—" },
+        { label: "Transaction fee", value: fig ? `${money(fig.fee)} ${cur}` : q ? `${money(q.fee)} ${q.feeCurrency}` : "—" },
       ],
-      totalDebit: q ? `${money(q.totalDebit)} ${sendCurrency}` : "—",
+      totalDebit: fig?.totalDebit != null ? `${money(fig.totalDebit)} ${cur}` : q ? `${money(q.totalDebit)} ${sendCurrency}` : "—",
       narration: v.narration,
       documents,
       sender: { name: v.sender.name || senderProfile?.name || businessName || "—", accountLine: "" },
@@ -790,8 +790,8 @@ export default function SendMoney() {
       evidence: proof,
       evidenceUploadedAt: evidenceAt ? evidenceAt.format("HH:mm") : null,
       details: [
-        { label: "Amount", value: `${money(amount)} ${sendCurrency}` },
-        { label: "Fee", value: quote ? `${money(quote.fee)} ${sendCurrency}` : "—" },
+        { label: "Amount", value: r.summary.find((x) => x.label === "Total amount we’ll convert")?.value ?? "—" },
+        { label: "Fee", value: r.summary.find((x) => x.label === "Transaction fee")?.value ?? "—" },
         { label: "Total debit", value: r.totalDebit },
         { label: "Beneficiary", value: r.beneficiary.name },
         { label: "Method", value: `${receiveCurrency} - ${beneficiaryMethod.label}` },

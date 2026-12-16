@@ -4,8 +4,9 @@ import type { PaymentState, TimelineStep } from "@/components/send-money/Payment
 import { Transfer } from "./types";
 
 /**
- * The account to pay into, from the submitted transfer. Its shape wasn't in a
- * sample yet, so the usual field names are read.
+ * The account to pay into, from the submitted transfer (POST /submit or
+ * /virtual-account): bankName, accountNumber, accountName, currency, amount
+ * (what to pay: the amount plus fees), expiresAt.
  */
 export function virtualAccountOf(transfer: Transfer | null) {
   const va = transfer?.virtualAccount as Record<string, unknown> | null | undefined;
@@ -20,6 +21,35 @@ export function virtualAccountOf(transfer: Transfer | null) {
     reference: s("reference", "narration") || transfer?.reference || "",
     // when it stops taking payments (30 minutes after it was made)
     expiresAt: s("expiresAt") || null,
+    bankName: s("bankName"),
+    // pay exactly this: the amount plus fees, in the account's currency
+    amount: num(va.amount),
+    currency: s("currency") || null,
+  };
+}
+
+const num = (v: unknown) => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+
+/**
+ * The figures the API locked at submit (transfer.figures): rate, fees and the
+ * total debit, in the sending currency. Null when there are none yet.
+ */
+export function figuresOf(transfer: Transfer | null) {
+  const f = transfer?.figures as Record<string, unknown> | null | undefined;
+  if (!f) return null;
+  const part = (k: string) => (f[k] ?? {}) as Record<string, unknown>;
+  const transferFee = num(part("transferFee").amount) ?? 0;
+  const bankFee = num(part("bankFee").amount) ?? 0;
+  return {
+    rate: typeof f.displayRate === "string" ? f.displayRate : null,
+    currency: typeof f.currency === "string" ? f.currency : null,
+    sendAmount: num(f.sendAmount),
+    fee: transferFee + bankFee,
+    feePercent: num(part("bankFee").percent),
+    totalDebit: num(f.totalDebit),
   };
 }
 

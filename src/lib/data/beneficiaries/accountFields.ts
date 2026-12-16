@@ -15,12 +15,15 @@ export const bankSchemeFor = (
     ? "IBAN"
     : currency === "GBP" && methodId === "sortCode"
       ? "SORT_CODE"
-      : null;
+      : currency === "USD" && methodId === "bank"
+        ? "SWIFT"
+        : null;
 
 /** The fields that start the check, where its loader / tick is shown. */
 export const BANK_TRIGGER: Record<BankScheme, AccountKey> = {
   IBAN: "iban",
   SORT_CODE: "accountNumber",
+  SWIFT: "swiftBic",
 };
 
 export const ACCOUNT_KEYS: AccountKey[] = [

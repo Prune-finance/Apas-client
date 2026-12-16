@@ -38,7 +38,9 @@ const FIELD_OF: Record<string, AccountKey> = {
 /**
  * Validates the beneficiary bank as it's typed (after a short pause):
  * EUR once the IBAN and the BIC look complete,
- * GBP once the account number and sort code are complete.
+ * GBP once the account number and sort code are complete,
+ * USD once the SWIFT/BIC and the account number (or else the IBAN) are complete.
+ * A routing number in the USD code field isn't checked.
  */
 export function useBeneficiaryBank(
   currency: string,
@@ -54,17 +56,29 @@ export function useBeneficiaryBank(
   const accountNumber = clean(account.accountNumber);
   const sortCode = clean(account.sortCode);
 
+  const bicOk = /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic);
+  // USD: the account number if there is one, else the IBAN
+  const usdAccount = /^\d{4,17}$/.test(accountNumber)
+    ? { accountNumber }
+    : !accountNumber && iban.length >= 15
+      ? { iban }
+      : null;
+
   // what's sent, once the details are long enough to check
   const body =
-    scheme === "IBAN"
-      ? iban.length >= 15 && /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)
-        ? { currency, iban, bic }
+    scheme === "SWIFT"
+      ? bicOk && usdAccount
+        ? { currency, bic, ...usdAccount }
         : null
-      : scheme === "SORT_CODE"
-        ? /^\d{8}$/.test(accountNumber) && /^\d{6}$/.test(sortCode)
-          ? { currency, accountNumber, sortCode }
+      : scheme === "IBAN"
+        ? iban.length >= 15 && bicOk
+          ? { currency, iban, bic }
           : null
-        : null;
+        : scheme === "SORT_CODE"
+          ? /^\d{8}$/.test(accountNumber) && /^\d{6}$/.test(sortCode)
+            ? { currency, accountNumber, sortCode }
+            : null
+          : null;
   const bodyKey = body ? JSON.stringify(body) : "";
 
   useEffect(() => {
@@ -85,7 +99,24 @@ export function useBeneficiaryBank(
         if (id !== request.current) return;
 
         const bank: ResolvedBank =
-          scheme === "IBAN"
+          scheme === "SWIFT"
+            ? (() => {
+                // no USD sample yet: either shape is read
+                const r = (data.data ?? {}) as Partial<EurResult & GbpResult>;
+                return {
+                  name: r.bankName ?? "",
+                  address:
+                    join(r.bankBranch, r.address, r.city, r.state, r.zipCode, r.country) ||
+                    r.bankAddress ||
+                    r.bankTown ||
+                    "",
+                  rail: r.supportPaymentMethod ?? "",
+                  bic: r.swiftCodes || r.bankBic || sent.bic || "",
+                  iban: r.iban || sent.iban || "",
+                  countryCode: r.countryCode ?? "",
+                };
+              })()
+            : scheme === "IBAN"
             ? (() => {
                 const r = data.data as EurResult;
                 return {

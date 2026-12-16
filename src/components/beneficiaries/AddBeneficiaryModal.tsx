@@ -142,7 +142,7 @@ export default function AddBeneficiaryModal({
   const b = form.values.beneficiary;
   const method = methodFor(currency, b.method);
   const ngnBanks = useNgnBanks(opened && currency === "NGN");
-  // EUR: the IBAN, GBP: account number + sort code → POST /accounts/validate/dashboard.
+  // EUR: IBAN, GBP: account + sort code, USD: SWIFT + account or IBAN → POST /accounts/validate/dashboard.
   // The bank it finds fills in the bank name.
   const bankCheck = useBeneficiaryBank(
     opened && currency ? currency : "",

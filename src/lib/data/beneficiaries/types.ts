@@ -18,7 +18,8 @@ export type ResolvedBank = {
  * EUR → IBAN + BIC (both required), GBP sort code → account number + sort code.
  * Other currencies and methods aren't validated.
  */
-export type BankScheme = "IBAN" | "SORT_CODE";
+// USD: SWIFT/BIC + account number, or SWIFT/BIC + IBAN
+export type BankScheme = "IBAN" | "SORT_CODE" | "SWIFT";
 
 export type EurResult = {
   swiftCodes: string;

@@ -11,7 +11,7 @@ import DocumentDetails, {
   PaymentDocument,
 } from "@/components/send-money/DocumentDetails";
 import useNotification from "@/lib/hooks/notification";
-// Bank check: POST /accounts/validate/dashboard (EUR IBAN, GBP account number + sort code)
+// Bank check: POST /accounts/validate/dashboard (EUR IBAN, GBP account + sort code, USD SWIFT + account/IBAN)
 import { useBeneficiaryBank } from "@/lib/hooks/beneficiaries/useBeneficiaryBank";
 import { bankCheckBlocks } from "@/lib/data/beneficiaries/bankCheck";
 import { useFillBankName } from "@/lib/hooks/beneficiaries/useFillBankName";
@@ -274,7 +274,7 @@ export default function SendMoney() {
   const ngnBanks = useNgnBanks(receiveCurrency === "NGN");
   const ngnBankName = (code: string) => ngnBanks.banks.find((b) => b.code === code)?.name ?? "";
 
-  // EUR: the IBAN, GBP: account number + sort code → POST /accounts/validate/dashboard.
+  // EUR: IBAN, GBP: account + sort code, USD: SWIFT + account or IBAN → POST /accounts/validate/dashboard.
   // The bank it finds fills in the bank name.
   const bankCheck = useBeneficiaryBank(receiveCurrency ?? "", beneficiaryMethod.id, beneficiary.account);
   useFillBankName(bankCheck, beneficiary.account.bankName, (name) =>

@@ -9,6 +9,7 @@ import type { TransactionType } from "@/lib/hooks/transactions";
 import { Tone } from "@/lib/data/transactions/status";
 import { money, toRow } from "@/lib/data/transactions/transactionRow";
 import arrowUpRight from "@/assets/icons/dashboard/arrow-up-right.svg";
+import { EmptyState } from "./EmptyState";
 import styles from "./styles/styles.module.scss";
 
 const TONES: Record<Tone, { background: string; color: string }> = {
@@ -109,7 +110,7 @@ export function RecentTransactions({
                 })}
           </tbody>
         </table>
-        {!loading && !rows.length && <p className={styles.empty}>No transactions yet.</p>}
+        {!loading && !rows.length && <EmptyState size="sm" className={styles.trxEmpty} />}
       </div>
     </section>
   );

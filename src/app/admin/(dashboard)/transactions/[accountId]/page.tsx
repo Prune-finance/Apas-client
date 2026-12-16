@@ -8,11 +8,11 @@ import { FilterSchema, FilterType, FilterValues } from "@/lib/schema";
 import { calculateTotalPages } from "@/lib/utils";
 import { SecondaryBtn } from "@/ui/components/Buttons";
 import InfoCards from "@/ui/components/Cards/InfoCards";
-import EmptyTable from "@/ui/components/EmptyTable";
+
 import Filter from "@/ui/components/Filter";
 import { SearchInput } from "@/ui/components/Inputs";
 import PaginationComponent from "@/ui/components/Pagination";
-import { TableComponent } from "@/ui/components/Table";
+
 import { Avatar, Group, Skeleton, Stack, Text } from "@mantine/core";
 import { useForm, zodResolver } from "@mantine/form";
 import { useDisclosure, useDebouncedValue } from "@mantine/hooks";
@@ -30,11 +30,12 @@ import styles from "@/components/admin/transactions/styles/styles.module.scss";
 import { useParams, useSearchParams } from "next/navigation";
 import { useSingleAccountByIBAN } from "@/lib/hooks/accounts";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
-import { IssuedAccountTableHeaders } from "@/lib/static";
+
 import { useSingleBusiness } from "@/lib/hooks/businesses";
 import { TransactionDrawer } from "@/components/transactions/drawer";
 import Link from "next/link";
-import { IssuedTransactionTableRows } from "@/ui/components/TableRows";
+
+import AccountTransactionsTable from "@/components/admin/transactions/tables/AccountTransactionsTable";
 
 export default function AccountTransactions() {
   const { accountId } = useParams<{ accountId: string }>();
@@ -172,18 +173,7 @@ export default function AccountTransactions() {
       </Group>
       <Filter<FilterType> opened={opened} toggle={toggle} form={form} />
 
-      <TableComponent
-        rows={<IssuedTransactionTableRows data={transactions} noLink />}
-        loading={loading}
-        head={IssuedAccountTableHeaders}
-      />
-
-      <EmptyTable
-        rows={transactions}
-        loading={loading}
-        title="There are no transactions"
-        text="When a transaction is recorded, it will appear here"
-      />
+      <AccountTransactionsTable transactions={transactions} loading={loading} />
       <PaginationComponent
         total={calculateTotalPages(limit, meta?.total || 0)}
         active={active}

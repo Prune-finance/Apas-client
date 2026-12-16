@@ -116,31 +116,33 @@ export const CURRENCY_SPECS: Record<string, CurrencySpec> = {
     addressRequired: false,
     methods: [{ ...ibanMethod, fields: [IBAN, SWIFT, BANK_NAME] }],
   },
+  // USD: one way to pay (no payment method to pick).
+  // - "SWIFT/BIC or Routing Number" is required: letters and numbers are sent as
+  //   swiftBic, digits only as routingNumber (see bankCodeKey)
+  // - account number and IBAN are each optional, but one of them is needed
   USD: {
     addressRequired: true,
     fullDetails: true,
     methods: [
       {
-        // ABA routing numbers only exist for US banks
-        id: "routing",
-        label: "Bank in the US (routing number)",
+        id: "bank",
+        label: "Bank account",
         fields: [
-          account(4, 17),
           {
-            key: "routingNumber",
-            label: "Routing number (ABA)",
-            check: { kind: "digits", min: 9 },
+            key: "swiftBic",
+            label: "SWIFT/BIC or Routing Number",
+            check: { kind: "bicOrRouting" },
           },
+          // accountNumber: ^\d{4,17}$ for USD
+          { ...account(4, 17), optional: true },
+          { ...IBAN, optional: true },
           BANK_NAME,
         ],
+        oneOf: {
+          keys: ["accountNumber", "iban"],
+          message: "Enter an account number or IBAN",
+        },
       },
-      {
-        id: "swift",
-        label: "Bank outside the US (SWIFT)",
-        // accountNumber: ^\d{4,17}$ for USD, whichever method
-        fields: [account(4, 17), SWIFT, BANK_NAME],
-      },
-      { ...ibanMethod, label: "Bank outside the US (IBAN)" },
     ],
   },
   CAD: {

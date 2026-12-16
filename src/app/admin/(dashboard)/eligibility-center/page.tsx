@@ -1,73 +1,36 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import styles from "@/ui/styles/accounts.module.scss";
 import classes from "@/components/admin/eligibility-center/styles/style.module.scss";
-import {
-  Badge,
-  Box,
-  Flex,
-  Grid,
-  GridCol,
-  Group,
-  Skeleton,
-  Stack,
-  TableTd,
-  TableTr,
-  TabsPanel,
-  Text,
-  Title,
-} from "@mantine/core";
+import { Box, Flex, Grid, GridCol, Skeleton, TabsPanel, Text, Title } from "@mantine/core";
 import {
   IconUsersGroup,
   IconCircleCheck,
   IconClock,
 } from "@tabler/icons-react";
-import { TableComponent } from "@/ui/components/Table";
-import EmptyTable from "@/ui/components/EmptyTable";
+
 import { SearchInput } from "@/ui/components/Inputs";
 import { SecondaryBtn } from "@/ui/components/Buttons";
 import Filter from "@/ui/components/Filter";
 import { switzer } from "@/ui/fonts";
-import {
-  QuestionnaireAdminItem,
-  useQuestionnairesAdmin,
-  useQuestionnairesStats,
-} from "@/lib/hooks/eligibility-center";
-import dayjs from "dayjs";
-import { BadgeComponent } from "@/ui/components/Badge";
+import { useQuestionnairesAdmin, useQuestionnairesStats } from "@/lib/hooks/eligibility-center";
+
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
-import { calculateTotalPages, STAGE } from "@/lib/utils";
+import { calculateTotalPages } from "@/lib/utils";
 import { FilterSchema, FilterType, FilterValues, Tab } from "@/lib/schema";
 import { useForm, zodResolver } from "@mantine/form";
 import PaginationComponent from "@/ui/components/Pagination";
-import CountryFlag from "@/ui/components/CountryFlag";
+
 import { IconListTree } from "@tabler/icons-react";
 import { SelectBox, TextBox } from "@/ui/components/Inputs";
 import OnboardedBusinesses from "@/components/admin/businesses/tabs/Onboarded";
 import TabsComponent from "@/ui/components/Tabs";
 import { PrimaryBtn } from "@/ui/components/Buttons";
-import { IconPlus } from "@tabler/icons-react";
-import countries from "@/assets/countries.json";
 
 import { Can } from "@/lib/hooks/privileges";
-const toCountryCode = (value: string): string => {
-  if (!value) return "";
-  if (value.length <= 3) return value.toUpperCase();
-  const match = countries.find(
-    (c) => c.name.toLowerCase() === value.toLowerCase(),
-  );
-  return match?.code ?? value;
-};
-
-const statusToStage: Record<string, STAGE> = {
-  IN_PROGRESS: "In Progress",
-  ONBOARDING_INVITED: "Invited",
-  SUBMITTED: "Submitted",
-  NOT_ELIGIBLE: "REJECTED",
-  QUESTIONNAIRE_COMPLETED: "Completed",
-};
+import QuestionnaireTable, { statusToStage } from "@/components/admin/eligibility-center/tables/QuestionnaireTable";
 
 // Shown to the admin as readable labels; the enum `value` is what goes to the API
 const toLabel = (value: string) =>
@@ -317,19 +280,7 @@ function QuestionnaireTab() {
         />
       </Filter>
 
-      <TableComponent
-        head={tableHeaders}
-        rows={<Rows data={data} />}
-        loading={loading}
-        columnWidths={["28%", "16%", "10%", "30%", "16%"]}
-      />
-
-      <EmptyTable
-        rows={data || []}
-        loading={loading}
-        title="There are no profiles"
-        text="When a profile is created, it will appear here."
-      />
+      <QuestionnaireTable data={data} loading={loading} />
 
       <PaginationComponent
         active={active}
@@ -341,8 +292,6 @@ function QuestionnaireTab() {
     </>
   );
 }
-
-const tableHeaders = ["Business Name", "Date", "Country", "Services", "Stage"];
 
 const eligibilityTabs: Tab[] = [
   { title: "Questionnaire", value: "questionnaire" },
@@ -357,98 +306,3 @@ export default function EligibilityCenterSus() {
   );
 }
 
-const Rows = ({ data }: { data: QuestionnaireAdminItem[] | null }) => {
-  const { push } = useRouter();
-
-  return data?.map((row) => {
-    const stage = statusToStage[row.status] ?? "PROFILE";
-    const countryCode = toCountryCode(row.answers?.countryCode ?? "");
-
-    return (
-      <TableTr
-        key={row.reference}
-        onClick={() => push(`/admin/eligibility-center/${row.reference}`)}
-        style={{ cursor: "pointer" }}
-      >
-        <TableTd>
-          <Stack gap={2}>
-            <Text
-              fw={500}
-              fz={14}
-              c="var(--prune-text-gray-700)"
-              tt="capitalize"
-            >
-              {row.answers?.legalBusinessName ||
-                row.answers?.contactName ||
-                "—"}
-            </Text>
-            {row.contactEmail && (
-              <Text fz={12} c="var(--prune-text-gray-500)">
-                {row.contactEmail}
-              </Text>
-            )}
-          </Stack>
-        </TableTd>
-        <TableTd>{dayjs(row.createdAt).format("Do MMMM, YYYY")}</TableTd>
-        <TableTd>
-          {countryCode ? (
-            <Group gap={8} wrap="nowrap">
-              <CountryFlag code={countryCode} size={20} />
-              <Text fz={14} c="var(--prune-text-gray-700)">
-                {countryCode}
-              </Text>
-            </Group>
-          ) : (
-            <Text fz={14} c="var(--prune-text-gray-400)">
-              —
-            </Text>
-          )}
-        </TableTd>
-        <TableTd>
-          <Group gap={4} wrap="wrap">
-            {row.answers?.services?.length ? (
-              row.answers.services.map((s) => (
-                <Badge
-                  key={s.service}
-                  variant="outline"
-                  radius="xl"
-                  size="xs"
-                  fw={500}
-                  tt="none"
-                  style={{
-                    fontFamily: "inherit",
-                    fontSize: 11,
-                    color: "#3D5200",
-                    borderColor: "#C6D97A",
-                    backgroundColor: "#F4F8E6",
-                    padding: "3px 8px",
-                  }}
-                >
-                  {s.service
-                    .replace(/_/g, " ")
-                    .toLowerCase()
-                    .replace(/\b\w/g, (c) => c.toUpperCase())}
-                </Badge>
-              ))
-            ) : (
-              <Text fz={12} c="var(--prune-text-gray-400)">
-                —
-              </Text>
-            )}
-          </Group>
-        </TableTd>
-        <TableTd>
-          <BadgeComponent
-            stage
-            status={stage}
-            w="auto"
-            h={26}
-            px={10}
-            fw={500}
-            fz={12}
-          />
-        </TableTd>
-      </TableTr>
-    );
-  });
-};

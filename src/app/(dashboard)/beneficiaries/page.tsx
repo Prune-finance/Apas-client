@@ -2,40 +2,32 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ActionIcon, Box, Flex, Group, Menu, Modal, TableTd, TableTr, Text, Title, UnstyledButton } from "@mantine/core";
+import { Box, Flex, Group, Modal, Text, Title } from "@mantine/core";
 import { DatePickerInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
-import {
-  IconCalendarMonth,
-  IconCircleArrowDown,
-  IconDotsVertical,
-  IconListTree,
-  IconPlus,
-  IconRefresh,
-  IconX,
-} from "@tabler/icons-react";
+import { IconCalendarMonth, IconCircleArrowDown, IconListTree, IconPlus, IconRefresh, IconX } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { SearchInput, SelectBox } from "@/ui/components/Inputs";
 import { SelectInputWithInsideLabel } from "@/ui/components/InputWithLabel";
 import Filter from "@/ui/components/Filter";
-import { TableComponent } from "@/ui/components/Table";
-import EmptyTable from "@/ui/components/EmptyTable";
+
 import PaginationComponent from "@/ui/components/Pagination";
 import ModalComponent from "@/ui/components/Modal";
-import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
+import CountryFlag from "@/ui/components/CountryFlag";
 import useNotification from "@/lib/hooks/notification";
 import { handleBeneficiariesCsvDownload, parseError } from "@/lib/actions/auth";
 import { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
 import { deleteSavedBeneficiary, fetchSavedBeneficiaries } from "@/lib/api/beneficiaries";
-import { savedAccountLine, savedCurrency, savedInitials, savedName } from "@/lib/data/beneficiaries/savedBeneficiary";
+import { savedCurrency, savedName } from "@/lib/data/beneficiaries/savedBeneficiary";
 import AddBeneficiaryModal from "@/components/beneficiaries/AddBeneficiaryModal";
 import { useBeneficiaryCurrencies } from "@/lib/hooks/beneficiaries/useBeneficiaryCurrencies";
 import BeneficiaryDrawer from "@/components/beneficiaries/BeneficiaryDrawer";
-import { StatusBadge } from "@/components/beneficiaries/StatusBadge";
+
 import styles from "@/components/beneficiaries/styles/styles.module.scss";
 import { exportBeneficiaries } from "@/lib/api/beneficiaries";
+import BeneficiariesTable from "@/components/beneficiaries/tables/BeneficiariesTable";
 
 type Filters = { currency: string | null; type: string | null; order: string | null };
 const emptyFilters: Filters = { currency: null, type: null, order: null };
@@ -45,9 +37,6 @@ const ORDER_OPTIONS = [
   { value: "asc", label: "Oldest first" },
   { value: "favourites", label: "Favourites first" },
 ];
-
-const TABLE_HEAD = ["Beneficiary", "Type", "Account details", "Currency", "Status", "Date added", "Actions"];
-const COLUMN_WIDTHS = ["26%", "11%", "23%", "10%", "13%", "11%", "6%"];
 
 function Beneficiaries() {
   const searchParams = useSearchParams();
@@ -172,51 +161,6 @@ function Beneficiaries() {
       setExporting(false);
     }
   };
-
-  const tableRows = rows.map((b) => {
-    const currency = savedCurrency(b);
-    return (
-      <TableTr key={b.id}>
-        <TableTd>
-          <UnstyledButton className={styles.nameCell} onClick={() => setViewing(b)}>
-            <span className={styles.avatar} aria-hidden="true">{savedInitials(b)}</span>
-            <span className={styles.nameText}>
-              <span className={styles.name}>{savedName(b)}</span>
-              {b.alias && b.alias !== savedName(b) && <span className={styles.muted}>{b.alias}</span>}
-            </span>
-          </UnstyledButton>
-        </TableTd>
-        <TableTd>{b.type === "COMPANY" ? "Company" : "Individual"}</TableTd>
-        <TableTd>
-          <span className={styles.ellipsis}>{savedAccountLine(b) || "—"}</span>
-        </TableTd>
-        <TableTd>
-          <span className={styles.currencyCell}>
-            {/* the currency's flag: the beneficiary's countryCode is where they are, not the currency */}
-            <CountryFlag code={currencyFlagCode(currency)} size={20} round />
-            {currency}
-          </span>
-        </TableTd>
-        <TableTd>
-          <StatusBadge status={b.status} />
-        </TableTd>
-        <TableTd>{b.createdAt ? dayjs(b.createdAt).format("DD MMM YYYY") : "—"}</TableTd>
-        <TableTd>
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <ActionIcon variant="subtle" color="gray" aria-label={`Actions for ${savedName(b)}`}>
-                <IconDotsVertical size={18} />
-              </ActionIcon>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item onClick={() => setViewing(b)}>View details</Menu.Item>
-              <Menu.Item color="red" onClick={() => setToDelete(b)}>Delete</Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-        </TableTd>
-      </TableTr>
-    );
-  });
 
   const filtered = activeFilterCount > 0 || !!debouncedSearch.trim();
 
@@ -343,23 +287,7 @@ function Beneficiaries() {
       </Box>
 
       <Box mt={24} className={styles.tableWrap}>
-        <TableComponent
-          head={TABLE_HEAD}
-          rows={tableRows}
-          loading={loading}
-          columnWidths={COLUMN_WIDTHS}
-          className={styles.table}
-        />
-        <EmptyTable
-          rows={tableRows}
-          loading={loading}
-          title={filtered ? "No beneficiaries match" : "You have no beneficiaries yet"}
-          text={
-            filtered
-              ? "Try another search or clear your filters."
-              : "Add a beneficiary and they'll show here, ready to pick when you send money."
-          }
-        />
+        <BeneficiariesTable rows={rows} loading={loading} filtered={filtered} setViewing={setViewing} setToDelete={setToDelete} />
       </Box>
 
       <PaginationComponent

@@ -3,37 +3,26 @@
 import { approveDebitRequest, rejectDebitRequest } from "@/lib/api/requests";
 import { Suspense } from "react";
 
-import dayjs from "dayjs";
 import { useState } from "react";
 
 import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
 
-import {
-  Avatar,
-  Group,
-  Menu,
-  MenuDropdown,
-  MenuItem,
-  MenuTarget,
-  Skeleton,
-  TableTd,
-} from "@mantine/core";
-import { Flex, Box, Divider, Button, TextInput } from "@mantine/core";
-import { UnstyledButton, rem, Text, Drawer } from "@mantine/core";
-import { TableTr, Pagination } from "@mantine/core";
+import { Avatar, Group, Menu, MenuDropdown, MenuItem, MenuTarget, Skeleton } from "@mantine/core";
+
+import { UnstyledButton, Text } from "@mantine/core";
 
 import {
   IconDotsVertical,
   IconUserCheck,
   IconUserX,
 } from "@tabler/icons-react";
-import { IconX, IconCheck, IconSearch } from "@tabler/icons-react";
+import { IconX, IconCheck } from "@tabler/icons-react";
 import { IconListTree } from "@tabler/icons-react";
 
 import ModalComponent from "@/ui/components/Modal";
 import styles from "@/ui/styles/accounts.module.scss";
 
-import { formatNumber, getInitials } from "@/lib/utils";
+import { getInitials } from "@/lib/utils";
 import { DebitRequest, useCompanyDebitRequests } from "@/lib/hooks/requests";
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
@@ -44,20 +33,18 @@ import {
   businessFilterSchema,
 } from "@/lib/data/admin/businesses/schema";
 import Filter from "@/ui/components/Filter";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { filteredSearch } from "@/lib/search";
-import { TableComponent } from "@/ui/components/Table";
+import { useParams, useSearchParams } from "next/navigation";
+
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import PaginationComponent from "@/ui/components/Pagination";
-import EmptyTable from "@/ui/components/EmptyTable";
-import { BadgeComponent } from "@/ui/components/Badge";
-import { BackBtn, PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
+
+import { BackBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { SearchInput } from "@/ui/components/Inputs";
 import DebitDrawer from "@/ui/section/requests/Drawers/drawer";
 import { useSingleBusiness } from "@/lib/hooks/businesses";
-import { debitTableHeaders } from "@/lib/static";
 
 import { Can } from "@/lib/hooks/privileges";
+import CompanyRequestsTable from "@/components/admin/requests/tables/CompanyRequestsTable";
 function CompanyRequestType() {
   const searchParams = useSearchParams();
   const params = useParams<{ slug?: string[] }>();
@@ -171,40 +158,6 @@ function CompanyRequestType() {
     );
   };
 
-  const rows = filteredSearch(
-    requests,
-    ["destinationFirstName", "destinationLastName"],
-    debouncedSearch
-  ).map((element, index) => (
-    <TableTr
-      key={index}
-      onClick={() => {
-        setSelectedRequest(element);
-        openDrawer();
-      }}
-      style={{ cursor: "pointer" }}
-    >
-      <TableTd>{element.Account.accountName}</TableTd>
-      <TableTd className={styles.table__td}>
-        {formatNumber(element.amount, true, "EUR")}
-      </TableTd>
-
-      <TableTd>
-        {dayjs(element.createdAt).format("DD, MMM, YYYY - hh:mm A")}
-      </TableTd>
-      <TableTd className={`${styles.table__td}`}>
-        <BadgeComponent status={element.status} />
-      </TableTd>
-
-      {/* <TableTd
-        className={`${styles.table__td}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <MenuComponent request={element} />
-      </TableTd> */}
-    </TableTr>
-  ));
-
   const form = useForm<BusinessFilterType>({
     initialValues: businessFilterValues,
     validate: zodResolver(businessFilterSchema),
@@ -251,39 +204,7 @@ function CompanyRequestType() {
           />
         </Group>
 
-        {tab.toLowerCase() !== "debit" ? (
-          <>
-            <Filter<BusinessFilterType>
-              opened={openedFilter}
-              toggle={toggle}
-              form={form}
-            />
-
-            <TableComponent head={tableHeaders} rows={rows} loading={loading} />
-
-            <EmptyTable
-              loading={loading}
-              rows={rows}
-              title="There are no request"
-              text="When a request is made, it will appear here"
-            />
-          </>
-        ) : (
-          <>
-            <TableComponent
-              head={debitTableHeaders}
-              rows={rows}
-              loading={loading}
-            />
-
-            <EmptyTable
-              rows={rows}
-              loading={loading}
-              title="There are no debit requests"
-              text="When a debit request is made, it will appear here"
-            />
-          </>
-        )}
+        <CompanyRequestsTable tab={tab} requests={requests} loading={loading} debouncedSearch={debouncedSearch} form={form} openedFilter={openedFilter} toggle={toggle} setSelectedRequest={setSelectedRequest} openDrawer={openDrawer} />
 
         <PaginationComponent
           active={active}
@@ -327,15 +248,6 @@ function CompanyRequestType() {
     </main>
   );
 }
-
-const tableHeaders = [
-  "Business Name",
-  // "Number of Requests",
-  // "Contact Email",
-  "Date Created",
-  "Status",
-  "Action",
-];
 
 export default function BusinessDebitSuspense() {
   return (

@@ -1,17 +1,5 @@
 "use client";
-import {
-  Box,
-  Checkbox,
-  Flex,
-  Paper,
-  PasswordInput,
-  Stack,
-  Tabs,
-  TabsList,
-  TabsPanel,
-  TabsTab,
-  Text,
-} from "@mantine/core";
+import { Paper, Tabs, TabsList, TabsPanel, TabsTab, Text } from "@mantine/core";
 import {
   IconKey,
   IconLock,
@@ -28,21 +16,15 @@ import { useUsers } from "@/lib/hooks/admins";
 import { useDisclosure } from "@mantine/hooks";
 import ModalComponent from "@/components/settings/modal";
 import { useForm, zodResolver } from "@mantine/form";
-import {
-  newUser,
-  passwordChange,
-  PasswordChangeType,
-  validateNewUser,
-  validatePasswordChange,
-} from "@/lib/schema";
-import { Suspense, useMemo, useState } from "react";
+import { newUser, validateNewUser } from "@/lib/schema";
+import { Suspense, useState } from "react";
 import Keys from "@/components/settings/tabs/keys";
 import useNotification from "@/lib/hooks/notification";
 import Pricing from "@/components/settings/tabs/pricing";
 import TransactionPin from "@/components/settings/tabs/pin";
-import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
+import ChangePasswordForm from "@/components/settings/forms/ChangePasswordForm";
 
-import { inviteUser, changePassword } from "@/lib/api/settings";
+import { inviteUser } from "@/lib/api/settings";
 
 function Users() {
   const router = useRouter();
@@ -61,23 +43,6 @@ function Users() {
     validate: zodResolver(validateNewUser),
   });
 
-  const passwordForm = useForm<PasswordChangeType>({
-    initialValues: passwordChange,
-    validate: zodResolver(validatePasswordChange),
-  });
-
-  const checks = useMemo(() => {
-    const { newPassword } = passwordForm.values;
-
-    const is8Char = newPassword.length >= 8;
-    const hasUpperCase = /[A-Z]/.test(newPassword);
-    const hasLowerCase = /[a-z]/.test(newPassword);
-    const hasNumber = /\d/.test(newPassword);
-    const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(newPassword);
-
-    return { is8Char, hasUpperCase, hasNumber, hasSpecialChar, hasLowerCase };
-  }, [passwordForm]);
-
   const addAdmin = async () => {
     setProcessing(true);
 
@@ -92,32 +57,6 @@ function Users() {
       revalidate();
       close();
       router.push("/users");
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setProcessing(false);
-    }
-  };
-
-  const handlePasswordChange = async () => {
-    setProcessing(true);
-    try {
-      const { errors, hasErrors } = passwordForm.validate();
-      if (hasErrors) {
-        return console.log(errors);
-      }
-
-      const { newPassword, confirmPassword } = passwordForm.values;
-      if (newPassword !== confirmPassword) {
-        handleError(
-          "Action Failed",
-          "New password must match confirm password"
-        );
-      }
-
-      await changePassword(passwordForm.values);
-
-      handleSuccess("Action Successful", "Your password has been updated");
     } catch (error) {
       console.log(error);
     } finally {
@@ -178,82 +117,7 @@ function Users() {
           </TabsList>
 
           <TabsPanel value="Password">
-            <Flex mt={30} gap={100}>
-              <Box
-                style={{ display: "flex", flexDirection: "column", gap: 20 }}
-                flex={1}
-                component="form"
-                onSubmit={passwordForm.onSubmit(() => handlePasswordChange())}
-              >
-                <PasswordInput
-                  classNames={{ input: styles.input, label: styles.label }}
-                  placeholder="Current Password"
-                  {...passwordForm.getInputProps("oldPassword")}
-                />
-                <PasswordInput
-                  classNames={{ input: styles.input, label: styles.label }}
-                  placeholder="New Password"
-                  {...passwordForm.getInputProps("newPassword")}
-                />
-                <PasswordInput
-                  classNames={{ input: styles.input, label: styles.label }}
-                  placeholder="Confirm new Password"
-                  {...passwordForm.getInputProps("confirmPassword")}
-                />
-
-                <Flex mb={20} mt={40} justify="flex-end" gap={15}>
-                  <SecondaryBtn
-                    text="Cancel"
-                    action={passwordForm.reset}
-                    size="sm"
-                  />
-
-                  <PrimaryBtn
-                    text="Save Changes"
-                    type="submit"
-                    size="sm"
-                    loading={processing}
-                  />
-                </Flex>
-              </Box>
-
-              <Stack flex={1}>
-                <Box>
-                  <Text fz={18} fw={600} c="var(--prune-text-gray-800)" mb={0}>
-                    Please Note
-                  </Text>
-                  <Text fz={12} className="grey-400">
-                    Your new password must contain the following below.
-                  </Text>
-                </Box>
-
-                <Checkbox
-                  checked={checks.is8Char}
-                  label="8 characters"
-                  color="var(--prune-primary-700)"
-                />
-                <Checkbox
-                  checked={checks.hasSpecialChar}
-                  label="1 special character"
-                  color="var(--prune-primary-700)"
-                />
-                <Checkbox
-                  checked={checks.hasNumber}
-                  label="1 digit"
-                  color="var(--prune-primary-700)"
-                />
-                <Checkbox
-                  checked={checks.hasUpperCase}
-                  label="1 uppercase letter"
-                  color="var(--prune-primary-700)"
-                />
-                <Checkbox
-                  checked={checks.hasLowerCase}
-                  label="1 lowercase letter"
-                  color="var(--prune-primary-700)"
-                />
-              </Stack>
-            </Flex>
+            <ChangePasswordForm />
           </TabsPanel>
 
           <TabsPanel value="Keys">
@@ -269,7 +133,6 @@ function Users() {
           </TabsPanel>
 
           {/* 
-
 
             <TabsPanel value="Shareholders">
               {business && (

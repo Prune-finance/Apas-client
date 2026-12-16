@@ -26,7 +26,14 @@ export function PendingBanner({ count }: { count: number }) {
 }
 
 /** Section 2 (Horizontal Icon Menu with Labels): shortcuts to the sidebar's pages. */
-export function QuickLinks() {
+export function QuickLinks({
+  onCustomise,
+  customising = false,
+}: {
+  /** turns the dashboard's arrange mode on / off */
+  onCustomise?: () => void;
+  customising?: boolean;
+} = {}) {
   return (
     <section className={styles.quick}>
       <div className={styles.quickHeader}>
@@ -36,8 +43,10 @@ export function QuickLinks() {
           <button
             type="button"
             className={styles.customiseBtn}
-            aria-label="Customise dashboard (coming soon)"
-            title="Coming soon"
+            aria-label={customising ? "Finish arranging the dashboard" : "Customise dashboard: rearrange the sections"}
+            aria-pressed={customising}
+            title="Rearrange the sections"
+            onClick={onCustomise}
           >
             <Image src={slidersIcon} alt="" width={18} height={18} />
           </button>
@@ -68,7 +77,9 @@ export function WhatsNew() {
         <h3>What&apos;s New</h3>
         <p>Latest features and updates</p>
       </div>
-      <div className={styles.newsList}>
+      {/* not available to customers yet: shown blurred, not readable or clickable */}
+      <div className={styles.newsLocked}>
+      <div className={styles.newsList} aria-hidden="true">
         {WHATS_NEW.map((item) => (
           <div key={item.title} className={styles.newsItem}>
             <span className={styles.newsIcon}>
@@ -87,6 +98,8 @@ export function WhatsNew() {
           </div>
         ))}
         <span className={styles.viewAll}>View All Update</span>
+      </div>
+      <span className={styles.newsLockedNote}>Coming soon</span>
       </div>
     </section>
   );

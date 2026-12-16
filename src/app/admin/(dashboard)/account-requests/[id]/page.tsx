@@ -3,41 +3,8 @@
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import styles from "@/components/admin/account-requests/styles/id/styles.module.scss";
-import {
-  Button,
-  Flex,
-  Group,
-  Pagination,
-  Paper,
-  Select,
-  Skeleton,
-  Table,
-  TableScrollContainer,
-  TableTbody,
-  TableTh,
-  TableThead,
-  TableTr,
-  Text,
-  TextInput,
-  Image,
-  Badge,
-  TableTd,
-  Menu,
-  MenuDropdown,
-  MenuItem,
-  MenuTarget,
-  rem,
-  UnstyledButton,
-  Avatar,
-} from "@mantine/core";
-import {
-  IconArrowLeft,
-  IconDotsVertical,
-  IconListTree,
-  IconSearch,
-  IconUserCheck,
-  IconX,
-} from "@tabler/icons-react";
+import { Button, Group, Paper, Skeleton, Text, Badge, Avatar } from "@mantine/core";
+import { IconArrowLeft, IconListTree } from "@tabler/icons-react";
 import { useForm, zodResolver } from "@mantine/form";
 import { FilterSchema, FilterType, FilterValues } from "@/lib/schema";
 import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
@@ -45,18 +12,14 @@ import Filter from "@/ui/components/Filter";
 import { useRequests } from "@/lib/hooks/requests";
 import { Suspense, useState } from "react";
 import dayjs from "dayjs";
-import { DynamicSkeleton, DynamicSkeleton2 } from "@/lib/static";
-import { filteredSearch } from "@/lib/search";
-import { approvedBadgeColor, getInitials, getUserType } from "@/lib/utils";
-import EmptyImage from "@/assets/img/empty.png";
-import { TableComponent } from "@/ui/components/Table";
-import { approveRequest, rejectRequest } from "@/lib/actions/account-requests";
-import useNotification from "@/lib/hooks/notification";
-import EmptyTable from "@/ui/components/EmptyTable";
+
+import { getInitials } from "@/lib/utils";
+
 import PaginationComponent from "@/ui/components/Pagination";
 import { BackBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { SearchInput, SelectBox, TextBox } from "@/ui/components/Inputs";
-import { BadgeComponent } from "@/ui/components/Badge";
+
+import AccountRequestsTable from "@/components/admin/account-requests/tables/AccountRequestsTable";
 
 function BusinessAccountRequests() {
   const params = useParams<{ id: string }>();
@@ -105,33 +68,6 @@ function BusinessAccountRequests() {
 
     push(`/admin/account-requests/${params.id}/${id}`);
   };
-
-  const rows = requests.map((element, index) => (
-    <TableTr
-      key={index}
-      onClick={() =>
-        handleRowClick(element.id, element.status, element.Account?.id ?? "")
-      }
-      style={{ cursor: "pointer" }}
-    >
-      <TableTd tt="capitalize">{element.firstName}</TableTd>
-      <TableTd tt="capitalize">{element.lastName}</TableTd>
-      <TableTd tt="capitalize">{getUserType(element.accountType)}</TableTd>
-      <TableTd>{element?.country}</TableTd>
-      <TableTd>{element?.Currency?.symbol}</TableTd>
-      <TableTd>{dayjs(element.createdAt).format("ddd DD MMM YYYY")}</TableTd>
-      <TableTd>
-        <BadgeComponent status={element.status} />
-      </TableTd>
-
-      {/* <TableTd
-        className={`${styles.table__td}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <MenuComponent id={element.id} />
-      </TableTd> */}
-    </TableTr>
-  ));
 
   return (
     <main>
@@ -230,14 +166,7 @@ function BusinessAccountRequests() {
           <TextBox placeholder="Country" {...form.getInputProps("country")} />
         </Filter>
 
-        <TableComponent head={tableHeaders} rows={rows} loading={loading} />
-
-        <EmptyTable
-          rows={rows}
-          loading={loading}
-          title="There are no account requests"
-          text="When a request is created, it will appear here."
-        />
+        <AccountRequestsTable requests={requests} loading={loading} handleRowClick={handleRowClick} />
 
         <PaginationComponent
           active={active}
@@ -250,17 +179,6 @@ function BusinessAccountRequests() {
     </main>
   );
 }
-
-const tableHeaders = [
-  "First Name",
-  "Last Name",
-  "User Type",
-  "Country",
-  "Currency",
-  "Date Created",
-  "Status",
-  // "Action",
-];
 
 export default function BusinessAccountRequestsSuspense() {
   return (

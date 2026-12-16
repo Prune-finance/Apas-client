@@ -81,6 +81,8 @@ type Check =
   | { kind: "digits"; min: number; max?: number; leadingPlus?: boolean }
   | { kind: "iban" }
   | { kind: "bic" }
+  /** USD: a SWIFT/BIC (letters and numbers) or a 9-digit ABA routing number (digits only) */
+  | { kind: "bicOrRouting" }
   | { kind: "text" };
 
 export type AccountField = {
@@ -97,6 +99,8 @@ export type PaymentMethod = {
   id: string;
   label: string;
   fields: AccountField[];
+  /** at least one of these (optional) fields must be filled, e.g. USD account number or IBAN */
+  oneOf?: { keys: AccountKey[]; message: string };
 };
 
 export type CurrencySpec = {

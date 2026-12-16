@@ -5,16 +5,15 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Box, Loader, Skeleton, TableTd, TableTr, UnstyledButton } from "@mantine/core";
+import { Box, Loader, Skeleton } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
-import { IconArrowRight, IconArrowUpRight, IconDownload, IconListTree, IconRefresh } from "@tabler/icons-react";
+import { IconArrowUpRight, IconListTree, IconRefresh } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { SecondaryBtn } from "@/ui/components/Buttons";
 import { SearchInput, SelectBox } from "@/ui/components/Inputs";
 import Filter from "@/ui/components/Filter";
-import { TableComponent } from "@/ui/components/Table";
-import EmptyTable from "@/ui/components/EmptyTable";
+
 import PaginationComponent from "@/ui/components/Pagination";
 import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import { TransactionReceipt } from "@/ui/components/TransactionReceipt";
@@ -27,23 +26,13 @@ import { parseError } from "@/lib/actions/auth";
 import Transaction from "@/lib/store/transaction";
 import { TransactionDrawer } from "@/components/transactions/drawer";
 import { STATUS, STATUS_API, STATUS_FILTER_OPTIONS, STATUS_PILLS, StatusKey } from "@/lib/data/transactions/status";
-import { money, toRow } from "@/lib/data/transactions/transactionRow";
+
 import { useTransactionCounts } from "@/lib/hooks/transactions/useTransactionCounts";
 import styles from "@/components/transactions/styles/page.module.scss";
+import TransactionsTable from "@/components/transactions/tables/TransactionsTable";
 
 type Filters = { currency: string | null; status: string | null; createdAt: [Date | null, Date | null] };
 const emptyFilters: Filters = { currency: null, status: null, createdAt: [null, null] };
-
-const TABLE_HEAD = ["Beneficiary", "Date", "Amount", "Status", "Receipt"];
-const COLUMN_WIDTHS = ["30%", "18%", "26%", "16%", "10%"];
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter((w) => /[a-z0-9]/i.test(w))
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("") || "—";
 
 function Transactions() {
   const searchParams = useSearchParams();
@@ -122,71 +111,6 @@ function Transactions() {
       setExporting(false);
     }
   };
-
-  const rows = transactions.map((t) => {
-    const r = toRow(t);
-    return (
-      <TableTr
-        key={r.id}
-        className={styles.row}
-        onClick={() => {
-          setData(t);
-          open();
-        }}
-      >
-        <TableTd>
-          <div className={styles.person}>
-            <span className={styles.avatar} aria-hidden="true">{initials(r.name)}</span>
-            <span className={styles.personText}>
-              <span className={styles.personName}>{r.name}</span>
-              {r.account && <span className={styles.sub}>{r.account}</span>}
-            </span>
-          </div>
-        </TableTd>
-        <TableTd>
-          <span className={styles.dateCell}>
-            <span>{r.date}</span>
-            <span className={styles.sub}>{r.time}</span>
-          </span>
-        </TableTd>
-        <TableTd>
-          <span className={styles.amount}>
-            {r.from && (
-              <span className={styles.money}>
-                <CountryFlag code={currencyFlagCode(r.from.currency)} size={16} round />
-                {money(r.from.amount, r.from.currency)}
-              </span>
-            )}
-            {r.to && (
-              <>
-                <IconArrowRight size={16} color="#344054" aria-label="to" />
-                <span className={styles.money}>
-                  <CountryFlag code={currencyFlagCode(r.to.currency)} size={16} round />
-                  {money(r.to.amount, r.to.currency)}
-                </span>
-              </>
-            )}
-          </span>
-        </TableTd>
-        <TableTd>
-          <span className={styles.status} data-tone={r.status.tone}>{r.status.label}</span>
-        </TableTd>
-        <TableTd>
-          <UnstyledButton
-            className={styles.receiptBtn}
-            aria-label={`Download the receipt for ${r.name}`}
-            disabled={!!receiptFor}
-            onClick={(e) => {
-              e.stopPropagation();
-              setReceiptFor(t);
-            }}
-          >
-            {receiptFor?.id === t.id ? <Loader size={18} color="#97ad05" /> : <IconDownload size={22} stroke={1.75} />}
-          </UnstyledButton>
-        </TableTd>
-      </TableTr>
-    );
-  });
 
   const cards: { label: string; value?: number; note: string; attention?: boolean }[] = [
     { label: "All transactions", value: counts?.all, note: `This month: ${counts?.thisMonth ?? 0}` },
@@ -312,19 +236,7 @@ function Transactions() {
       </Box>
 
       <div className={styles.tableWrap}>
-        <TableComponent
-          head={TABLE_HEAD}
-          rows={rows}
-          loading={loading}
-          columnWidths={COLUMN_WIDTHS}
-          className={styles.table}
-        />
-        <EmptyTable
-          rows={rows}
-          loading={loading}
-          title={filtered ? "No transactions match" : "There are no transactions"}
-          text={filtered ? "Try another search or clear your filters." : "When a transaction is made, it will appear here"}
-        />
+        <TransactionsTable transactions={transactions} loading={loading} filtered={filtered} setData={setData} open={open} receiptFor={receiptFor} setReceiptFor={setReceiptFor} />
       </div>
 
       <div className={styles.pagination}>

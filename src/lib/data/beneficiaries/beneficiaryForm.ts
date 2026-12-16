@@ -58,8 +58,21 @@ export function checkField(field: AccountField, raw: string): string | null {
     return "Enter a valid IBAN";
   if (c.kind === "bic" && !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(v))
     return "SWIFT/BIC must be 8 or 11 letters and numbers";
+  if (c.kind === "bicOrRouting") {
+    if (/^\d+$/.test(v)) {
+      if (v.length !== 9) return "Routing number must be 9 digits";
+    } else if (!/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(v))
+      return "Enter a SWIFT/BIC (8 or 11 letters and numbers) or a 9-digit routing number";
+  }
   return null;
 }
+
+/**
+ * Where a "SWIFT/BIC or Routing Number" value is sent: digits only → the
+ * routing number, letters and numbers → the SWIFT/BIC.
+ */
+export const bankCodeKey = (value: string): "routingNumber" | "swiftBic" =>
+  /^\d+$/.test(cleanCode(value)) ? "routingNumber" : "swiftBic";
 
 /** The name shown for the beneficiary: "First Last" or the company name. */
 export const beneficiaryDisplayName = (v: BeneficiaryFormValues) =>
@@ -112,10 +125,14 @@ export function validateBeneficiary(
       at("lastName", `Last name must be at most ${NAME_MAX} characters`);
   }
 
-  methodFor(currency, v.method).fields.forEach((f) => {
+  const method = methodFor(currency, v.method);
+  method.fields.forEach((f) => {
     const error = checkField(f, v.account[f.key]);
     if (error) at(`account.${f.key}`, error);
   });
+  // e.g. USD: account number or IBAN (either will do, but not neither)
+  if (method.oneOf && method.oneOf.keys.every((k) => !v.account[k].trim()))
+    method.oneOf.keys.forEach((k) => at(`account.${k}`, method.oneOf!.message));
 
   if (specFor(currency).addressRequired) {
     ADDRESS_REQUIRED.forEach((k) => {
@@ -129,6 +146,8 @@ export function validateBeneficiary(
 const optional = (v: string | undefined) => v?.trim() || undefined;
 
 const BIC = /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/;
+/** A US intermediary (Fedwire) can be named by its 9-digit ABA routing number instead */
+const ROUTING = /^\d{9}$/;
 const filled = (o: Record<string, string | undefined>) =>
   Object.values(o).some((x) => !!x?.trim());
 
@@ -136,7 +155,7 @@ const filled = (o: Record<string, string | undefined>) =>
  * The optional sections' own rules (GET /beneficiaries/requirements), keyed by
  * input path. Each section may be left empty; once anything in it is filled:
  * - bank: address and country are both required
- * - intermediary bank: its SWIFT/BIC is required (name, address, country aren't)
+ * - intermediary bank: its SWIFT/BIC or routing number is required (name, address, country aren't)
  * - ultimate creditor / debtor: the name is required
  * Pass a section as null to skip it (e.g. "More details" is off).
  */
@@ -153,8 +172,9 @@ export function validateExtras(x: {
   }
   if (x.intermediary && filled(x.intermediary)) {
     const bic = cleanCode(x.intermediary.bic);
-    if (!bic) errors["intermediary.bic"] = "Intermediary SWIFT/BIC is required";
-    else if (!BIC.test(bic)) errors["intermediary.bic"] = "SWIFT/BIC must be 8 or 11 letters and numbers";
+    if (!bic) errors["intermediary.bic"] = "Intermediary SWIFT/BIC or routing number is required";
+    else if (!BIC.test(bic) && !ROUTING.test(bic))
+      errors["intermediary.bic"] = "Enter a SWIFT/BIC (8 or 11 letters and numbers) or a 9-digit routing number";
   }
   (["creditor", "debtor"] as const).forEach((k) => {
     const p = x[k];
@@ -234,6 +254,8 @@ export function beneficiaryRequest(
     const value = f.check.kind === "text" ? raw.trim() : cleanCode(raw);
     if (!value) return;
     if (f.key === "iban") details.accountIban = value;
+    // USD: digits only → routingNumber, else swiftBic
+    else if (f.check.kind === "bicOrRouting") details[bankCodeKey(value)] = value;
     else details[f.key] = value;
   });
   // NGN: the bank list gives the code; its name goes with it

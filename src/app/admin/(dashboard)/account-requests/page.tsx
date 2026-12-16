@@ -8,7 +8,6 @@ import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
 import { Group, Menu, MenuDropdown, MenuItem, MenuTarget } from "@mantine/core";
 
 import { UnstyledButton, rem, Text } from "@mantine/core";
-import { TableTr, TableTd } from "@mantine/core";
 
 // Tabler Imports
 import {
@@ -35,15 +34,16 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Filter from "@/ui/components/Filter";
 import { useForm, zodResolver } from "@mantine/form";
 import { Suspense, useState } from "react";
-import { TableComponent } from "@/ui/components/Table";
+
 import { approveRequest, rejectRequest } from "@/lib/actions/account-requests";
 import useNotification from "@/lib/hooks/notification";
-import EmptyTable from "@/ui/components/EmptyTable";
+
 import PaginationComponent from "@/ui/components/Pagination";
 import { SearchInput } from "@/ui/components/Inputs";
 import { FilterSchema, FilterType, FilterValues } from "@/lib/schema";
-import { BadgeComponent } from "@/ui/components/Badge";
+
 import { calculateTotalPages } from "@/lib/utils";
+import BusinessAccountRequestsTable from "@/components/admin/account-requests/tables/BusinessAccountRequestsTable";
 
 function AccountRequests() {
   const searchParams = useSearchParams();
@@ -146,25 +146,6 @@ function AccountRequests() {
     push(`/admin/account-requests/${id}`);
   };
 
-  const rows = businesses.map((element, index) => (
-    <TableTr
-      key={index}
-      onClick={() => handleRowClick(element.id)}
-      style={{ cursor: "pointer" }}
-    >
-      <TableTd className={styles.table__td}>{`${element.name}`}</TableTd>
-      <TableTd className={styles.table__td} tt="capitalize">
-        {element.accountRequestCount}
-      </TableTd>
-      <TableTd className={`${styles.table__td}`}>
-        {element?.contactEmail}
-      </TableTd>
-      <TableTd className={`${styles.table__td}`}>
-        <BadgeComponent status={element.companyStatus} active />
-      </TableTd>
-    </TableTr>
-  ));
-
   const form = useForm<FilterType>({
     initialValues: FilterValues,
     validate: zodResolver(FilterSchema),
@@ -207,19 +188,7 @@ function AccountRequests() {
           isStatus
         ></Filter>
 
-        <TableComponent
-          head={tableHeaders}
-          rows={rows}
-          loading={loading}
-          // mt={30}
-        />
-
-        <EmptyTable
-          rows={rows}
-          loading={loading}
-          title="There are no account requests"
-          text="When a request is created, it will appear here."
-        />
+        <BusinessAccountRequestsTable businesses={businesses} loading={loading} active={active} handleRowClick={handleRowClick} />
 
         <PaginationComponent
           active={active}
@@ -232,15 +201,6 @@ function AccountRequests() {
     </main>
   );
 }
-
-const tableHeaders = [
-  "Business Name",
-  "Number of Requests",
-  // "Type",
-  "Contact Email",
-  "Status",
-  // "Action",
-];
 
 // const tableHeaders = [
 //   "Account Name",

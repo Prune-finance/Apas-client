@@ -1,7 +1,7 @@
 "use client";
 
 import { addCompanyUser } from "@/lib/api/businesses";
-import { Group, Skeleton, TableTd, TableTr, Text } from "@mantine/core";
+import { Group, Skeleton, Text } from "@mantine/core";
 import {
   IconListTree,
   IconPlus,
@@ -23,8 +23,6 @@ import { useForm, zodResolver } from "@mantine/form";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { TableComponent } from "@/ui/components/Table";
-
 import PaginationComponent from "@/ui/components/Pagination";
 import { newAdmin, validateNewAdmin } from "@/lib/schema";
 import { FilterSchema, FilterType, FilterValues } from "@/lib/schema";
@@ -33,7 +31,6 @@ import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { BadgeComponent } from "@/ui/components/Badge";
 import { useBusinessUsers } from "@/lib/hooks/admins";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
-import EmptyTable from "@/ui/components/EmptyTable";
 
 import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
@@ -43,6 +40,7 @@ import { usePaginationReset } from "@/lib/hooks/pagination-reset";
 import { switzer } from "@/ui/fonts";
 
 import { Can } from "@/lib/hooks/privileges";
+import BusinessUsersTable from "@/components/admin/users/tables/BusinessUsersTable";
 export default function AllBusinessUsers() {
   const searchParams = useSearchParams();
   const { id } = useParams<{ id: string }>();
@@ -128,33 +126,6 @@ export default function AllBusinessUsers() {
     push(`/admin/users/${id}/business/${userId}`);
   };
 
-  const rows = users.map((element, index) => (
-    <TableTr
-      key={index}
-      onClick={() => handleRowClick(element.id)}
-      style={{ cursor: "pointer" }}
-    >
-      <TableTd tt="lowercase" style={{ wordBreak: "break-word" }} w="20%">
-        {element.email}
-      </TableTd>
-
-      <TableTd>{"User"}</TableTd>
-      <TableTd>{dayjs(element.createdAt).format("ddd DD MMM YYYY")}</TableTd>
-      <TableTd>
-        {element.lastLogin ? dayjs(element.lastLogin).fromNow() : "Nil"}
-      </TableTd>
-
-      <TableTd>
-        <BadgeComponent
-          status={
-            element.status === "INVITE_PENDING" ? "PENDING" : element.status
-          }
-          active
-        />
-      </TableTd>
-    </TableTr>
-  ));
-
   return (
     <main className={styles.main}>
       <Breadcrumbs
@@ -224,19 +195,7 @@ export default function AllBusinessUsers() {
         <TextBox placeholder="Email" {...form.getInputProps("email")} />
       </Filter>
 
-      <TableComponent
-        head={tableHeaders}
-        rows={rows}
-        loading={loading}
-        // layout="auto"
-      />
-
-      <EmptyTable
-        title="There are no users for this business."
-        text="When a user is added, it will appear here"
-        loading={loading}
-        rows={rows}
-      />
+      <BusinessUsersTable users={users} loading={loading} active={active} handleRowClick={handleRowClick} />
 
       <PaginationComponent
         active={active}
@@ -260,11 +219,3 @@ export default function AllBusinessUsers() {
   );
 }
 
-const tableHeaders = [
-  "Email",
-  "Role",
-  "Date Created",
-  "Last Active",
-  "Status",
-  // "Action",
-];

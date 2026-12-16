@@ -3,7 +3,10 @@
 //
 // - Each button press gets a new key: call postIdempotent once per press.
 // - The same key is reused only when that same request is retried here:
-//   409 (still processing) and network failures (no answer, e.g. a timeout).
+//   a 409 whose message or Retry-After says it is still processing, and a
+//   timeout. Any other 409 (a conflict that won't clear) is not retried. Other failures with no answer
+//   (offline, blocked, a gateway error without CORS headers) aren't retried.
+// - Each retry is logged in development (console.info) with its reason.
 // - 422 for a key reused with a different body: a new key is made and the
 //   request is sent again, once.
 import { AxiosInstance, AxiosRequestConfig, isAxiosError } from "axios";
@@ -24,10 +27,15 @@ export function newIdempotencyKey(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-/** 409 retries: the request is still being processed (about 15s in all, at most). */
-const PROCESSING_RETRIES = 6;
-/** Retries after no answer at all (timeout, connection dropped). */
-const NETWORK_RETRIES = 2;
+/** 409 retries: the request is still being processed (about 6s in all, at most). */
+const PROCESSING_RETRIES = 3;
+/** Retries after a timeout (axios ECONNABORTED / ETIMEDOUT). */
+const TIMEOUT_RETRIES = 1;
+
+const logRetry = (url: string, reason: string, key: string) => {
+  if (process.env.NODE_ENV !== "production")
+    console.info(`[idempotency] retrying POST ${url}: ${reason} (key ${key})`);
+};
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -47,12 +55,26 @@ function retryDelay(retryAfter: unknown, attempt: number) {
  * not an ordinary validation error. Only then is a new key made: resending a
  * request the API rejected (e.g. a wrong PIN) would count against the user.
  */
-function isKeyMismatch(data: unknown) {
+function errorText(data: unknown) {
   const d = (data ?? {}) as Record<string, unknown>;
-  const text = [d.message, d.error, d.code, d.errorCode]
+  return [d.message, d.error, d.code, d.errorCode]
     .map((v) => (Array.isArray(v) ? v.join(" ") : typeof v === "string" ? v : ""))
     .join(" ");
-  return /idempot/i.test(text);
+}
+
+function isKeyMismatch(data: unknown) {
+  return /idempot/i.test(errorText(data));
+}
+
+/**
+ * Whether a 409 means the same request is still being processed (worth one
+ * more try with the same key), not a conflict that will never clear, such as
+ * a transfer that already has a virtual account. Only a Retry-After header or
+ * a message about processing counts; any other 409 is shown to the user.
+ */
+function isStillProcessing(data: unknown, retryAfter: unknown) {
+  if (typeof retryAfter === "string" && retryAfter.trim()) return true;
+  return /process|in progress|pending|idempot/i.test(errorText(data));
 }
 
 /**
@@ -68,7 +90,7 @@ export async function postIdempotent<T>(
   let key = opts.key ?? newIdempotencyKey();
   let renewed = false;
   let processingRetries = 0;
-  let networkRetries = 0;
+  let timeoutRetries = 0;
 
   for (;;) {
     try {
@@ -81,21 +103,29 @@ export async function postIdempotent<T>(
       const status = err.response?.status;
 
       // still processing: the same request, the same key, shortly
-      if (status === 409 && processingRetries < PROCESSING_RETRIES) {
+      if (
+        status === 409 &&
+        processingRetries < PROCESSING_RETRIES &&
+        isStillProcessing(err.response?.data, err.response?.headers?.["retry-after"])
+      ) {
         processingRetries++;
+        logRetry(url, `409 still processing, retry ${processingRetries}/${PROCESSING_RETRIES}`, key);
         await wait(retryDelay(err.response?.headers?.["retry-after"], processingRetries));
         continue;
       }
       // the key was used with a different body: a new key, once
       if (status === 422 && !renewed && isKeyMismatch(err.response?.data)) {
         renewed = true;
+        logRetry(url, "422 key reused with a different body, new key", key);
         key = newIdempotencyKey();
         continue;
       }
-      // no answer: it may have gone through, so retry with the same key
-      if (!err.response && networkRetries < NETWORK_RETRIES) {
-        networkRetries++;
-        await wait(retryDelay(undefined, networkRetries));
+      // timed out: it may have gone through, so retry once with the same key
+      const timedOut = err.code === "ECONNABORTED" || err.code === "ETIMEDOUT";
+      if (!err.response && timedOut && timeoutRetries < TIMEOUT_RETRIES) {
+        timeoutRetries++;
+        logRetry(url, "timed out", key);
+        await wait(retryDelay(undefined, timeoutRetries));
         continue;
       }
       throw err;

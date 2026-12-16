@@ -1,4 +1,5 @@
 import { sendMoneyApi } from "./clients";
+import { isAxiosError } from "axios";
 import { postIdempotent } from "./idempotency";
 import { toCountryCode } from "@/lib/data/send-money/country";
 import {
@@ -87,18 +88,39 @@ export async function fetchCollectionBanks(params: {
     .filter((b): b is CollectionBank => !!b);
 }
 
-// The three actions below need an Idempotency-Key (400 without it). Call each
-// once per button press: postIdempotent makes the key and reuses it only for
-// that request's own retries (409 still processing, no answer).
+/** GET /send-money/transfers/:id: the transfer as it is now. */
+export async function fetchTransfer(transferId: string) {
+  const { data } = await sendMoneyApi.get<{ message: string; data: Transfer }>(
+    `/send-money/transfers/${transferId}`,
+  );
+  return data.data;
+}
+
+// The actions below need an Idempotency-Key (400 without it). Call each once
+// per button press: postIdempotent makes the key and reuses it only for that
+// request's own retries (409 still processing, a timeout).
+
+type AccountBody = { collectionBankId: string; pin: string };
 
 /**
- * The final submit: POST /send-money/transfers/:id/virtual-account with the bank the
- * sender pays into and their PIN. Returns the updated transfer.
+ * Step 4, POST /send-money/transfers/:id/submit with the bank the sender pays
+ * into and their PIN. It creates the first virtual account; the transfer
+ * comes back AWAITING_PAYMENT.
  */
-export async function submitTransfer(
-  transferId: string,
-  body: { collectionBankId: string; pin: string },
-) {
+export async function submitTransfer(transferId: string, body: AccountBody) {
+  const { data } = await postIdempotent<{ message: string; data: Transfer }>(
+    sendMoneyApi,
+    `/send-money/transfers/${transferId}/submit`,
+    body,
+  );
+  return data.data;
+}
+
+/**
+ * Step 6, only once the account expired unpaid (PAYMENT_EXPIRED):
+ * POST /send-money/transfers/:id/virtual-account. Back to AWAITING_PAYMENT.
+ */
+export async function generateVirtualAccount(transferId: string, body: AccountBody) {
   const { data } = await postIdempotent<{ message: string; data: Transfer }>(
     sendMoneyApi,
     `/send-money/transfers/${transferId}/virtual-account`,
@@ -107,17 +129,39 @@ export async function submitTransfer(
   return data.data;
 }
 
-/** POST /send-money/transfers/:id/submit. Returns the updated transfer. */
-export async function submitTransferDraft(
+/** A 409's message, else null. */
+const conflictOf = (err: unknown) =>
+  isAxiosError(err) && err.response?.status === 409
+    ? String((err.response.data as { message?: unknown })?.message ?? "")
+    : null;
+
+/**
+ * An account to pay into: submit first, or a new virtual account once the
+ * last one expired. If the API says the other call was the right one (409),
+ * that one is made instead, as the endpoint guide says:
+ * - submit: "already been submitted" → load the transfer (its account);
+ *   "has expired, generate a new virtual account" → virtual-account
+ * - virtual-account: "is a draft, submit it instead" → submit;
+ *   "still open" → load the transfer (its account)
+ */
+export async function openPaymentAccount(
   transferId: string,
-  body: Record<string, unknown> = {},
+  body: AccountBody,
+  { expired }: { expired: boolean },
 ) {
-  const { data } = await postIdempotent<{ message: string; data: Transfer }>(
-    sendMoneyApi,
-    `/send-money/transfers/${transferId}/submit`,
-    body,
-  );
-  return data.data;
+  try {
+    return expired
+      ? await generateVirtualAccount(transferId, body)
+      : await submitTransfer(transferId, body);
+  } catch (err) {
+    const conflict = conflictOf(err);
+    if (conflict == null) throw err;
+    if (!expired && /already been submitted/i.test(conflict)) return fetchTransfer(transferId);
+    if (!expired && /expired/i.test(conflict)) return generateVirtualAccount(transferId, body);
+    if (expired && /is a draft/i.test(conflict)) return submitTransfer(transferId, body);
+    if (expired && /still open/i.test(conflict)) return fetchTransfer(transferId);
+    throw err;
+  }
 }
 
 /**

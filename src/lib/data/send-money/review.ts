@@ -18,6 +18,8 @@ export function virtualAccountOf(transfer: Transfer | null) {
     accountNumber: s("accountNumber", "number"),
     accountName: s("accountName", "name"),
     reference: s("reference", "narration") || transfer?.reference || "",
+    // when it stops taking payments (30 minutes after it was made)
+    expiresAt: s("expiresAt") || null,
   };
 }
 

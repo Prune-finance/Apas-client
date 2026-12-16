@@ -20,7 +20,12 @@ export type ReviewData = {
   sendCurrency: string;
   depositBank: string;
   /** One-time virtual account to pay into: comes from the API (not connected yet) */
-  virtualAccount: { accountNumber: string; accountName: string; reference: string } | null;
+  virtualAccount: {
+    accountNumber: string;
+    accountName: string;
+    reference: string;
+    expiresAt?: string | null;
+  } | null;
   beneficiary: { name: string; bank: string; accountLine: string };
   summary: { label: string; value: string }[];
   totalDebit: string;
@@ -138,6 +143,7 @@ export default function ReviewAndPay({
   onRetryProof,
   onEdit,
   onExpiredChange,
+  onGenerateNewAccount,
 }: {
   data: ReviewData;
   proof: File | null;
@@ -149,12 +155,16 @@ export default function ReviewAndPay({
   onEdit: () => void;
   /** Tells the page when the account expires, so it can turn off Submit payment */
   onExpiredChange?: (expired: boolean) => void;
+  /** "Generate new virtual account": PIN and bank again, then POST /transfers/:id/virtual-account */
+  onGenerateNewAccount?: () => void;
 }) {
   // a proof file turned away before upload (wrong type or over 5MB)
   const [proofRejected, setProofRejected] = useState<string | null>(null);
 
-  // The virtual account expires 30 minutes after it is shown
-  const newDeadline = () => dayjs().add(ACCOUNT_LIFETIME_SECONDS, "second");
+  // The virtual account expires at the API's expiresAt (30 minutes after it was made)
+  const expiresAt = data.virtualAccount?.expiresAt ? dayjs(data.virtualAccount.expiresAt) : null;
+  const newDeadline = () =>
+    expiresAt?.isValid() ? expiresAt : dayjs().add(ACCOUNT_LIFETIME_SECONDS, "second");
   const [deadline, setDeadline] = useState(newDeadline);
   const [left, setLeft] = useState(ACCOUNT_LIFETIME_SECONDS);
   useEffect(() => {
@@ -170,9 +180,11 @@ export default function ReviewAndPay({
   const expired = left === 0;
   useEffect(() => onExpiredChange?.(expired), [expired, onExpiredChange]);
 
-  // A new one-time account: the API call goes here once connected; the
-  // documents and everything entered are kept
-  const generateNewAccount = () => setDeadline(newDeadline());
+  // A new one-time account: the page asks for the PIN and bank, then the API
+  // makes it (this screen then starts again with the new account). The
+  // documents and everything entered are kept.
+  const generateNewAccount = () =>
+    onGenerateNewAccount ? onGenerateNewAccount() : setDeadline(newDeadline());
 
   const [openDoc, setOpenDoc] = useState<string | null>(null);
 

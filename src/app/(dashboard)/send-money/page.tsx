@@ -22,7 +22,7 @@ import { useNgnBanks } from "@/lib/hooks/beneficiaries/useNgnBanks";
 import { apiErrorMessage } from "@/lib/api/errors";
 import { toCountryCode } from "@/lib/data/send-money/country";
 import { CollectionBank, SenderProfile, Transfer, TransferRequest } from "@/lib/data/send-money/types";
-import { fetchSenderProfile, saveTransferDraft, submitTransfer } from "@/lib/api/send-money";
+import { fetchSenderProfile, openPaymentAccount, saveTransferDraft } from "@/lib/api/send-money";
 import ChooseBankModal from "@/components/send-money/ChooseBankModal";
 import SavedBeneficiariesModal from "@/components/send-money/SavedBeneficiariesModal";
 import { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
@@ -209,8 +209,9 @@ export default function SendMoney() {
   const [draft, setDraft] = useState<Transfer | null>(null);
   const [draftSignature, setDraftSignature] = useState<string | null>(null);
   const [savingDraft, setSavingDraft] = useState(false);
-  // POST /send-money/transfers/:id/virtual-account (bank + PIN)
+  // POST /send-money/transfers/:id/submit (bank + PIN); /virtual-account once that account expired
   const [submittingTransfer, setSubmittingTransfer] = useState(false);
+  const submittingRef = useRef(false);
   const [bankError, setBankError] = useState<string | null>(null);
   // the authorisation PIN, kept for the payment request once the API exists
   const [authPin, setAuthPin] = useState<string | null>(null);
@@ -607,8 +608,9 @@ export default function SendMoney() {
   };
 
   /**
-   * Final submit: POST /send-money/transfers/:draftId/virtual-account with the chosen
-   * bank and the PIN, then on to Review and Pay with what the API returns.
+   * Final submit with the chosen bank and the PIN: POST /transfers/:id/submit,
+   * or /virtual-account when the last account expired ("Generate new virtual
+   * account"), then on to Review and Pay with what the API returns.
    */
   const handleBankContinue = async (bank: CollectionBank) => {
     if (!draft || !authPin) {
@@ -617,11 +619,16 @@ export default function SendMoney() {
       setAuthOpen(true);
       return;
     }
+    // one submit at a time: a second click before the button disables is ignored
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmittingTransfer(true);
     setBankError(null);
     try {
-      const transfer = await submitTransfer(draft.id, { collectionBankId: bank.id, pin: authPin });
+      const expired = accountExpired || draft.status === "PAYMENT_EXPIRED";
+      const transfer = await openPaymentAccount(draft.id, { collectionBankId: bank.id, pin: authPin }, { expired });
       setDraft(transfer);
+      setAccountExpired(false);
       setDepositBank(bank);
       setAuthPin(null);
       setBankOpen(false);
@@ -639,6 +646,7 @@ export default function SendMoney() {
         setBankError(message);
       }
     } finally {
+      submittingRef.current = false;
       setSubmittingTransfer(false);
     }
   };
@@ -821,7 +829,9 @@ export default function SendMoney() {
         <PaymentStatus state={paymentState} data={statusData()} onReplaceEvidence={replaceEvidence} />
       ) : active === 1 ? (
         <ReviewAndPay
+          key={draft?.updatedAt} // a new account restarts the countdown
           data={reviewData()}
+          onGenerateNewAccount={() => setAuthOpen(true)}
           proof={proof}
           onProof={attachProof}
           proofUpload={proofUpload}

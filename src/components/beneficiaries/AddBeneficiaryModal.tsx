@@ -13,8 +13,23 @@ import CountryFlag from "@/ui/components/CountryFlag";
 import countries from "@/assets/countries.json";
 import useNotification from "@/lib/hooks/notification";
 import { BeneficiaryFormValues } from "@/lib/data/beneficiaries/types";
-import { MOBILE_OPERATORS, canAddBeneficiary, methodFor, specFor } from "@/lib/data/beneficiaries/accountFields";
-import { PartyValues, addressFieldRequired as req, beneficiaryRequest, emptyAccount, emptyParty, NAME_MAX, typedValue, validateBeneficiary, validateExtras } from "@/lib/data/beneficiaries/beneficiaryForm";
+import {
+  MOBILE_OPERATORS,
+  canAddBeneficiary,
+  methodFor,
+  specFor,
+} from "@/lib/data/beneficiaries/accountFields";
+import {
+  PartyValues,
+  addressFieldRequired as req,
+  beneficiaryRequest,
+  emptyAccount,
+  emptyParty,
+  NAME_MAX,
+  typedValue,
+  validateBeneficiary,
+  validateExtras,
+} from "@/lib/data/beneficiaries/beneficiaryForm";
 import { saveBeneficiary } from "@/lib/api/beneficiaries";
 import { useNgnBanks } from "@/lib/hooks/beneficiaries/useNgnBanks";
 import { apiErrorMessage } from "@/lib/api/errors";
@@ -52,7 +67,12 @@ const emptyValues = (currency: string): BeneficiaryFormValues => ({
 /** USD only (CurrencySpec.fullDetails): all optional */
 type ExtraValues = {
   bank: { address: string; country: string };
-  intermediary: { bankName: string; bic: string; address: string; country: string };
+  intermediary: {
+    bankName: string;
+    bic: string;
+    address: string;
+    country: string;
+  };
   creditor: PartyValues;
   debtor: PartyValues;
 };
@@ -80,10 +100,14 @@ export default function AddBeneficiaryModal({
   const { handleSuccess, handleError } = useNotification();
   // the "receive" currencies from /send-money/currencies
   const currencyList = useBeneficiaryCurrencies();
+  // nothing picked, unless the list is filtered on a currency that can be added
+  // (the first in the list was picked before: EGP, which can't be)
   const startCurrency = () =>
-    defaultCurrency && currencyList.codes.includes(defaultCurrency)
+    defaultCurrency &&
+    currencyList.codes.includes(defaultCurrency) &&
+    canAddBeneficiary(defaultCurrency)
       ? defaultCurrency
-      : (currencyList.codes[0] ?? "");
+      : "";
   const [currency, setCurrency] = useState(startCurrency);
   // USD: the bank's address, intermediary bank, ultimate creditor and debtor
   const [moreDetails, setMoreDetails] = useState(false);
@@ -402,7 +426,10 @@ export default function AddBeneficiaryModal({
                       {...form.getInputProps(path(`account.${f.key}`))}
                       // digits fields: only digits, up to their length (e.g. GBP sort code 6, account 8)
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                        form.setFieldValue(path(`account.${f.key}`), typedValue(f, e.currentTarget.value))
+                        form.setFieldValue(
+                          path(`account.${f.key}`),
+                          typedValue(f, e.currentTarget.value),
+                        )
                       }
                       {...bankFieldExtras(
                         bankCheck,

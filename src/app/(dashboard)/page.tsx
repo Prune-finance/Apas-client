@@ -28,11 +28,14 @@ export default function Home() {
   const [arranging, setArranging] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const toggleArranging = () => setArranging((a) => !a);
+  // the "Customise dashboard" button (text and icon) is hidden for now; widgets
+  // still move, resize and hide from the handle that shows on hover
+  const SHOW_CUSTOMISE_BUTTON = false;
 
   // the default layout; the pending banner stays pinned on top
   const sections: DashboardWidget[] = [
     // not hideable: it has the "Customise dashboard" button
-    { id: "quick-links", label: "Quick Links", size: "full", hideable: false, node: <QuickLinks onCustomise={toggleArranging} customising={arranging} /> },
+    { id: "quick-links", label: "Quick Links", size: "full", hideable: false, node: <QuickLinks onCustomise={SHOW_CUSTOMISE_BUTTON ? toggleArranging : undefined} customising={arranging} /> },
     { id: "send-money", label: "Send money", size: "half", node: <SendMoneyCalculator canSend={canSendMoney} /> },
     { id: "whats-new", label: "What's New", size: "half", node: <WhatsNew /> },
     { id: "rates", label: "Today's rates", size: "half", node: <TodaysRates /> },

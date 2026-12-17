@@ -7,6 +7,7 @@ import {
   AccountKey,
   AccountValues,
   BankCheck,
+  BankScheme,
   EurResult,
   GbpResult,
   ResolvedBank,
@@ -19,6 +20,9 @@ const join = (...parts: (string | undefined | null)[]) =>
     .join(", ");
 
 const clean = (v: string) => v.replace(/[\s-]/g, "").toUpperCase();
+
+/** How long typing must stop before the details are checked. */
+const TYPING_PAUSE_MS = 1200;
 
 const IDLE: BankCheck = {
   status: "idle",
@@ -36,6 +40,42 @@ const FIELD_OF: Record<string, AccountKey> = {
 };
 
 /**
+ * What POST /accounts/validate/dashboard is sent, once the details are long
+ * enough to check; null until then.
+ */
+export function bankCheckBody(
+  scheme: BankScheme | null,
+  currency: string,
+  account: AccountValues,
+): Record<string, string> | null {
+  const iban = clean(account.iban);
+  const bic = clean(account.swiftBic);
+  const accountNumber = clean(account.accountNumber);
+  const sortCode = clean(account.sortCode);
+  const bicOk = /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic);
+
+  if (scheme === "SWIFT") {
+    // any SWIFT-like code of 8+ characters (a routing number is digits only, and
+    // isn't checked), so a wrong length, e.g. 10, gets the API's answer
+    const usdBic = /^[A-Z0-9]{8,}$/.test(bic) && !/^\d+$/.test(bic);
+    // the account number if there is one, else the IBAN
+    const usdAccount: Record<string, string> | null = /^\d{4,17}$/.test(accountNumber)
+      ? { accountNumber }
+      : !accountNumber && iban.length >= 15
+        ? { iban }
+        : null;
+    return usdBic && usdAccount ? { currency, bic, ...usdAccount } : null;
+  }
+  if (scheme === "IBAN")
+    return iban.length >= 15 && bicOk ? { currency, iban, bic } : null;
+  if (scheme === "SORT_CODE")
+    return /^\d{8}$/.test(accountNumber) && /^\d{6}$/.test(sortCode)
+      ? { currency, accountNumber, sortCode }
+      : null;
+  return null;
+}
+
+/**
  * Validates the beneficiary bank as it's typed (after a short pause):
  * EUR once the IBAN and the BIC look complete,
  * GBP once the account number and sort code are complete,
@@ -51,35 +91,11 @@ export function useBeneficiaryBank(
   const [check, setCheck] = useState<BankCheck>(IDLE);
   const request = useRef(0);
 
-  const iban = clean(account.iban);
-  const bic = clean(account.swiftBic);
-  const accountNumber = clean(account.accountNumber);
-  const sortCode = clean(account.sortCode);
-
-  const bicOk = /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic);
-  // USD: the account number if there is one, else the IBAN
-  const usdAccount = /^\d{4,17}$/.test(accountNumber)
-    ? { accountNumber }
-    : !accountNumber && iban.length >= 15
-      ? { iban }
-      : null;
-
   // what's sent, once the details are long enough to check
-  const body =
-    scheme === "SWIFT"
-      ? bicOk && usdAccount
-        ? { currency, bic, ...usdAccount }
-        : null
-      : scheme === "IBAN"
-        ? iban.length >= 15 && bicOk
-          ? { currency, iban, bic }
-          : null
-        : scheme === "SORT_CODE"
-          ? /^\d{8}$/.test(accountNumber) && /^\d{6}$/.test(sortCode)
-            ? { currency, accountNumber, sortCode }
-            : null
-          : null;
+  const body = bankCheckBody(scheme, currency, account);
   const bodyKey = body ? JSON.stringify(body) : "";
+  // the check that's waiting for typing to stop, so Save can start it at once
+  const pending = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const id = ++request.current;
@@ -87,9 +103,15 @@ export function useBeneficiaryBank(
       setCheck(IDLE);
       return;
     }
-    setCheck({ ...IDLE, status: "validating" });
+    // still typing: nothing shown yet (saving waits for the check)
+    setCheck({ ...IDLE, status: "waiting" });
 
-    const timer = setTimeout(async () => {
+    // only once typing has stopped for TYPING_PAUSE_MS
+    const run = async () => {
+      if (id !== request.current) return;
+      pending.current = null;
+      clearTimeout(timer);
+      setCheck({ ...IDLE, status: "validating" });
       try {
         const sent = JSON.parse(bodyKey) as { iban?: string; bic?: string };
         // e.g. { currency: "EUR", iban: "DE89…", bic: "COBADEFFXXX" }
@@ -178,10 +200,18 @@ export function useBeneficiaryBank(
               : parseError(err) || "We couldn't verify these bank details",
         });
       }
-    }, 600);
+    };
+    const timer = setTimeout(run, TYPING_PAUSE_MS);
+    pending.current = run;
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      pending.current = null;
+    };
   }, [scheme, bodyKey]);
 
-  return { scheme, ...check };
+  // Save pressed before the pause ran out: check now, not after it
+  const checkNow = () => pending.current?.();
+
+  return { scheme, ...check, checkNow };
 }

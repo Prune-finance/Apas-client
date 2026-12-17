@@ -45,7 +45,8 @@ export type GbpResult = {
 };
 
 export type BankCheck = {
-  status: "idle" | "validating" | "valid" | "invalid";
+  // waiting: the details look complete, but typing may not have stopped yet
+  status: "idle" | "waiting" | "validating" | "valid" | "invalid";
   bank: ResolvedBank | null;
   /** errors from the API, on the form field they belong to */
   fieldErrors: Partial<Record<AccountKey, string>>;
@@ -229,7 +230,11 @@ export type BeneficiaryQuery = {
   sort?: "asc" | "desc";
 };
 
-export type BankCheckState = BankCheck & { scheme: BankScheme | null };
+export type BankCheckState = BankCheck & {
+  scheme: BankScheme | null;
+  /** starts a check that's waiting for typing to stop */
+  checkNow?: () => void;
+};
 
 export type BeneficiaryCurrency = {
   code: string;

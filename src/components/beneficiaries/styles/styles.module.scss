@@ -80,14 +80,16 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+  // a long name wraps onto more lines instead of widening the column
+  max-width: 260px;
 }
 .name {
-  overflow: hidden;
   font-size: 14px;
   font-weight: 500;
+  line-height: 1.35;
   color: #344054;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .muted {
   overflow: hidden;
@@ -131,6 +133,25 @@
   &[data-tone="warning"] { background: #fffae6; color: #b86e00; }
   &[data-tone="danger"] { background: #fef3f2; color: #d92d20; }
   &[data-tone="neutral"] { background: #eaecf0; color: #667085; }
+
+  max-width: 100%;
+
+  // smaller screens: a smaller badge, and a long one ("Pending verification")
+  // goes onto two lines instead of running into the next column
+  @media (max-width: 1280px) {
+    height: auto;
+    min-height: 20px;
+    padding: 3px 7px;
+    font-size: 11px;
+    line-height: 13px;
+    white-space: normal;
+    text-align: center;
+  }
+  @media (max-width: 768px) {
+    padding: 2px 6px;
+    font-size: 10px;
+    line-height: 12px;
+  }
 }
 
 // Applied filters, each with an ×
@@ -341,6 +362,8 @@
   font-size: 18px;
   font-weight: 600;
   color: #1d2939;
+  // a long name wraps, even one with no spaces
+  overflow-wrap: anywhere;
 }
 .drawerSection {
   margin: 24px 0 8px;

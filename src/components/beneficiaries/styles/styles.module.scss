@@ -42,7 +42,9 @@
   margin-top: 0;
   min-width: 960px;
   background: white;
-  td, th { overflow: hidden; text-overflow: ellipsis; }
+  th { overflow: hidden; text-overflow: ellipsis; }
+  // cells wrap their content rather than cutting it off
+  td { overflow-wrap: anywhere; }
   thead { background: #f2f4f7; }
   th { height: 48px; padding: 8px 12px; letter-spacing: 0; color: var(--prune-text-gray-700); }
   td { height: 72px; padding: 12px; font-size: 14px; font-weight: 400; border-color: #f2f4f7; color: #475467; }
@@ -98,11 +100,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ellipsis {
+// account details (e.g. a long IBAN · BIC): wraps onto more lines, never cut off
+.wrapText {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .currencyCell {
   display: inline-flex;
@@ -118,16 +121,19 @@
 }
 
 // Status pill: 12px text in a 20px pill (same as the Rates badges)
+// a long status ("Pending verification") wraps inside the badge when its
+// column is narrow, instead of being cut off
 .status {
   display: inline-flex;
   align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 16px;
+  min-height: 22px;
+  padding: 4px 8px;
+  border-radius: 12px;
   font-size: 12px;
   font-weight: 500;
   line-height: 14px;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
 
   &[data-tone="success"] { background: #e8faf0; color: #12b76a; }
   &[data-tone="warning"] { background: #fffae6; color: #b86e00; }
@@ -136,16 +142,12 @@
 
   max-width: 100%;
 
-  // smaller screens: a smaller badge, and a long one ("Pending verification")
-  // goes onto two lines instead of running into the next column
+  // smaller screens only: a smaller badge (big screens keep 12px)
   @media (max-width: 1280px) {
-    height: auto;
     min-height: 20px;
     padding: 3px 7px;
     font-size: 11px;
     line-height: 13px;
-    white-space: normal;
-    text-align: center;
   }
   @media (max-width: 768px) {
     padding: 2px 6px;

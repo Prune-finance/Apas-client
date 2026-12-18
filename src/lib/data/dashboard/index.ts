@@ -108,26 +108,11 @@ export const CURRENCY_NAMES: Record<string, string> = {
   NGN: "NGN",
 };
 
-/** Full names in the volume breakdown (Figma: Nigerian Naira, British Pounds, Euro, USD). */
-export const CURRENCY_LONG_NAMES: Record<string, string> = {
-  NGN: "Nigerian Naira",
-  GBP: "British Pounds",
-  EUR: "Euro",
-  USD: "USD",
-  GHS: "Ghanaian Cedi",
-  CAD: "Canadian Dollar",
-  AUD: "Australian Dollar",
-  AED: "UAE Dirham",
-};
-
 /** Donut segment colours, in order (Figma expense breakdown). */
 export const DONUT_COLORS = ["#039855", "#97AD05", "#003E9C", "#C6A700", "#F36960"];
 
 export type Period = "Daily" | "Weekly" | "Monthly";
 export const PERIODS: Period[] = ["Daily", "Weekly", "Monthly"];
-
-export type VolumeRange = "12 months" | "6 months" | "3 months";
-export const VOLUME_RANGES: VolumeRange[] = ["12 months", "6 months", "3 months"];
 
 export const currencyOf = (trx: TransactionType) =>
   (trx.currencyType || trx.currency || "EUR").toUpperCase();
@@ -201,29 +186,6 @@ export function currenciesIn(transactions: TransactionType[]) {
     .map(([c]) => c);
 }
 
-/** Settled volume per month in one currency, oldest month first. */
-export function monthlyVolume(
-  transactions: TransactionType[],
-  currency: string,
-  range: VolumeRange,
-) {
-  const months = parseInt(range, 10);
-  const first = dayjs().startOf("month").subtract(months - 1, "month");
-  const buckets = Array.from({ length: months }, (_, i) => ({
-    month: first.add(i, "month").format("MMM D, YYYY"),
-    key: first.add(i, "month").format("YYYY-MM"),
-    volume: 0,
-  }));
-  for (const trx of transactions) {
-    if (currencyOf(trx) !== currency || !isSettled(trx)) continue;
-    const bucket = buckets.find(
-      (b) => b.key === dayjs(trx.createdAt).format("YYYY-MM"),
-    );
-    if (bucket) bucket.volume += Number(trx.amount) || 0;
-  }
-  return buckets.map(({ month, volume }) => ({ month, volume }));
-}
-
 /** Short axis label: £0, £250K, £1M. */
 export function compactAmount(value: number, currency: string) {
   try {
@@ -238,21 +200,6 @@ export function compactAmount(value: number, currency: string) {
       notation: "compact",
       maximumFractionDigits: 1,
     }).format(value);
-  }
-}
-
-/** "₦15,000,000.00" / "£20,000.00": always two decimals (volume breakdown). */
-export function moneyExact(amount: number, currency: string) {
-  try {
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency,
-      currencyDisplay: "narrowSymbol",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
-  } catch {
-    return `${currency} ${plainAmount(amount)}`;
   }
 }
 

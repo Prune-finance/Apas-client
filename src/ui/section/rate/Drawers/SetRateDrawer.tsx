@@ -16,6 +16,8 @@ import {
   apiFieldErrors,
   apiMessage,
   formatRate,
+  RATE_DP,
+  toRateDp,
   RateChange,
   PairDetail,
   RatePairRow,
@@ -92,7 +94,8 @@ export default function SetRateDrawer({ pair, onClose, onSubmitted, notify, requ
   const live = detail?.liveRate ?? (pair?.rate?.status === "LIVE" ? pair.rate : null);
   const meta = useRatesMeta();
   const rules = precision ?? detail?.precision ?? meta?.precision;
-  const rateDp = rules?.rate ?? 4;
+  // rates are entered with 2 decimal places, whatever precision the API keeps
+  const rateDp = RATE_DP;
   const typeOptions = (meta?.adjustmentTypes ?? ["NONE", "MARKUP", "MARKDOWN"])
     .map((t) => ({ value: t as AdjustmentType, label: ADJUSTMENT_TYPE_LABEL[t] ?? t }));
   const modeOptions = (meta?.adjustmentModes ?? ["PERCENT", "AMOUNT"])
@@ -114,10 +117,11 @@ export default function SetRateDrawer({ pair, onClose, onSubmitted, notify, requ
   useEffect(() => {
     if (!pair) return;
     const prefill = (rate: RateChange | null) => {
-      setBaseRate(rate?.baseRate ?? "");
+      // prefilled values cut to 2 decimals (rounded down), like everywhere they're shown
+      setBaseRate(toRateDp(rate?.baseRate));
       setType((rate?.adjustment.type ?? "NONE") as AdjustmentType);
       setMode((rate?.adjustment.mode ?? "PERCENT") as AdjustmentMode);
-      setValue(rate?.adjustment.value ?? "");
+      setValue(toRateDp(rate?.adjustment.value));
     };
     setDetail(null);
     setEffectiveFrom(null);

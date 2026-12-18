@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 
 import { useUserAllTransactions } from "@/lib/hooks/transactions";
 import { useHasPermission } from "@/lib/hooks/checkPermission";
-import { isPending } from "@/lib/data/dashboard";
+import { currenciesIn, isPending } from "@/lib/data/dashboard";
+import { VOLUME_CURRENCIES } from "@/lib/data/dashboard/format";
 import { PendingBanner, QuickLinks, WhatsNew } from "@/components/dashboard/Sections";
 import { SendMoneyCalculator } from "@/components/dashboard/SendMoneyCalculator";
 import { TodaysRates } from "@/components/dashboard/TodaysRates";
@@ -15,13 +16,20 @@ import styles from "@/components/dashboard/styles/styles.module.scss";
 // Figma: Dashboard (16119:159267). The page title is hidden in the design, so the
 // content starts with the banner; debit requests are made from Debit Requests.
 export default function Home() {
-  // every currency's transactions: the charts, breakdowns, table and pending banner
+  // Rates, the transactions table, volume and its breakdown load from
+  // /v2/dashboard, each widget on its own; this list still feeds the expense
+  // breakdown and the pending banner, which have no dashboard endpoint yet
   const { transactions, loading } = useUserAllTransactions({ limit: 1000 });
 
   const isInitiator = useHasPermission("INITIATOR");
   const canSendMoney = useHasPermission("Transaction Initiation") || isInitiator;
 
   const pendingCount = useMemo(() => transactions.filter(isPending).length, [transactions]);
+  // the volume chart's currencies: GBP first, then the ones the company has used
+  const volumeCurrencies = useMemo(
+    () => Array.from(new Set([...VOLUME_CURRENCIES, ...currenciesIn(transactions)])),
+    [transactions],
+  );
 
   // Every section is a widget: drag it by its handle anywhere on the grid, resize
   // or hide it. "Customise dashboard" shows every handle and the hidden widgets.
@@ -39,10 +47,10 @@ export default function Home() {
     { id: "send-money", label: "Send money", size: "half", node: <SendMoneyCalculator canSend={canSendMoney} /> },
     { id: "whats-new", label: "What's New", size: "half", node: <WhatsNew /> },
     { id: "rates", label: "Today's rates", size: "half", node: <TodaysRates /> },
-    { id: "expenses", label: "Expense breakdown", size: "half", node: <ExpenseBreakdown transactions={transactions} loading={loading} /> },
-    { id: "volume", label: "Transaction volume", size: "full", node: <TransactionVolume transactions={transactions} loading={loading} /> },
-    { id: "volume-breakdown", label: "Volume breakdown", size: "full", node: <VolumeBreakdown transactions={transactions} loading={loading} /> },
-    { id: "recent", label: "Recent transactions", size: "full", node: <RecentTransactions transactions={transactions} loading={loading} /> },
+    { id: "expenses", label: "Currency breakdown", size: "half", node: <ExpenseBreakdown transactions={transactions} loading={loading} /> },
+    { id: "volume", label: "Transaction volume", size: "full", node: <TransactionVolume currencies={volumeCurrencies} /> },
+    { id: "volume-breakdown", label: "Volume breakdown", size: "full", node: <VolumeBreakdown /> },
+    { id: "recent", label: "Recent transactions", size: "full", node: <RecentTransactions /> },
   ];
 
   return (

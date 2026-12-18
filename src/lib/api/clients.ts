@@ -35,3 +35,23 @@ ratesApi.interceptors.response.use(undefined, (error) => {
 /** A value put into a URL path or query, e.g. an id or a query string. */
 export type PathPart =
   string | number | boolean | URLSearchParams | null | undefined;
+
+/**
+ * Dashboard home (/v2/dashboard/*): the user's own token, like Send Money.
+ * 401 = token missing or expired: send them to sign in, then back here.
+ */
+export const dashboardApi = createAxiosInstance("sendMoney");
+dashboardApi.interceptors.response.use(undefined, (error) => {
+  if (
+    isAxiosError(error) &&
+    error.response?.status === 401 &&
+    typeof window !== "undefined" &&
+    !window.location.pathname.startsWith("/auth")
+  ) {
+    const back = encodeURIComponent(
+      window.location.pathname + window.location.search,
+    );
+    window.location.href = `/auth/login?redirect=${back}`;
+  }
+  return Promise.reject(error);
+});

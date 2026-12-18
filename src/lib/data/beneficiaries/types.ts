@@ -18,7 +18,8 @@ export type ResolvedBank = {
  * EUR → IBAN + BIC (both required), GBP sort code → account number + sort code.
  * Other currencies and methods aren't validated.
  */
-export type BankScheme = "IBAN" | "SORT_CODE";
+// USD: SWIFT/BIC + account number, or SWIFT/BIC + IBAN
+export type BankScheme = "IBAN" | "SORT_CODE" | "SWIFT";
 
 export type EurResult = {
   swiftCodes: string;
@@ -44,7 +45,8 @@ export type GbpResult = {
 };
 
 export type BankCheck = {
-  status: "idle" | "validating" | "valid" | "invalid";
+  // waiting: the details look complete, but typing may not have stopped yet
+  status: "idle" | "waiting" | "validating" | "valid" | "invalid";
   bank: ResolvedBank | null;
   /** errors from the API, on the form field they belong to */
   fieldErrors: Partial<Record<AccountKey, string>>;
@@ -228,7 +230,11 @@ export type BeneficiaryQuery = {
   sort?: "asc" | "desc";
 };
 
-export type BankCheckState = BankCheck & { scheme: BankScheme | null };
+export type BankCheckState = BankCheck & {
+  scheme: BankScheme | null;
+  /** starts a check that's waiting for typing to stop */
+  checkNow?: () => void;
+};
 
 export type BeneficiaryCurrency = {
   code: string;

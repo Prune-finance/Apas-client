@@ -38,8 +38,8 @@ export function QuickLinks({
     <section className={styles.quick}>
       <div className={styles.quickHeader}>
         <h2>Quick Links</h2>
-        <div className={styles.customise}>
-          Customise dashboard
+        {/* the "Customise dashboard" text is hidden for now: just the button */}
+        {onCustomise && <div className={styles.customise}>
           <button
             type="button"
             className={styles.customiseBtn}
@@ -50,7 +50,7 @@ export function QuickLinks({
           >
             <Image src={slidersIcon} alt="" width={18} height={18} />
           </button>
-        </div>
+        </div>}
       </div>
       <div className={styles.quickGrid}>
         {QUICK_LINKS.map((l) => (

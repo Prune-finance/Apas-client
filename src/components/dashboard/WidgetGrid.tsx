@@ -108,8 +108,14 @@ export function WidgetGrid({
   widgets,
   customising,
   resetKey,
+  editable = true,
 }: {
   widgets: DashboardWidget[];
+  /**
+   * false: the default layout, with no handles (no moving, resizing or hiding).
+   * A layout saved earlier is kept in storage for when it's turned back on.
+   */
+  editable?: boolean;
   /** "Customise dashboard" is on: handles always shown, hidden widgets listed */
   customising: boolean;
   /** bump to go back to the default layout */
@@ -135,10 +141,15 @@ export function WidgetGrid({
 
   // read after mount: localStorage isn't there on the server
   useEffect(() => {
+    if (!editable) {
+      setLayout(defaultLayout(widgetsRef.current));
+      setHidden([]);
+      return;
+    }
     const saved = readSaved(widgetsRef.current);
     setLayout(saved.layout);
     setHidden(saved.hidden);
-  }, [defaultsKey]);
+  }, [defaultsKey, editable]);
 
   useEffect(() => {
     if (!resetKey) return;
@@ -373,7 +384,9 @@ export function WidgetGrid({
 
   return (
     <>
-      {customising && hidden.length > 0 && (
+      {/* shown whenever a widget is hidden, so it can always be brought back,
+          even with the "Customise dashboard" button hidden */}
+      {editable && hidden.length > 0 && (
         <div className={styles.widgetTray}>
           <span>Hidden widgets:</span>
           {hidden.map((id) => (
@@ -408,7 +421,7 @@ export function WidgetGrid({
                 }}
                 className={[styles.widget, isDragging ? styles.widgetDragging : ""].join(" ")}
               >
-                <div className={styles.widgetBar}>
+                {editable && <div className={styles.widgetBar}>
                   <button
                     id={`widget-handle-${p.id}`}
                     type="button"
@@ -446,7 +459,7 @@ export function WidgetGrid({
                       ×
                     </button>
                   )}
-                </div>
+                </div>}
                 <div className={styles.widgetBody}>{w.node}</div>
               </div>
             </div>

@@ -1130,12 +1130,13 @@
   line-height: 1;
 }
 .savedName {
-  overflow: hidden;
   font-size: 16px;
   font-weight: 500;
+  line-height: 1.35;
   color: #344054;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  // a long name wraps
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .savedMeta {
   overflow: hidden;
@@ -1693,6 +1694,8 @@
   font-size: 14px;
   font-weight: 700;
   color: #344054;
+  // a long name wraps, even one with no spaces
+  overflow-wrap: anywhere;
 }
 .beneficiarySub {
   font-size: 12px;

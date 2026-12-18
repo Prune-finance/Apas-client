@@ -34,7 +34,7 @@ export default function BeneficiariesTable({ rows, loading, filtered, setViewing
         </TableTd>
         <TableTd>{b.type === "COMPANY" ? "Company" : "Individual"}</TableTd>
         <TableTd>
-          <span className={styles.ellipsis}>{savedAccountLine(b) || "—"}</span>
+          <span className={styles.wrapText}>{savedAccountLine(b) || "—"}</span>
         </TableTd>
         <TableTd>
           <span className={styles.currencyCell}>
@@ -88,4 +88,5 @@ export default function BeneficiariesTable({ rows, loading, filtered, setViewing
 }
 
 const TABLE_HEAD = ["Beneficiary", "Type", "Account details", "Currency", "Status", "Date added", "Actions"];
-const COLUMN_WIDTHS = ["26%", "11%", "23%", "10%", "13%", "11%", "6%"];
+// Status gets room for "Pending verification"; account details for an IBAN
+const COLUMN_WIDTHS = ["24%", "11%", "24%", "10%", "14%", "11%", "6%"];

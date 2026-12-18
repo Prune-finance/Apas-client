@@ -17,7 +17,39 @@ import {
   ThemeIcon,
   Tooltip,
 } from "@mantine/core";
+import { useIsomorphicEffect } from "@mantine/hooks";
+import { useRef } from "react";
 import classes from "./input.module.scss";
+
+/** The smallest a long value is shrunk to (px). */
+const FIT_MIN_FONT = 12;
+
+/**
+ * Long values (a long name, an IBAN…) step the input's text down a pixel at a
+ * time until they fit, to FIT_MIN_FONT; past that they scroll as before. Short
+ * values keep the normal size.
+ */
+function useFitText(value: unknown, enabled: boolean) {
+  const ref = useRef<HTMLInputElement>(null);
+  useIsomorphicEffect(() => {
+    const el = ref.current;
+    if (!el || !enabled) return;
+    const fit = () => {
+      el.style.fontSize = "";
+      let size = parseFloat(getComputedStyle(el).fontSize) || 14;
+      while (el.scrollWidth > el.clientWidth && size > FIT_MIN_FONT) {
+        size -= 1;
+        el.style.fontSize = `${size}px`;
+      }
+    };
+    fit();
+    // and again when the field changes width (window resize, layout)
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
+    observer?.observe(el);
+    return () => observer?.disconnect();
+  }, [value, enabled]);
+  return ref;
+}
 import { requiredPlaceholder, showAsterisk } from "./required-placeholder";
 import styles from "./styles.module.scss";
 import profile_styles from "./profile.module.scss";
@@ -42,11 +74,15 @@ const getStandardStyles = (hasError?: boolean) => ({
 
 interface TextInputWithInsideLabelProps extends TextInputProps {
   standard?: boolean;
+  /** shrink the text of a long value so it fits (default on) */
+  fitText?: boolean;
 }
 export const TextInputWithInsideLabel = ({
   standard,
+  fitText = true,
   ...props
 }: TextInputWithInsideLabelProps) => {
+  const fitRef = useFitText(props.value, fitText && !standard);
   if (standard) {
     const { label, ...inputProps } = props;
     return (
@@ -62,6 +98,7 @@ export const TextInputWithInsideLabel = ({
   return (
     <TextInput
       {...props}
+      ref={fitRef}
       withAsterisk={showAsterisk(props, props.label)}
       placeholder={requiredPlaceholder(
         props.placeholder ?? (typeof props.label === "string" ? props.label : " "),
@@ -95,7 +132,13 @@ export const NumberInputWithInsideLabel = ({
 interface SelectInputWithInsideLabelProps extends SelectProps {
   standard?: boolean;
 }
-export const SelectInputWithInsideLabel = ({ standard, ...props }: SelectInputWithInsideLabelProps) => {
+export const SelectInputWithInsideLabel = ({
+  standard,
+  fitText = true,
+  ...props
+}: SelectInputWithInsideLabelProps & { fitText?: boolean }) => {
+  // a long choice (e.g. a bank's full name) shrinks to fit, as in the text inputs
+  const fitRef = useFitText(props.value, fitText && !standard);
   if (standard) {
     const { label, ...inputProps } = props;
     return (
@@ -113,6 +156,7 @@ export const SelectInputWithInsideLabel = ({ standard, ...props }: SelectInputWi
       classNames={classes}
       styles={props.error ? { input: { borderColor: "var(--mantine-color-error)" } } : undefined}
       {...props}
+      ref={fitRef}
       withAsterisk={showAsterisk(props, props.label)}
       placeholder={requiredPlaceholder(
         props.placeholder ?? (typeof props.label === "string" ? props.label : "Select"),

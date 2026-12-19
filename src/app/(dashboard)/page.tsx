@@ -8,7 +8,7 @@ import { VOLUME_CURRENCIES } from "@/lib/data/dashboard/format";
 import { PendingBanner, QuickLinks, WhatsNew } from "@/components/dashboard/Sections";
 import { SendMoneyCalculator } from "@/components/dashboard/SendMoneyCalculator";
 import { TodaysRates } from "@/components/dashboard/TodaysRates";
-import { ExpenseBreakdown, TransactionVolume, VolumeBreakdown } from "@/components/dashboard/Charts";
+import { TransactionCount, TransactionVolume, VolumeBreakdown } from "@/components/dashboard/Charts";
 import { RecentTransactions } from "@/components/dashboard/RecentTransactions";
 import { DashboardWidget, WidgetGrid } from "@/components/dashboard/WidgetGrid";
 import styles from "@/components/dashboard/styles/styles.module.scss";
@@ -16,10 +16,10 @@ import styles from "@/components/dashboard/styles/styles.module.scss";
 // Figma: Dashboard (16119:159267). The page title is hidden in the design, so the
 // content starts with the banner; debit requests are made from Debit Requests.
 export default function Home() {
-  // Rates, the transactions table, volume and its breakdown load from
-  // /v2/dashboard, each widget on its own; this list still feeds the expense
-  // breakdown and the pending banner, which have no dashboard endpoint yet
-  const { transactions, loading } = useUserAllTransactions({ limit: 1000 });
+  // Rates, transaction counts, the transactions table, volume and its breakdown
+  // load from /v2/dashboard, each widget on its own; this list still feeds the
+  // pending banner and the volume chart's currencies, which have no endpoint yet
+  const { transactions } = useUserAllTransactions({ limit: 1000 });
 
   const isInitiator = useHasPermission("INITIATOR");
   const canSendMoney = useHasPermission("Transaction Initiation") || isInitiator;
@@ -47,7 +47,7 @@ export default function Home() {
     { id: "send-money", label: "Send money", size: "half", node: <SendMoneyCalculator canSend={canSendMoney} /> },
     { id: "whats-new", label: "What's New", size: "half", node: <WhatsNew /> },
     { id: "rates", label: "Today's rates", size: "half", node: <TodaysRates /> },
-    { id: "expenses", label: "Currency breakdown", size: "half", node: <ExpenseBreakdown transactions={transactions} loading={loading} /> },
+    { id: "expenses", label: "Transaction count", size: "half", node: <TransactionCount /> },
     { id: "volume", label: "Transaction volume", size: "full", node: <TransactionVolume currencies={volumeCurrencies} /> },
     { id: "volume-breakdown", label: "Volume breakdown", size: "full", node: <VolumeBreakdown /> },
     { id: "recent", label: "Recent transactions", size: "full", node: <RecentTransactions /> },

@@ -12,7 +12,7 @@ import InfoCards from "@/ui/components/Cards/InfoCards";
 
 import Filter from "@/ui/components/Filter";
 import { SearchInput } from "@/ui/components/Inputs";
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 
 import { Avatar, Group, Skeleton, Stack, Text } from "@mantine/core";
 import { useForm, zodResolver } from "@mantine/form";

@@ -144,3 +144,20 @@ export interface BreakdownData {
   items: BreakdownItem[];
   conversion: Conversion;
 }
+
+// GET /dashboard/transaction-counts?period=DAILY (DAILY if left out)
+export interface TransactionCountItem {
+  currency: DashboardCurrency;
+  count: number;
+  /** 0 to 100, e.g. "71.58" */
+  sharePercent: string;
+}
+
+export interface TransactionCountData {
+  period: BreakdownPeriod;
+  from: string;
+  to: string;
+  total: number;
+  /** biggest first */
+  items: TransactionCountItem[];
+}

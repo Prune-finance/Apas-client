@@ -13,7 +13,7 @@ import EmptyTable from "@/ui/components/EmptyTable";
 import Filter from "@/ui/components/Filter";
 import { SearchInput, TextBox } from "@/ui/components/Inputs";
 import ModalComponent from "@/ui/components/Modal";
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { TableComponent } from "@/ui/components/Table";
 import { Box, Flex, Group, Modal, TableTd, TableTr, Text } from "@mantine/core";
 import { useForm, zodResolver } from "@mantine/form";

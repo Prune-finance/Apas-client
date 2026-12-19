@@ -5,6 +5,7 @@ import type {
   DashboardTransaction,
   Envelope,
   RatesData,
+  TransactionCountData,
   TransactionsQuery,
   VolumeData,
   VolumePeriod,
@@ -35,3 +36,7 @@ export const fetchVolumeBreakdown = (period: BreakdownPeriod, currency?: string)
     "/transaction-volume/breakdown",
     currency ? { period, currency } : { period },
   );
+
+/** How many transactions each currency had in the period, with its share of them. */
+export const fetchTransactionCounts = (period: BreakdownPeriod) =>
+  getData<TransactionCountData>("/transaction-counts", { period });

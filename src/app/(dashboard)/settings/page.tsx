@@ -56,7 +56,7 @@ function Users() {
 
       revalidate();
       close();
-      router.push("/users");
+      router.push("/roles");
     } catch (error) {
       console.log(error);
     } finally {

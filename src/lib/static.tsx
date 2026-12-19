@@ -178,13 +178,9 @@ export const UserMainLinks = [
 ];
 
 export const UserOtherLinks = [
+  // team members and roles share one page (/users redirects to it)
   {
-    text: "User Management",
-    link: "/users",
-    icon: <IconUsers size={16} stroke={NAV_STROKE} />,
-  },
-  {
-    text: "Roles and Permission",
+    text: "Roles and permissions",
     link: "/roles",
     icon: figmaNavIcon("roles"),
   },

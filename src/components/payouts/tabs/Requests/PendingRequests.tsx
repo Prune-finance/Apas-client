@@ -2,7 +2,7 @@ import { PayoutRequestsTableHeaders } from "@/lib/static";
 import { SecondaryBtn } from "@/ui/components/Buttons";
 import EmptyTable from "@/ui/components/EmptyTable";
 import { SearchInput, TextBox } from "@/ui/components/Inputs";
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { TableComponent } from "@/ui/components/Table";
 import { PayoutTrxReqTableRows } from "@/ui/components/TableRows";
 import { Group } from "@mantine/core";

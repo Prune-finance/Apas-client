@@ -6,15 +6,11 @@ import { NativeSelect, Skeleton } from "@mantine/core";
 import { BarChart, DonutChart } from "@mantine/charts";
 
 import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
-import type { TransactionType } from "@/lib/hooks/transactions";
 import {
   CURRENCY_NAMES,
   DONUT_COLORS,
-  PERIODS,
   colorsFor,
   compactAmount,
-  plainAmount,
-  totalsByCurrency,
 } from "@/lib/data/dashboard";
 import {
   BREAKDOWN_PERIODS,
@@ -22,14 +18,12 @@ import {
   groupDigits,
   moneyText,
 } from "@/lib/data/dashboard/format";
-import { fetchTransactionVolume, fetchVolumeBreakdown } from "@/lib/api/dashboard";
+import { fetchTransactionCounts, fetchTransactionVolume, fetchVolumeBreakdown } from "@/lib/api/dashboard";
 import { useDashboardData } from "@/lib/hooks/dashboard";
 import type { BreakdownPeriod, VolumePeriod } from "@/lib/data/dashboard/types";
 import chevronDown from "@/assets/icons/dashboard/chevron-down.svg";
 import { EmptyState } from "./EmptyState";
 import styles from "./styles/styles.module.scss";
-
-type Props = { transactions: TransactionType[]; loading: boolean };
 
 /** The grey 87×22 select with the Figma chevron; options are values or { value, label }. */
 function SmallSelect<T extends string>({
@@ -55,54 +49,99 @@ function SmallSelect<T extends string>({
   );
 }
 
-/** Section 4b: money out per currency; the donut shows each currency's share of payments. */
-export function ExpenseBreakdown({ transactions, loading }: Props) {
-  const [period, setPeriod] = useState<(typeof PERIODS)[number]>("Daily");
-  const totals = useMemo(
-    () => totalsByCurrency(transactions, period, "DEBIT"),
-    [transactions, period],
+// the ring when there's nothing to count: one grey segment
+const EMPTY_RING = [{ name: "No transactions", value: 1, color: "#EAECF0" }];
+
+type SliceLabel = { cx: number; cy: number; midAngle: number; innerRadius: number; outerRadius: number; percent: number };
+
+/** The share, in white, in the middle of its segment (as in Figma); none on slivers. */
+function insideLabel({ cx, cy, midAngle, innerRadius, outerRadius, percent }: SliceLabel) {
+  if (percent < 0.04) return null;
+  const r = (innerRadius + outerRadius) / 2;
+  const a = (-midAngle * Math.PI) / 180;
+  return (
+    <text
+      x={cx + r * Math.cos(a)}
+      y={cy + r * Math.sin(a)}
+      fill="#fff"
+      fontSize={12}
+      fontWeight={500}
+      textAnchor="middle"
+      dominantBaseline="central"
+    >
+      {`${Math.round(percent * 100)}%`}
+    </text>
   );
+}
+
+/**
+ * Section 4b, Transaction count (Figma 16119:159739): each currency's share of
+ * the period's transactions (GET /dashboard/transaction-counts). One currency
+ * fills the ring; none leaves it grey.
+ */
+export function TransactionCount() {
+  const [period, setPeriod] = useState<BreakdownPeriod>("DAILY");
+  const { data, error, loading } = useDashboardData(`count-${period}`, () => fetchTransactionCounts(period));
+  const items = (data?.items ?? []).filter((t) => t.count > 0);
+  const empty = !items.length;
 
   return (
     <section className={styles.expenseCard}>
       <div className={`${styles.cardHeadRule} ${styles.medium}`}>
-        <h3>Currency breakdown</h3>
-        <SmallSelect value={period} data={PERIODS} onChange={setPeriod} label="Period" />
+        <h3>Transaction count</h3>
+        <SmallSelect value={period} data={BREAKDOWN_PERIODS} onChange={setPeriod} label="Period" />
       </div>
-      {loading ? (
+      {!data && loading ? (
         <Skeleton height={190} mx={24} mb={24} w="auto" />
-      ) : totals.length ? (
-        <div className={styles.expenseBody}>
+      ) : (
+        <div className={styles.expenseBody} aria-busy={loading}>
           <div className={styles.donut}>
             <DonutChart
-              data={totals.map((t, i) => ({
-                name: t.currency,
-                value: t.count,
-                color: DONUT_COLORS[i % DONUT_COLORS.length],
-              }))}
+              data={
+                empty
+                  ? EMPTY_RING
+                  : items.map((t, i) => ({
+                      name: t.currency.code,
+                      value: t.count,
+                      color: DONUT_COLORS[i % DONUT_COLORS.length],
+                    }))
+              }
               size={190}
               thickness={38}
               paddingAngle={0}
               strokeWidth={0}
-              withLabels
-              withLabelsLine={false}
-              labelsType="percent"
+              // from the top, clockwise; one currency fills the ring with no label
+              startAngle={90}
+              endAngle={-270}
+              pieProps={{ label: items.length > 1 ? insideLabel : false, labelLine: false, isAnimationActive: false }}
+              withTooltip={!empty}
               tooltipDataSource="segment"
-              valueFormatter={(v) => `${v} payment${v === 1 ? "" : "s"}`}
+              valueFormatter={(v) => `${groupDigits(String(v))} transaction${v === 1 ? "" : "s"}`}
+              aria-label={
+                empty
+                  ? "No transactions in this period"
+                  : items.map((t) => `${t.currency.code} ${t.sharePercent}%`).join(", ")
+              }
             />
           </div>
           <div className={styles.countryList}>
-            {totals.map((t) => (
-              <div key={t.currency} className={styles.countryRow}>
-                <CountryFlag code={currencyFlagCode(t.currency)} size={24} round />
-                <span>{CURRENCY_NAMES[t.currency] ?? t.currency}</span>
-                <b>{plainAmount(t.amount)}</b>
-              </div>
-            ))}
+            {error ? (
+              <p className={styles.countNote} role="alert">
+                {error}
+              </p>
+            ) : empty ? (
+              <p className={styles.countNote}>No transactions in this period.</p>
+            ) : (
+              items.map((t) => (
+                <div key={t.currency.code} className={styles.countryRow}>
+                  <CountryFlag code={currencyFlagCode(t.currency.code, t.currency.countryCode)} size={24} round />
+                  <span>{CURRENCY_NAMES[t.currency.code] ?? t.currency.code}</span>
+                  <b>{groupDigits(String(t.count))}</b>
+                </div>
+              ))
+            )}
           </div>
         </div>
-      ) : (
-        <EmptyState className={styles.emptyPad} />
       )}
     </section>
   );

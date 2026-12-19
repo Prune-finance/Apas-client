@@ -18,8 +18,8 @@ const DEFAULT_REFRESH_SECONDS = 60;
 
 /** rows on show at once; with more, they scroll up one at a time */
 const VISIBLE_ROWS = 3;
-/** Currencies, Buy, Sell: Sell is right-aligned so the table ends at the card's edge */
-const COLUMNS = ["42%", "29%", "29%"];
+/** Figma rate table: Currencies, Buy, Sell in three equal columns, all left-aligned */
+const COLUMNS = ["33.333%", "33.333%", "33.334%"];
 
 function Columns() {
   return (

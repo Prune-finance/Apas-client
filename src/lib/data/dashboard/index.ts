@@ -53,7 +53,7 @@ export const QUICK_LINKS: QuickLink[] = [
   {
     title: "Roles & Permission",
     caption: "Manage access",
-    href: sidebarLink("Roles and Permission"),
+    href: sidebarLink("Roles and permissions"),
     icon: dataflow04,
     tint: "#F0EDFF",
   },

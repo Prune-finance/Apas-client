@@ -917,14 +917,6 @@ $gray-50: #f9fafb;
   td b {
     font-weight: 700;
   }
-
-  // Sell: against the right edge, so a wide card has no empty space after it
-  th:last-child {
-    text-align: right;
-  }
-  td:last-child .sellCell {
-    justify-content: flex-end;
-  }
 }
 
 .pair {
@@ -945,8 +937,17 @@ $gray-50: #f9fafb;
 
 .sellCell {
   display: flex;
+  // when the rate and its badge don't fit side by side, the badge goes under
+  // the rate instead of spilling into the next column
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
+  min-width: 0;
+  padding-right: 8px;
+
+  b {
+    overflow-wrap: anywhere;
+  }
 }
 
 // Badge Text: 8/4 padding, pill, 12px medium, 12px trend icon
@@ -985,6 +986,27 @@ $gray-50: #f9fafb;
   color: #667085;
 }
 
+// on a narrower card (half width on a laptop, phones) the badge is smaller
+@container (max-width: 640px) {
+  .change {
+    gap: 2px;
+    padding: 2px 6px;
+    font-size: 11px;
+
+    img {
+      width: 10px;
+      height: 10px;
+    }
+  }
+}
+
+@container (max-width: 440px) {
+  .change {
+    padding: 2px 4px;
+    font-size: 10px;
+  }
+}
+
 // past three pairs: a fixed window the rows scroll up through (see TodaysRates)
 .rateViewport {
   overflow: hidden;
@@ -1003,7 +1025,7 @@ $gray-50: #f9fafb;
   color: $muted;
 }
 
-/* ---------- 4b. Currency breakdown (was "Expense breakdown") ---------- */
+/* ---------- 4b. Transaction count (was "Expense breakdown") ---------- */
 .expenseCard {
   display: flex;
   flex-direction: column;
@@ -1081,6 +1103,15 @@ $gray-50: #f9fafb;
     color: $base;
     white-space: nowrap;
   }
+}
+
+// no transactions (or an error): a line beside the grey ring
+.countNote {
+  margin: 0;
+  padding: 16px 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: $muted;
 }
 
 /* ---------- 5. Transaction Volume ---------- */

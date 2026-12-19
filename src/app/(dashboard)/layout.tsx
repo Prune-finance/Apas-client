@@ -15,6 +15,8 @@ import { UserNavbar } from "@/ui/components/Navbar";
 
 import styles from "@/ui/styles/layout.module.scss";
 
+const GREY_PAGES = new Set(["/", "/beneficiaries", "/roles"]);
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -40,8 +42,8 @@ export default function RootLayout({
       }}
       padding="xl"
       classNames={{
-        // the dashboard's content sits on grey (Figma Content Container); other pages stay white
-        main: pathname === "/" ? `${styles.user__main} ${styles.user__mainGrey}` : styles.user__main,
+        // the dashboard and beneficiaries sit on grey (Figma Content Container); other pages stay white
+        main: GREY_PAGES.has(pathname) ? `${styles.user__main} ${styles.user__mainGrey}` : styles.user__main,
         navbar: styles.navbar,
         header: styles.user__header,
       }}

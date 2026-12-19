@@ -9,7 +9,7 @@ import {
   useUserTransactions,
 } from "@/lib/hooks/transactions";
 import Breadcrumbs from "@/ui/components/Breadcrumbs";
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import {
   DefaultAccountHead,
   SingleDefaultAccountBody,

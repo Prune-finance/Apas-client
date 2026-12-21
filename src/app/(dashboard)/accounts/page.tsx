@@ -44,7 +44,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Filter from "@/ui/components/Filter";
 import DebitRequestModal from "@/components/debit-requests/new/modal";
 
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { SearchInput, SelectBox, TextBox } from "@/ui/components/Inputs";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 

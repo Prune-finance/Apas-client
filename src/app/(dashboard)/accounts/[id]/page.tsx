@@ -36,7 +36,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import dayjs from "dayjs";
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { useUserBusiness } from "@/lib/hooks/businesses";
 import { updateAccountStatus } from "@/lib/api/accounts";
 

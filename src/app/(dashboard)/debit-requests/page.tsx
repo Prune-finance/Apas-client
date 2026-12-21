@@ -27,7 +27,7 @@ import { FilterSchema, FilterType, FilterValues } from "@/lib/schema";
 import Filter from "@/ui/components/Filter";
 import { useSearchParams } from "next/navigation";
 
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { SearchInput, TextBox } from "@/ui/components/Inputs";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 

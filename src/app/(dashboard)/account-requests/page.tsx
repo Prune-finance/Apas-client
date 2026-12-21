@@ -30,7 +30,7 @@ import { useForm, zodResolver } from "@mantine/form";
 import { FilterSchema, FilterType, FilterValues } from "@/lib/schema";
 import Filter from "@/ui/components/Filter";
 
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { AccountRequestsDrawer } from "@/components/account-requests/drawer";
 import { SearchInput, SelectBox, TextBox } from "@/ui/components/Inputs";
 

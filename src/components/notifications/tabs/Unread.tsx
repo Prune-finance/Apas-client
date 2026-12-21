@@ -1,7 +1,7 @@
 import { useUserNotifications } from "@/lib/hooks/notifications";
 import EmptyTable from "@/ui/components/EmptyTable";
 import { NotificationRow } from "@/ui/components/NotificationRow";
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { Center, Box, ScrollArea, Loader } from "@mantine/core";
 import dayjs from "dayjs";
 import React, { Fragment, useState } from "react";

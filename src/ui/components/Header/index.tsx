@@ -631,10 +631,10 @@ export function UserHeader({
                 Account settings
               </Menu.Item>
               <Menu.Divider />
-              <Menu.Item component={Link} href="/users" leftSection={<IconUsers size={20} stroke={1.5} />}>
+              <Menu.Item component={Link} href="/roles" leftSection={<IconUsers size={20} stroke={1.5} />}>
                 Team members
               </Menu.Item>
-              <Menu.Item component={Link} href="/users?invite=1" leftSection={<IconAt size={20} stroke={1.5} />}>
+              <Menu.Item component={Link} href="/roles?invite=1" leftSection={<IconAt size={20} stroke={1.5} />}>
                 Invite Member
               </Menu.Item>
               {loyalty && (

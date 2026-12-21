@@ -51,7 +51,7 @@ import Filter from "@/ui/components/Filter";
 import { TableComponent } from "@/ui/components/Table";
 import MainModalComponent from "@/components/users/modal";
 import UserDrawer from "@/components/users/drawer";
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { SearchInput, TextBox } from "@/ui/components/Inputs";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import EmptyTable from "@/ui/components/EmptyTable";

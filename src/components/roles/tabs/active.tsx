@@ -3,7 +3,7 @@ import { calculateTotalPages } from "@/lib/utils";
 import { PrimaryBtn } from "@/ui/components/Buttons";
 import EmptyTable from "@/ui/components/EmptyTable";
 import { SearchInput } from "@/ui/components/Inputs";
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { TableComponent } from "@/ui/components/Table";
 import {
   TabsPanel,

@@ -372,10 +372,25 @@ export function usePairAuditLogs(pairId: string, page: number, limit: number) {
   return { logs, meta, loading };
 }
 
-/** Thousands separators on an API rate string ("2000.0000" → "2,000.0000"). Display only, no maths. */
+/** Rates are shown and entered with 2 decimal places (the API keeps 8). */
+export const RATE_DP = 2;
+
+/**
+ * An API rate string cut to RATE_DP decimals, rounded down, as text (no float
+ * maths): "1.02999999" → "1.02", "5" → "5.00". Not a number: as it is.
+ */
+export const toRateDp = (value?: string | null, dp = RATE_DP) => {
+  if (value === null || value === undefined) return "";
+  const m = /^(-?)(\d+)(?:\.(\d*))?$/.exec(String(value).trim());
+  if (!m) return String(value);
+  const [, sign, int, dec = ""] = m;
+  return `${sign}${int}.${dec.slice(0, dp).padEnd(dp, "0")}`;
+};
+
+/** An API rate for display: 2 decimals, rounded down, with thousands separators ("2000.4567" → "2,000.45"). */
 export const formatRate = (value?: string | null) => {
   if (value === null || value === undefined || value === "") return "-";
-  const [int, dec] = String(value).split(".");
+  const [int, dec] = toRateDp(value).split(".");
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return dec !== undefined ? `${grouped}.${dec}` : grouped;
 };

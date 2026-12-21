@@ -2,7 +2,7 @@ import { Role, useUserRoles } from "@/lib/hooks/roles";
 import { calculateTotalPages } from "@/lib/utils";
 import EmptyTable from "@/ui/components/EmptyTable";
 import { SearchInput } from "@/ui/components/Inputs";
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { TableComponent } from "@/ui/components/Table";
 import { Group, TableTd, TableTr, Box } from "@mantine/core";
 import { useDebouncedValue, useDisclosure } from "@mantine/hooks";

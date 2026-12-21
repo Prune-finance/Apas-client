@@ -9,7 +9,7 @@ import { SecondaryBtn } from "@/ui/components/Buttons";
 import EmptyTable from "@/ui/components/EmptyTable";
 import Filter from "@/ui/components/Filter";
 import { SearchInput, SelectBox, TextBox } from "@/ui/components/Inputs";
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { TableComponent } from "@/ui/components/Table";
 import { PayoutTransactionTableRows } from "@/ui/components/TableRows";
 import { Box, Group } from "@mantine/core";

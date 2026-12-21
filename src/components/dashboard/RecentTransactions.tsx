@@ -1,13 +1,14 @@
 "use client";
-import { useMemo } from "react";
 import Link from "next/link";
+import dayjs from "dayjs";
 import { Skeleton } from "@mantine/core";
 import Image from "next/image";
 import { IconArrowDownLeft } from "@tabler/icons-react";
 
-import type { TransactionType } from "@/lib/hooks/transactions";
 import { Tone } from "@/lib/data/transactions/status";
-import { money, toRow } from "@/lib/data/transactions/transactionRow";
+import { fetchDashboardTransactions } from "@/lib/api/dashboard";
+import { useDashboardData } from "@/lib/hooks/dashboard";
+import { TRANSACTION_STATUS, moneyText } from "@/lib/data/dashboard/format";
 import arrowUpRight from "@/assets/icons/dashboard/arrow-up-right.svg";
 import { EmptyState } from "./EmptyState";
 import styles from "./styles/styles.module.scss";
@@ -24,24 +25,15 @@ const TONES: Record<Tone, { background: string; color: string }> = {
 
 const HEADERS = ["Beneficiary", "Date", "Type", "Amount", "Status"];
 
-/** Section 7: the latest transactions, newest first. */
-export function RecentTransactions({
-  transactions,
-  loading,
-  limit = 5,
-}: {
-  transactions: TransactionType[];
-  loading: boolean;
-  limit?: number;
-}) {
-  const rows = useMemo(
-    () =>
-      [...transactions]
-        .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
-        .slice(0, limit)
-        .map(toRow),
-    [transactions, limit],
+/**
+ * Section 7 (GET /dashboard/transactions): the latest transactions across
+ * every currency, Send Money transfers included, newest first.
+ */
+export function RecentTransactions() {
+  const { data, error, loading } = useDashboardData("transactions", () =>
+    fetchDashboardTransactions(),
   );
+  const rows = data ?? [];
 
   return (
     <section className={styles.trxCard}>
@@ -62,7 +54,7 @@ export function RecentTransactions({
             </tr>
           </thead>
           <tbody>
-            {loading
+            {!data && loading
               ? Array.from({ length: 3 }, (_, i) => (
                   <tr key={i}>
                     {HEADERS.map((h) => (
@@ -73,19 +65,26 @@ export function RecentTransactions({
                   </tr>
                 ))
               : rows.map((r) => {
-                  const debit = r.raw.type !== "CREDIT";
+                  const debit = r.type === "DEBIT";
+                  // the other side: the beneficiary on a debit, the sender on a credit
+                  const other = r.counterparty;
+                  const at = dayjs(r.createdAt); // UTC from the API, shown in the user's time zone
+                  const status = TRANSACTION_STATUS[r.status] ?? {
+                    label: r.rawStatus || r.status,
+                    tone: "neutral" as Tone,
+                  };
                   return (
                     <tr key={r.id}>
                       <td>
                         <span className={styles.stack}>
-                          {r.name}
-                          {r.account && <span>{r.account}</span>}
+                          {other?.name || "—"}
+                          {other?.account && <span>{other.account}</span>}
                         </span>
                       </td>
                       <td>
                         <span className={styles.stack}>
-                          {r.date}
-                          <span>{r.time}</span>
+                          {at.isValid() ? at.format("DD-MM-YYYY") : "—"}
+                          {at.isValid() && <span>{at.format("h:mmA")}</span>}
                         </span>
                       </td>
                       <td>
@@ -98,11 +97,10 @@ export function RecentTransactions({
                           {debit ? "Debit" : "Credit"}
                         </span>
                       </td>
-                      <td>{r.from ? money(r.from.amount, r.from.currency) : "—"}</td>
+                      <td>{moneyText(r.amount, r.currency)}</td>
                       <td>
-                        <span className={styles.status} style={TONES[r.status.tone]}>
-                          {/* Figma calls a completed payment "Successful" */}
-                          {r.status.key === "COMPLETED" ? "Successful" : r.status.label}
+                        <span className={styles.status} style={TONES[status.tone]}>
+                          {status.label}
                         </span>
                       </td>
                     </tr>
@@ -110,7 +108,12 @@ export function RecentTransactions({
                 })}
           </tbody>
         </table>
-        {!loading && !rows.length && <EmptyState size="sm" className={styles.trxEmpty} />}
+        {data && !rows.length && <EmptyState size="sm" className={styles.trxEmpty} />}
+        {!data && error && (
+          <p className={styles.empty} role="alert">
+            {error}
+          </p>
+        )}
       </div>
     </section>
   );

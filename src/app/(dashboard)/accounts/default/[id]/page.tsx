@@ -20,7 +20,7 @@ import { Suspense, useMemo, useState } from "react";
 import { useUserBusiness } from "@/lib/hooks/businesses";
 import { useParams, useSearchParams } from "next/navigation";
 import dayjs from "dayjs";
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { useDebouncedValue } from "@mantine/hooks";
 
 function Account() {

@@ -2,20 +2,17 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Box, Flex, Group, Modal, Text, Title } from "@mantine/core";
+import Image from "next/image";
+import { Flex, Modal, Select, Text } from "@mantine/core";
 import { DatePickerInput } from "@mantine/dates";
-import { useForm } from "@mantine/form";
-import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
-import { IconCalendarMonth, IconCircleArrowDown, IconListTree, IconPlus, IconRefresh, IconX } from "@tabler/icons-react";
+import { useDebouncedValue } from "@mantine/hooks";
+import { IconCalendarMonth, IconX } from "@tabler/icons-react";
 import dayjs from "dayjs";
-import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
-import { SearchInput, SelectBox } from "@/ui/components/Inputs";
+import { PrimaryBtn } from "@/ui/components/Buttons";
 import { SelectInputWithInsideLabel } from "@/ui/components/InputWithLabel";
-import Filter from "@/ui/components/Filter";
 
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import ModalComponent from "@/ui/components/Modal";
-import CountryFlag from "@/ui/components/CountryFlag";
 import useNotification from "@/lib/hooks/notification";
 import { handleBeneficiariesCsvDownload, parseError } from "@/lib/actions/auth";
 import { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
@@ -25,18 +22,35 @@ import AddBeneficiaryModal from "@/components/beneficiaries/AddBeneficiaryModal"
 import { useBeneficiaryCurrencies } from "@/lib/hooks/beneficiaries/useBeneficiaryCurrencies";
 import BeneficiaryDrawer from "@/components/beneficiaries/BeneficiaryDrawer";
 
-import styles from "@/components/beneficiaries/styles/styles.module.scss";
+import styles from "@/components/beneficiaries/styles/list.module.scss";
 import { exportBeneficiaries } from "@/lib/api/beneficiaries";
 import BeneficiariesTable from "@/components/beneficiaries/tables/BeneficiariesTable";
+import exportIcon from "@/assets/icons/beneficiaries/export.svg";
+import searchIcon from "@/assets/icons/beneficiaries/search.svg";
+import chevronDown from "@/assets/icons/beneficiaries/chevron-down.svg";
 
-type Filters = { currency: string | null; type: string | null; order: string | null };
-const emptyFilters: Filters = { currency: null, type: null, order: null };
-
-const ORDER_OPTIONS = [
-  { value: "desc", label: "Newest first" },
-  { value: "asc", label: "Oldest first" },
-  { value: "favourites", label: "Favourites first" },
+// "All" in each dropdown means no filter
+const ALL = "ALL";
+const TYPE_OPTIONS = [
+  { value: ALL, label: "All Types" },
+  { value: "INDIVIDUAL", label: "Individual" },
+  { value: "COMPANY", label: "Business" },
 ];
+
+/** "Dropdown - Standard" (Figma 16422:247996): a 48px select with the design's chevron. */
+function Dropdown(props: React.ComponentProps<typeof Select>) {
+  return (
+    <Select
+      allowDeselect={false}
+      withCheckIcon={false}
+      comboboxProps={{ offset: 4 }}
+      classNames={{ input: styles.dropdownInput, section: styles.dropdownChevron }}
+      rightSection={<Image src={chevronDown} alt="" width={24} height={24} />}
+      rightSectionPointerEvents="none"
+      {...props}
+    />
+  );
+}
 
 function Beneficiaries() {
   const searchParams = useSearchParams();
@@ -46,17 +60,11 @@ function Beneficiaries() {
 
   // ?currency=GBP opens the page filtered on it
   const urlCurrency = searchParams.get("currency")?.toUpperCase() ?? null;
-  const startFilters: Filters = {
-    ...emptyFilters,
-    currency: urlCurrency,
-  };
 
   const [search, setSearch] = useState("");
   const [debouncedSearch] = useDebouncedValue(search, 400);
-  const [filtersOpened, { toggle: toggleFilters }] = useDisclosure(false);
-  const [applied, setApplied] = useState<Filters>(startFilters);
-  const filterForm = useForm<Filters>({ initialValues: startFilters });
-  const activeFilterCount = Object.values(applied).filter(Boolean).length;
+  const [currency, setCurrency] = useState<string | null>(urlCurrency);
+  const [type, setType] = useState<"INDIVIDUAL" | "COMPANY" | null>(null);
   const [active, setActive] = useState(1);
   const [limit, setLimit] = useState<string | null>("10");
   const pageSize = Number(limit ?? 10);
@@ -72,10 +80,9 @@ function Beneficiaries() {
     const id = ++request.current;
     setLoading(true);
     fetchSavedBeneficiaries({
-      currency: applied.currency,
-      type: (applied.type as "INDIVIDUAL" | "COMPANY" | null) ?? null,
-      isFavourite: applied.order === "favourites",
-      sort: applied.order === "asc" ? "asc" : "desc",
+      currency,
+      type,
+      sort: "desc",
       search: debouncedSearch,
       page: active,
       limit: pageSize,
@@ -93,7 +100,7 @@ function Beneficiaries() {
       })
       .finally(() => id === request.current && setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- handleError is a new function each render
-  }, [applied, debouncedSearch, active, pageSize, reload]);
+  }, [currency, type, debouncedSearch, active, pageSize, reload]);
 
   const revalidate = () => setReload((n) => n + 1);
 
@@ -131,7 +138,7 @@ function Beneficiaries() {
   const [exporting, setExporting] = useState(false);
 
   const openExport = () => {
-    setExportCurrency(applied.currency ?? currencyList.codes[0] ?? null);
+    setExportCurrency(currency ?? currencyList.codes[0] ?? null);
     setDateRange([null, null]);
     setExportOpen(true);
   };
@@ -162,133 +169,79 @@ function Beneficiaries() {
     }
   };
 
-  const filtered = activeFilterCount > 0 || !!debouncedSearch.trim();
+  const filtered = !!currency || !!type || !!debouncedSearch.trim();
 
   return (
-    <Box className={styles.page}>
-      <Flex justify="space-between" align="flex-start" gap={16} wrap="wrap">
-        <Box>
-          <Title order={2} fw={700}>Beneficiaries</Title>
-          <Text fz={14} c="var(--prune-text-gray-500)" mt={4}>
-            The people and companies you pay. Add them once and pick them when you send money.
-          </Text>
-        </Box>
-        <PrimaryBtn text="Add Beneficiary" icon={IconPlus} action={() => setAddOpen(true)} fw={600} fz={14} />
-      </Flex>
+    <div className={styles.page}>
+      {/* Top Container (Figma 16422:247901) */}
+      <div className={styles.top}>
+        <div className={styles.titleBlock}>
+          <h1>Beneficiaries</h1>
+          <p>Everyone you pay. People are saved here after a payment to them succeeds.</p>
+        </div>
+        <div className={styles.topActions}>
+          <button type="button" className={`${styles.exportBtn} ${styles.focusRing}`} onClick={openExport}>
+            <Image src={exportIcon} alt="" width={24} height={24} />
+            Export CSV
+          </button>
+          <button type="button" className={`${styles.addBtn} ${styles.focusRing}`} onClick={() => setAddOpen(true)}>
+            Add new beneficiary
+          </button>
+        </div>
+      </div>
 
-      <Box className={styles.compactInputs}>
-        <Flex mt={32} gap={12} align="center" justify="space-between" wrap="wrap">
-          <SearchInput
+      {/* Category tabs (16422:247982). Only "All" until the API has categories:
+          Vendors / Partner / Failed and "New category" go here then. */}
+      <div className={styles.tabs} role="tablist" aria-label="Beneficiary categories">
+        <button type="button" role="tab" aria-selected className={`${styles.tab} ${styles.tabActive}`}>
+          All
+          <span className={styles.count}>{loading && !total ? "…" : total}</span>
+        </button>
+      </div>
+
+      {/* Search and filters (16422:247993) */}
+      <div className={styles.filters}>
+        <label className={styles.search}>
+          <Image src={searchIcon} alt="" width={20} height={20} />
+          <input
+            type="search"
             aria-label="Search beneficiaries"
-            placeholder="Search name, alias or account number"
-            search={search}
-            setSearch={setSearch}
+            placeholder="Search name, bank or account"
+            value={search}
+            onChange={(e) => setSearch(e.currentTarget.value)}
           />
-          <Group gap={12}>
-            <SecondaryBtn
-              text="Filter"
-              action={toggleFilters}
-              icon={IconListTree}
-              indicator={activeFilterCount}
-              fw={600}
-              fz={12}
-              aria-expanded={filtersOpened}
-              aria-controls="beneficiary-filter-panel"
-            />
-            <SecondaryBtn text="Refresh" icon={IconRefresh} fw={600} fz={12} action={revalidate} loading={loading} />
-            <SecondaryBtn text="Export" icon={IconCircleArrowDown} fw={600} fz={12} action={openExport} />
-          </Group>
-        </Flex>
+          {search && (
+            <button type="button" className={styles.searchClear} onClick={() => setSearch("")} aria-label="Clear search">
+              <IconX size={14} />
+            </button>
+          )}
+        </label>
+        <Dropdown
+          aria-label="Currency"
+          data={[{ value: ALL, label: "All currencies" }, ...currencyList.options]}
+          value={currency ?? ALL}
+          onChange={(v) => {
+            setCurrency(!v || v === ALL ? null : v);
+            setActive(1);
+          }}
+          renderOption={(item) =>
+            item.option.value === ALL ? item.option.label : currencyList.renderOption(item)
+          }
+        />
+        <Dropdown
+          aria-label="Type"
+          data={TYPE_OPTIONS}
+          value={type ?? ALL}
+          onChange={(v) => {
+            setType(!v || v === ALL ? null : (v as "INDIVIDUAL" | "COMPANY"));
+            setActive(1);
+          }}
+        />
+      </div>
 
-        {/* the filters in use, each removable */}
-        {activeFilterCount > 0 && (
-          <Group gap={8} mt={16}>
-            {applied.currency && (
-              <FilterChip
-                label={
-                  <>
-                    <CountryFlag code={currencyList.flagCode(applied.currency)} size={14} round />
-                    {applied.currency}
-                  </>
-                }
-                onRemove={() => {
-                  const next = { ...applied, currency: null };
-                  filterForm.setValues(next);
-                  setApplied(next);
-                  setActive(1);
-                }}
-              />
-            )}
-            {applied.type && (
-              <FilterChip
-                label={applied.type === "COMPANY" ? "Company" : "Individual"}
-                onRemove={() => {
-                  const next = { ...applied, type: null };
-                  filterForm.setValues(next);
-                  setApplied(next);
-                  setActive(1);
-                }}
-              />
-            )}
-            {applied.order && (
-              <FilterChip
-                label={ORDER_OPTIONS.find((o) => o.value === applied.order)?.label ?? applied.order}
-                onRemove={() => {
-                  const next = { ...applied, order: null };
-                  filterForm.setValues(next);
-                  setApplied(next);
-                  setActive(1);
-                }}
-              />
-            )}
-          </Group>
-        )}
-
-        <Box id="beneficiary-filter-panel">
-          <Filter<Filters>
-            opened={filtersOpened}
-            toggle={toggleFilters}
-            form={filterForm}
-            noDate
-            isStatus
-            onApply={(values) => {
-              setApplied(values);
-              setActive(1);
-            }}
-            onClear={() => {
-              setApplied(emptyFilters);
-              setActive(1);
-            }}
-          >
-            <SelectBox
-              placeholder="Currency"
-              data={currencyList.options}
-              renderOption={currencyList.renderOption}
-              clearable
-              {...filterForm.getInputProps("currency")}
-            />
-            <SelectBox
-              placeholder="Type"
-              data={[
-                { value: "INDIVIDUAL", label: "Individual" },
-                { value: "COMPANY", label: "Company" },
-              ]}
-              clearable
-              {...filterForm.getInputProps("type")}
-            />
-            <SelectBox
-              placeholder="Sort by"
-              data={ORDER_OPTIONS}
-              clearable
-              {...filterForm.getInputProps("order")}
-            />
-          </Filter>
-        </Box>
-      </Box>
-
-      <Box mt={24} className={styles.tableWrap}>
+      <div className={styles.tableWrap}>
         <BeneficiariesTable rows={rows} loading={loading} filtered={filtered} setViewing={setViewing} setToDelete={setToDelete} />
-      </Box>
+      </div>
 
       <PaginationComponent
         active={active}
@@ -304,7 +257,7 @@ function Beneficiaries() {
       <AddBeneficiaryModal
         opened={addOpen}
         onClose={() => setAddOpen(false)}
-        defaultCurrency={applied.currency}
+        defaultCurrency={currency}
         onSaved={() => {
           setActive(1);
           revalidate();
@@ -366,18 +319,7 @@ function Beneficiaries() {
           <PrimaryBtn text="Download CSV" action={runExport} loading={exporting} fullWidth h={44} fw={600} />
         </Flex>
       </Modal>
-    </Box>
-  );
-}
-
-function FilterChip({ label, onRemove }: { label: React.ReactNode; onRemove: () => void }) {
-  return (
-    <span className={styles.chip}>
-      {label}
-      <button type="button" onClick={onRemove} aria-label="Remove filter">
-        <IconX size={12} />
-      </button>
-    </span>
+    </div>
   );
 }
 

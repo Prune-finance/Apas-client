@@ -70,11 +70,16 @@ $gray-50: #f9fafb;
   flex: 1;
   min-width: 0;
   border-radius: 16px;
-  transition: box-shadow 0.15s ease;
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  transition: outline-color 0.15s ease;
 
+  // Figma active card (16119:159727): a 1px semantic/border/muted border, no shadow.
+  // Drawn on the card's own edge, so a card that has that border already
+  // (Today's Rates) doesn't get a second line.
   &:hover,
   &:focus-within {
-    box-shadow: 0 0 0 1px #e4e7ec;
+    outline-color: $line;
   }
   &:hover .widgetBar,
   &:focus-within .widgetBar {
@@ -851,7 +856,7 @@ $gray-50: #f9fafb;
   gap: 4px;
   padding: 24px 16px 0;
   background: #fff;
-  border: 1px solid $line;
+  // no border of its own, like the other cards: it shows on hover (see .widget)
   border-radius: 16px;
   min-width: 0;
 }
@@ -886,6 +891,8 @@ $gray-50: #f9fafb;
 .rateTable {
   width: 100%;
   border-collapse: collapse;
+  // header and rows are two tables (only the rows move): same fixed columns
+  table-layout: fixed;
 
   th {
     height: 48px;
@@ -930,8 +937,17 @@ $gray-50: #f9fafb;
 
 .sellCell {
   display: flex;
+  // when the rate and its badge don't fit side by side, the badge goes under
+  // the rate instead of spilling into the next column
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
+  min-width: 0;
+  padding-right: 8px;
+
+  b {
+    overflow-wrap: anywhere;
+  }
 }
 
 // Badge Text: 8/4 padding, pill, 12px medium, 12px trend icon
@@ -962,7 +978,54 @@ $gray-50: #f9fafb;
   color: #12b76a;
 }
 
-/* ---------- 4b. Expense breakdown ---------- */
+// trend FLAT: the same badge, grey and without an arrow
+.changeFlat {
+  composes: change;
+  background: #f2f4f7;
+  border-color: #98a2b3;
+  color: #667085;
+}
+
+// on a narrower card (half width on a laptop, phones) the badge is smaller
+@container (max-width: 640px) {
+  .change {
+    gap: 2px;
+    padding: 2px 6px;
+    font-size: 11px;
+
+    img {
+      width: 10px;
+      height: 10px;
+    }
+  }
+}
+
+@container (max-width: 440px) {
+  .change {
+    padding: 2px 4px;
+    font-size: 10px;
+  }
+}
+
+// past three pairs: a fixed window the rows scroll up through (see TodaysRates)
+.rateViewport {
+  overflow: hidden;
+}
+// the same window with reduced motion: no ticker, scrolled by hand
+.rateViewportScroll {
+  overflow-y: auto;
+}
+
+// provider.message: a short note under the rates when the market rate is down
+.rateNote {
+  margin: 0;
+  padding: 8px 0 16px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: $muted;
+}
+
+/* ---------- 4b. Transaction count (was "Expense breakdown") ---------- */
 .expenseCard {
   display: flex;
   flex-direction: column;
@@ -1040,6 +1103,15 @@ $gray-50: #f9fafb;
     color: $base;
     white-space: nowrap;
   }
+}
+
+// no transactions (or an error): a line beside the grey ring
+.countNote {
+  margin: 0;
+  padding: 16px 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: $muted;
 }
 
 /* ---------- 5. Transaction Volume ---------- */
@@ -1257,4 +1329,13 @@ $gray-50: #f9fafb;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
+}
+
+// "Excludes GHS 12,000.00": currencies left out of the volume for want of a rate
+.unconverted {
+  margin: 8px 0 0;
+  padding: 0 24px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: $muted;
 }

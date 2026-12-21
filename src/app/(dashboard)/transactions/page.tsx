@@ -14,7 +14,7 @@ import { SecondaryBtn } from "@/ui/components/Buttons";
 import { SearchInput, SelectBox } from "@/ui/components/Inputs";
 import Filter from "@/ui/components/Filter";
 
-import PaginationComponent from "@/ui/components/Pagination";
+import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import { TransactionReceipt } from "@/ui/components/TransactionReceipt";
 import { useAvailableCurrencies } from "@/lib/hooks/accounts";

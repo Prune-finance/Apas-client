@@ -1,0 +1,140 @@
+// User dashboard pagination (Figma 15791:300418 / 1555:51486):
+// "Showing: [10 ▾]" on the left, 36px page boxes on the right
+$base: #344054; // gray-700
+$subtle: #98a2b3; // gray-400
+$line: #eaecf0; // gray-200
+$field-line: #d0d5dd; // gray-300
+$accent: #c1dd06;
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+  margin-top: 20px;
+  color: $base;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+}
+
+.showing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  color: $base;
+  white-space: nowrap;
+}
+
+// the page-size box: 24px high, 2px corners, chevron pointing down
+.size {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+
+  select {
+    appearance: none;
+    height: 24px;
+    min-width: 44px;
+    padding: 0 22px 0 6px;
+    border: 1px solid $field-line;
+    border-radius: 2px;
+    background: #fff;
+    font: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    color: $base;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $accent;
+      outline-offset: 1px;
+    }
+  }
+
+  img {
+    position: absolute;
+    right: 6px;
+    transform: rotate(90deg);
+    pointer-events: none;
+  }
+}
+
+.pages {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// a page box
+.page {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  border: 1px solid $line;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 14px;
+  letter-spacing: 0.63px;
+  color: $subtle;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover:not([aria-current]):not(:disabled) {
+    border-color: $field-line;
+    color: $base;
+  }
+
+  &[aria-current="page"] {
+    font-weight: 600;
+    color: $accent;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 1px;
+  }
+}
+
+.dots {
+  composes: page;
+  cursor: default;
+}
+
+.prev img {
+  transform: rotate(180deg);
+}
+
+// phones: smaller boxes so the row still fits
+@media (max-width: 36em) {
+  .bar {
+    gap: 8px;
+  }
+  .pages {
+    gap: 2px;
+  }
+  .page {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 4px;
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+}

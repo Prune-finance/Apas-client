@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { IconMailOff, IconUserX } from "@tabler/icons-react";
+import { IconMailOff, IconUserCog, IconUserX } from "@tabler/icons-react";
 import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import ModalComponent from "@/ui/components/Modal";
 import useNotification from "@/lib/hooks/notification";
@@ -22,6 +22,7 @@ import {
   ROLE_DEFS,
   memberName,
   memberRoleKey,
+  roleTitle,
   memberStatus,
   rulesFromApi,
   rulesToApi,
@@ -97,6 +98,8 @@ function TeamAndRoles() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toDeactivate, setToDeactivate] = useState<TeamMember | null>(null);
   const [toCancel, setToCancel] = useState<TeamMember | null>(null);
+  // a role picked in a row's menu waits here until it's confirmed
+  const [toChangeRole, setToChangeRole] = useState<{ member: TeamMember; key: RoleKey } | null>(null);
 
   // "Invite member" in the header menu links here with ?invite=1 (once we know they may invite)
   useEffect(() => {
@@ -171,11 +174,26 @@ function TeamAndRoles() {
     }
   };
 
-  const changeRole = (m: TeamMember, key: RoleKey) => {
+  /** Picking a role in a row only asks; the PATCH runs once it's confirmed. */
+  const askChangeRole = (m: TeamMember, key: RoleKey) => {
+    if (!roles[key] || memberRoleKey(m) === key) return;
+    setToChangeRole({ member: m, key });
+  };
+
+  const changeRole = async (m: TeamMember, key: RoleKey) => {
     const role = roles[key];
     if (!role) return;
-    run(m, () => changeMemberRole(m.id, role.key), { title: "Role changed", text: `${nameOf(m)} is now ${role.name}.` }, "Couldn't change the role");
+    const ok = await run(m, () => changeMemberRole(m.id, role.key), { title: "Role changed", text: `${nameOf(m)} is now ${role.name}.` }, "Couldn't change the role");
+    if (ok) setToChangeRole(null);
   };
+
+  const pendingRole = toChangeRole ? roles[toChangeRole.key] : undefined;
+  const pendingRoleDef = toChangeRole ? ROLE_DEFS.find((r) => r.key === toChangeRole.key) : undefined;
+  const changeRoleText = toChangeRole
+    ? `${nameOf(toChangeRole.member)} will go from ${roleTitle(toChangeRole.member) || "their current role"} to ${
+        pendingRole?.name ?? pendingRoleDef?.title
+      }. ${pendingRole?.description || pendingRoleDef?.description || ""}`.trim()
+    : "";
 
   const deactivate = async (m: TeamMember) => {
     const ok = await run(m, () => deactivateMember(m.id), { title: "Deactivated", text: `${nameOf(m)} can no longer sign in.` }, "Couldn't deactivate");
@@ -303,7 +321,7 @@ function TeamAndRoles() {
               filtered={filter !== "all" || !!search.trim()}
               available={roles}
               busyId={busyId}
-              onChangeRole={changeRole}
+              onChangeRole={askChangeRole}
               onResend={resend}
               onCancelInvite={setToCancel}
               onDeactivate={setToDeactivate}
@@ -362,6 +380,19 @@ function TeamAndRoles() {
         reminding={reminding}
         warnings={warnings}
         lastChanged={lastChanged}
+      />
+
+      <ModalComponent
+        opened={!!toChangeRole}
+        close={() => !busyId && setToChangeRole(null)}
+        icon={<IconUserCog color="#596603" />}
+        color="#FBFEE6"
+        title="Change role"
+        text={changeRoleText}
+        customApproveMessage="Yes, change role"
+        action={() => toChangeRole && changeRole(toChangeRole.member, toChangeRole.key)}
+        processing={!!busyId}
+        size={400}
       />
 
       <ModalComponent

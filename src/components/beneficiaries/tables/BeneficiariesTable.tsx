@@ -103,7 +103,7 @@ export default function BeneficiariesTable({ rows, loading, filtered, setViewing
         <TableTd>
           <span className={styles.actions}>
             <Link
-              href={`/send-money?to=${encodeURIComponent(currency)}`}
+              href={`/send-money?to=${encodeURIComponent(currency)}&beneficiary=${encodeURIComponent(b.id)}`}
               className={`${styles.sendBtn} ${styles.focusRing}`}
               aria-label={`Send money to ${name}`}
             >

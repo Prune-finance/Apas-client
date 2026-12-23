@@ -124,7 +124,11 @@ export default function BeneficiaryPage() {
             Edit
           </button>
           <Link
-            href={currency ? `/send-money?to=${encodeURIComponent(currency)}` : "/send-money"}
+            href={
+              beneficiary
+                ? `/send-money?to=${encodeURIComponent(currency)}&beneficiary=${encodeURIComponent(beneficiary.id)}`
+                : "/send-money"
+            }
             className={`${styles.sendMoney} ${listStyles.focusRing}`}
           >
             <Image src={sendIcon} alt="" width={24} height={24} />

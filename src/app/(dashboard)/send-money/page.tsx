@@ -34,6 +34,7 @@ import { CurrencyAnchor } from "@/lib/data/send-money/types";
 import { useCurrencyLists } from "@/lib/hooks/send-money/useCurrencyLists";
 import { useSendMoneyRate } from "@/lib/hooks/send-money/useSendMoneyRate";
 import { useTransferDraft } from "@/lib/hooks/send-money/useTransferDraft";
+import { useLinkedBeneficiary } from "@/lib/hooks/send-money/useLinkedBeneficiary";
 import { uploadSendMoneyDocument, deleteSendMoneyDocument } from "@/lib/api/send-money";
 import { parseError } from "@/lib/actions/auth";
 import ReviewAndPay, { ReviewData } from "@/components/send-money/ReviewAndPay";
@@ -315,13 +316,18 @@ export default function SendMoney() {
       // keep the row from the list
     }
     setPickingSaved(null);
-    const { values } = savedToForm(saved, receiveCurrency, ngnBanks.banks);
+    fillFromSaved(saved, receiveCurrency);
+    setSavedOpen(false);
+  };
+
+  // fills the beneficiary card; while it's left as filled it isn't saved again
+  const fillFromSaved = (saved: SavedBeneficiary, currency: string) => {
+    const { values } = savedToForm(saved, currency, ngnBanks.banks);
     form.setFieldValue("beneficiary", values);
     Object.keys(form.errors)
       .filter((k) => k.startsWith("beneficiary"))
       .forEach((k) => form.clearFieldError(k));
     setPickedBeneficiary({ id: saved.id, values: JSON.stringify(values) });
-    setSavedOpen(false);
   };
 
   // the amount sent: typed, or worked out from what the recipient should get
@@ -375,6 +381,16 @@ export default function SendMoney() {
   ];
 
   const { handleError, handleSuccess } = useNotification();
+
+  // "Send" on the beneficiaries pages: ?to=<currency>&beneficiary=<id> fills the form
+  useLinkedBeneficiary({
+    ready: !preloading,
+    receiveCurrency,
+    // NGN records may only name their bank: wait for the bank list to match it
+    waitForBanks: receiveCurrency === "NGN" && !ngnBanks.banks.length && !ngnBanks.error,
+    onFill: fillFromSaved,
+    onError: (msg) => handleError("Beneficiary not filled in", msg),
+  });
 
   /** Opens a document and brings it into view: its red pill says what's wrong. */
   const showDocument = (id: string) => {

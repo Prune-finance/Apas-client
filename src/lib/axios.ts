@@ -12,6 +12,12 @@ export const BASEURL = {
   sendMoney:
     process.env.NEXT_PUBLIC_SEND_MONEY_URL ||
     process.env.NEXT_PUBLIC_ACCOUNTS_URL?.replace(/\/v1\/?$/, "/v2"),
+  // Team members, invites, roles and approval rules (/team/*, business users)
+  // are v2 on the auth service: NEXT_PUBLIC_SERVER_URL with /v1 swapped for
+  // /v2, unless NEXT_PUBLIC_TEAM_URL says otherwise.
+  team:
+    process.env.NEXT_PUBLIC_TEAM_URL ||
+    process.env.NEXT_PUBLIC_SERVER_URL?.replace(/\/v1\/?$/, "/v2"),
 };
 
 export const ADMIN_ACCESS_CHANGED_EVENT = "admin-access-changed";

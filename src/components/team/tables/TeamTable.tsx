@@ -3,20 +3,21 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Menu, TableTd, TableTr } from "@mantine/core";
-import { IconMailForward, IconUserCheck } from "@tabler/icons-react";
+import { IconMailForward, IconMailOff, IconUserCheck } from "@tabler/icons-react";
 import { TableComponent } from "@/ui/components/Table";
 import EmptyTable from "@/ui/components/EmptyTable";
-import type { AdminData } from "@/lib/hooks/admins";
 import {
   ROLE_DEFS,
   STATUS_LABEL,
+  canDo,
   lastActive,
   memberName,
+  memberRoleKey,
   memberStatus,
-  roleKeyOfTitle,
   roleTitle,
   type RoleKey,
 } from "@/lib/data/team/roles";
+import type { TeamMember } from "@/lib/data/team/types";
 import chevronDown from "@/assets/icons/beneficiaries/chevron-down.svg";
 import moreIcon from "@/assets/icons/beneficiaries/more.svg";
 import slashIcon from "@/assets/icons/beneficiaries/slash-circle-01.svg";
@@ -26,32 +27,32 @@ import styles from "@/components/team/styles/team.module.scss";
 const TABLE_HEAD = ["Member", "Role", "Status", "Last active", "Action"];
 
 type Props = {
-  rows: AdminData[];
+  rows: TeamMember[];
   loading: boolean;
   filtered: boolean;
-  /** the signed-in user: their row says "You" and can't be changed here */
-  meId?: string;
-  meEmail?: string;
-  /** roles that exist on the backend, so they can be picked */
+  /** roles from GET /team/roles, so they can be picked */
   available: Partial<Record<RoleKey, unknown>>;
   busyId: string | null;
-  onChangeRole: (user: AdminData, role: RoleKey) => void;
-  onResend: (user: AdminData) => void;
-  onDeactivate: (user: AdminData) => void;
-  onReactivate: (user: AdminData) => void;
+  onChangeRole: (member: TeamMember, role: RoleKey) => void;
+  onResend: (member: TeamMember) => void;
+  onCancelInvite: (member: TeamMember) => void;
+  onDeactivate: (member: TeamMember) => void;
+  onReactivate: (member: TeamMember) => void;
 };
 
-/** Team members (Figma 16422:248374). */
+/**
+ * Team members (Figma 16422:248374). What each row offers comes from the
+ * member's `actions` (GET /team/members): the backend decides who may do what.
+ */
 export default function TeamTable({
   rows,
   loading,
   filtered,
-  meId,
-  meEmail,
   available,
   busyId,
   onChangeRole,
   onResend,
+  onCancelInvite,
   onDeactivate,
   onReactivate,
 }: Props) {
@@ -60,15 +61,19 @@ export default function TeamTable({
 
   const tableRows = rows.map((u) => {
     const status = memberStatus(u);
-    const isMe = (!!meId && u.id === meId) || (!!meEmail && u.email?.toLowerCase() === meEmail.toLowerCase());
+    const isMe = u.isYou;
     const name = memberName(u) || u.email;
     const role = roleTitle(u);
-    const roleKey = roleKeyOfTitle(role);
+    const roleKey = memberRoleKey(u);
     const when = lastActive(u);
     const dim = status === "deactivated" ? styles.dim : undefined;
     const busy = busyId === u.id;
-    const canChangeRole = !isMe && status !== "deactivated";
-    const invited = status === "invited" || status === "expired";
+    const canChangeRole = canDo(u, "CHANGE_ROLE");
+    const canResend = canDo(u, "RESEND_INVITE");
+    const canCancel = canDo(u, "CANCEL_INVITE");
+    const canDeactivate = canDo(u, "DEACTIVATE");
+    const canReactivate = canDo(u, "REACTIVATE");
+    const hasMenu = canResend || canCancel || canDeactivate || canReactivate;
 
     return (
       <TableTr key={u.id} data-active={menuFor === u.id || undefined}>
@@ -132,14 +137,14 @@ export default function TeamTable({
         </TableTd>
 
         <TableTd>
-          {!isMe && (
+          {hasMenu && (
             <span className={styles.rowActions}>
-              {invited && (
+              {canResend && (
                 <button type="button" className={`${styles.linkBtn} ${list.focusRing}`} disabled={busy} onClick={() => onResend(u)}>
                   Resend
                 </button>
               )}
-              {status === "deactivated" && (
+              {canReactivate && (
                 <button
                   type="button"
                   className={`${styles.linkBtn} ${list.focusRing}`}
@@ -163,7 +168,7 @@ export default function TeamTable({
                   </button>
                 </Menu.Target>
                 <Menu.Dropdown>
-                  {invited && (
+                  {canResend && (
                     <Menu.Item
                       leftSection={<IconMailForward size={20} stroke={1.5} color="#1D2939" />}
                       onClick={() => onResend(u)}
@@ -171,7 +176,16 @@ export default function TeamTable({
                       Resend invite
                     </Menu.Item>
                   )}
-                  {status === "active" && (
+                  {canCancel && (
+                    <Menu.Item
+                      className={list.menuItemDanger}
+                      leftSection={<IconMailOff size={20} stroke={1.5} color="#D92D20" />}
+                      onClick={() => onCancelInvite(u)}
+                    >
+                      Cancel invite
+                    </Menu.Item>
+                  )}
+                  {canDeactivate && (
                     <Menu.Item
                       className={list.menuItemDanger}
                       leftSection={<Image src={slashIcon} alt="" width={20} height={20} />}
@@ -180,7 +194,7 @@ export default function TeamTable({
                       Deactivate
                     </Menu.Item>
                   )}
-                  {status === "deactivated" && (
+                  {canReactivate && (
                     <Menu.Item
                       leftSection={<IconUserCheck size={20} stroke={1.5} color="#1D2939" />}
                       onClick={() => onReactivate(u)}

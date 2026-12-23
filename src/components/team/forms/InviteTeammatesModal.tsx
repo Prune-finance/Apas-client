@@ -4,9 +4,9 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { Loader, Modal } from "@mantine/core";
 import useNotification from "@/lib/hooks/notification";
-import { parseError } from "@/lib/actions/auth";
-import { inviteTeamMember } from "@/lib/api/users";
-import type { Role } from "@/lib/hooks/roles";
+import { apiErrorMessage } from "@/lib/api/errors";
+import { inviteMembers } from "@/lib/api/team";
+import type { TeamRoleOption } from "@/lib/data/team/types";
 import { ROLE_DEFS, domainOf, isEmail, splitEmails, type RoleKey } from "@/lib/data/team/roles";
 import closeIcon from "@/assets/icons/team/close.svg";
 import chipClose from "@/assets/icons/team/chip-close.svg";
@@ -18,18 +18,20 @@ type Props = {
   opened: boolean;
   onClose: () => void;
   onInvited: () => void;
-  /** the business's roles, by the design's role */
-  roles: Partial<Record<RoleKey, Role>>;
+  /** GET /team/roles, by the design's role */
+  roles: Partial<Record<RoleKey, TeamRoleOption>>;
   companyName?: string;
-  /** the inviter's email: addresses on another domain get a warning */
+  /** the business's domain (GET /team/members meta): other domains get a warning */
+  businessDomain?: string | null;
+  /** used when the business's domain isn't known */
   myEmail?: string;
 };
 
 /**
  * Invite teammates (Figma 16422:250855): one or more emails and a role.
- * Each email is a POST /roles/permissions/invite with the role and its permissions.
+ * One POST /team/invites with all the emails and the role's key.
  */
-export default function InviteTeammatesModal({ opened, onClose, onInvited, roles, companyName, myEmail }: Props) {
+export default function InviteTeammatesModal({ opened, onClose, onInvited, roles, companyName, businessDomain, myEmail }: Props) {
   const { handleSuccess, handleError } = useNotification();
   const inputRef = useRef<HTMLInputElement>(null);
   const [emails, setEmails] = useState<string[]>([]);
@@ -39,7 +41,7 @@ export default function InviteTeammatesModal({ opened, onClose, onInvited, roles
   const [sending, setSending] = useState(false);
 
   const company = companyName?.trim() || "your business";
-  const domain = domainOf(myEmail);
+  const domain = (businessDomain ?? "").trim().toLowerCase() || domainOf(myEmail);
   const external = domain ? emails.filter((e) => domainOf(e) !== domain) : [];
 
   const reset = () => {
@@ -95,38 +97,23 @@ export default function InviteTeammatesModal({ opened, onClose, onInvited, roles
     if (!selected || !all.length) return;
     setSending(true);
     setError(null);
-    const failed: { email: string; reason: string }[] = [];
-    for (const email of all) {
-      try {
-        await inviteTeamMember({
-          method: "POST",
-          data: {
-            email,
-            roles: [selected.id],
-            permissions: (selected.permissions ?? []).map((p) => p.id),
-          },
-        });
-      } catch (err) {
-        failed.push({ email, reason: parseError(err) });
-      }
-    }
-    setSending(false);
-
-    const sent = all.length - failed.length;
-    if (sent) {
-      handleSuccess("Invite sent", sent === 1 ? `We've emailed ${all.find((e) => !failed.some((f) => f.email === e))}.` : `We've emailed ${sent} people.`);
+    try {
+      // one call for everyone, with the role's backend key (e.g. "APPROVER")
+      await inviteMembers(all, selected.key);
+      handleSuccess("Invite sent", all.length === 1 ? `We've emailed ${all[0]}.` : `We've emailed ${all.length} people.`);
       onInvited();
-    }
-    if (!failed.length) {
       reset();
       onClose();
-      return;
+    } catch (err) {
+      // nothing was sent: keep what was typed, with why
+      const reason = apiErrorMessage(err, "Couldn't send the invite");
+      setEmails(all);
+      setDraft("");
+      setError(reason);
+      handleError("Couldn't send the invite", reason);
+    } finally {
+      setSending(false);
     }
-    // keep the ones that didn't go, with why
-    setEmails(failed.map((f) => f.email));
-    setDraft("");
-    setError(failed.map((f) => `${f.email}: ${f.reason}`).join(" "));
-    if (!sent) handleError("Couldn't send the invite", failed[0].reason);
   };
 
   return (
@@ -218,7 +205,7 @@ export default function InviteTeammatesModal({ opened, onClose, onInvited, roles
                 )}
                 <span className={styles.roleText}>
                   <strong>{r.title}</strong>
-                  <span>{missing ? "Not set up for your business yet." : r.description}</span>
+                  <span>{missing ? "Not set up for your business yet." : roles[r.key]?.description || r.description}</span>
                 </span>
               </label>
             );

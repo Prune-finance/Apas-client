@@ -3,26 +3,33 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { IconUserX } from "@tabler/icons-react";
+import { IconMailOff, IconUserX } from "@tabler/icons-react";
 import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import ModalComponent from "@/ui/components/Modal";
 import useNotification from "@/lib/hooks/notification";
-import { parseError } from "@/lib/actions/auth";
-import User from "@/lib/store/user";
-import type { AdminData } from "@/lib/hooks/admins";
-import { useTeam, useTeamRoles } from "@/lib/hooks/team";
-import { updateUserPermissions, updateUserStatus } from "@/lib/api/users";
+import { apiErrorMessage } from "@/lib/api/errors";
+import { useApprovalRules, useMyAccess, useTeam, useTeamRoles } from "@/lib/hooks/team";
+import {
+  cancelInvite,
+  changeMemberRole,
+  deactivateMember,
+  reactivateMember,
+  resendInvite,
+  saveApprovalRules,
+} from "@/lib/api/team";
 import {
   DEFAULT_RULES,
   ROLE_DEFS,
   memberName,
+  memberRoleKey,
   memberStatus,
-  roleKeyOfTitle,
-  roleTitle,
+  rulesFromApi,
+  rulesToApi,
   type ApprovalRules,
   type MemberStatus,
   type RoleKey,
 } from "@/lib/data/team/roles";
+import type { RulePerson, TeamMember } from "@/lib/data/team/types";
 import TeamTable from "@/components/team/tables/TeamTable";
 import RolesTab from "@/components/team/RolesTab";
 import InviteTeammatesModal from "@/components/team/forms/InviteTeammatesModal";
@@ -31,6 +38,7 @@ import plusIcon from "@/assets/icons/beneficiaries/plus.svg";
 import searchIcon from "@/assets/icons/beneficiaries/search.svg";
 import list from "@/components/beneficiaries/styles/list.module.scss";
 import styles from "@/components/team/styles/team.module.scss";
+import dayjs from "dayjs";
 
 type Tab = "team" | "roles";
 type Filter = "all" | "active" | "invited" | "deactivated";
@@ -46,24 +54,35 @@ const FILTERS: { value: Filter; label: string }[] = [
 const inFilter = (status: MemberStatus, filter: Filter) =>
   filter === "all" || status === filter || (filter === "invited" && status === "expired");
 
-const person = (u: AdminData): Person => {
-  const name = memberName(u) || u.email;
-  return { id: u.id, name, firstName: u.firstName?.trim() || name };
+const person = (p: RulePerson): Person => {
+  const name = p.name?.trim() || p.email;
+  return { id: p.id, name, firstName: name.includes("@") ? name : name.split(" ")[0] };
 };
 
+const nameOf = (m: TeamMember) => memberName(m) || m.email;
+
 /**
- * Roles and permissions (Figma 16422:248361): the team, what each role can do
- * and the approval rules, in one place. /users sends people here.
+ * Roles and permissions for a business user (Figma 16422:248361): the team,
+ * what each role can do and the approval rules. /users sends people here.
+ * Endpoints (v2, business users): /team/members, /team/invites, /team/roles,
+ * /team/approval-rules; privileges from GET /auth/me.
  */
 function TeamAndRoles() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tab: Tab = searchParams.get("tab") === "roles" ? "roles" : "team";
-  const { handleSuccess, handleError, handleInfo } = useNotification();
-  const me = User((s) => s.user);
+  const { handleSuccess, handleError } = useNotification();
 
-  const { members, loading, reload } = useTeam();
+  // team.manage: invite and manage teammates; team.manage-rules: edit approval rules
+  const { me, can, ready: accessReady } = useMyAccess();
+  const canManage = accessReady && can("team.manage");
+  const canEditRules = accessReady && can("team.manage-rules");
+
+  const { members, meta, loading, error: teamError, reload, replace } = useTeam();
   const { byKey: roles } = useTeamRoles();
+  const rulesState = useApprovalRules();
+  const rulesData = rulesState.data;
+  const rules: ApprovalRules = useMemo(() => (rulesData ? rulesFromApi(rulesData) : DEFAULT_RULES), [rulesData]);
 
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
@@ -73,35 +92,43 @@ function TeamAndRoles() {
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
-  // the rules as they stand: there is no endpoint to read or save them yet
-  const rules: ApprovalRules = DEFAULT_RULES;
+  const [savingRules, setSavingRules] = useState(false);
+  const [reminding, setReminding] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [toDeactivate, setToDeactivate] = useState<AdminData | null>(null);
+  const [toDeactivate, setToDeactivate] = useState<TeamMember | null>(null);
+  const [toCancel, setToCancel] = useState<TeamMember | null>(null);
 
-  // "Invite member" in the header menu links here with ?invite=1
+  // "Invite member" in the header menu links here with ?invite=1 (once we know they may invite)
   useEffect(() => {
-    if (searchParams.get("invite") !== "1") return;
-    setInviteOpen(true);
+    if (searchParams.get("invite") !== "1" || !accessReady) return;
+    if (canManage) setInviteOpen(true);
     const params = new URLSearchParams(searchParams.toString());
     params.delete("invite");
     router.replace(params.size ? `/roles?${params}` : "/roles", { scroll: false });
-  }, [searchParams, router]);
+  }, [searchParams, router, accessReady, canManage]);
+
+  useEffect(() => {
+    if (teamError) handleError("Couldn't load your team", apiErrorMessage(teamError));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamError]);
 
   const setTab = (next: Tab) => router.replace(next === "roles" ? "/roles?tab=roles" : "/roles", { scroll: false });
 
-  const statuses = useMemo(() => new Map(members.map((u) => [u.id, memberStatus(u)])), [members]);
+  const statuses = useMemo(() => new Map(members.map((m) => [m.id, memberStatus(m)])), [members]);
+  // counted from the list (kept in step after each change); meta.counts until it loads
   const counts = useMemo(() => {
+    if (!members.length && meta?.counts) return meta.counts;
     const c: Record<Filter, number> = { all: members.length, active: 0, invited: 0, deactivated: 0 };
     statuses.forEach((s) => (s === "expired" ? c.invited++ : c[s]++));
     return c;
-  }, [members.length, statuses]);
+  }, [members.length, statuses, meta]);
 
   // people per role, for the matrix: everyone who isn't deactivated
   const roleCounts = useMemo(() => {
     const c: Partial<Record<RoleKey, number>> = {};
-    for (const u of members) {
-      const key = roleKeyOfTitle(roleTitle(u));
-      if (key && statuses.get(u.id) !== "deactivated") c[key] = (c[key] ?? 0) + 1;
+    for (const m of members) {
+      const key = memberRoleKey(m);
+      if (key && statuses.get(m.id) !== "deactivated") c[key] = (c[key] ?? 0) + 1;
     }
     return c;
   }, [members, statuses]);
@@ -109,9 +136,9 @@ function TeamAndRoles() {
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return members.filter(
-      (u) =>
-        inFilter(statuses.get(u.id) ?? "active", filter) &&
-        (!q || memberName(u).toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)),
+      (m) =>
+        inFilter(statuses.get(m.id) ?? "active", filter) &&
+        (!q || memberName(m).toLowerCase().includes(q) || m.email?.toLowerCase().includes(q)),
     );
   }, [members, statuses, filter, search]);
 
@@ -119,59 +146,101 @@ function TeamAndRoles() {
   useEffect(() => setActive(1), [filter, search]);
   const pageRows = rows.slice((active - 1) * pageSize, active * pageSize);
 
-  const myRole = useMemo(() => {
-    const mine = members.find((u) => u.id === me?.id || (me?.email && u.email?.toLowerCase() === me.email.toLowerCase()));
-    return mine ? roleKeyOfTitle(roleTitle(mine)) : null;
-  }, [members, me]);
-  // only Admins manage the team; a role we can't place leaves it to the backend to decide
-  const canManage = myRole === null || myRole === "admin";
+  /** Runs a row action, puts the member the API returns in place, and says how it went. */
+  const run = async (
+    member: TeamMember,
+    call: () => Promise<{ message?: string; data?: unknown }>,
+    done: { title: string; text: string },
+    failTitle: string,
+  ) => {
+    setBusyId(member.id);
+    try {
+      const res = await call();
+      const updated = res.data as TeamMember | undefined;
+      if (updated?.id && "status" in updated) replace(updated);
+      else reload();
+      // the approvers in the rules may have changed (role, deactivated, reactivated)
+      rulesState.reload();
+      handleSuccess(done.title, done.text);
+      return true;
+    } catch (err) {
+      handleError(failTitle, apiErrorMessage(err));
+      return false;
+    } finally {
+      setBusyId(null);
+    }
+  };
 
-  // approvers for the rules drawer's warning
-  const isApprover = (u: AdminData) => ["admin", "approver"].includes(roleKeyOfTitle(roleTitle(u)) ?? "");
-  const approvers = members.filter((u) => isApprover(u) && statuses.get(u.id) === "active").map(person);
-  const invitedApprovers = members.filter((u) => isApprover(u) && statuses.get(u.id) === "invited").map(person);
-
-  const changeRole = async (user: AdminData, key: RoleKey) => {
+  const changeRole = (m: TeamMember, key: RoleKey) => {
     const role = roles[key];
     if (!role) return;
-    setBusyId(user.id);
+    run(m, () => changeMemberRole(m.id, role.key), { title: "Role changed", text: `${nameOf(m)} is now ${role.name}.` }, "Couldn't change the role");
+  };
+
+  const deactivate = async (m: TeamMember) => {
+    const ok = await run(m, () => deactivateMember(m.id), { title: "Deactivated", text: `${nameOf(m)} can no longer sign in.` }, "Couldn't deactivate");
+    if (ok) setToDeactivate(null);
+  };
+
+  const reactivate = (m: TeamMember) =>
+    run(m, () => reactivateMember(m.id), { title: "Reactivated", text: `${nameOf(m)} can sign in again.` }, "Couldn't reactivate");
+
+  const resend = (m: TeamMember) =>
+    run(m, () => resendInvite(m.id), { title: "Invitation sent again", text: `We've emailed ${m.email} a new invite.` }, "Couldn't resend the invite");
+
+  const cancel = async (m: TeamMember) => {
+    setBusyId(m.id);
     try {
-      await updateUserPermissions(user.id, {
-        method: "PATCH",
-        data: { roles: [role.id], permissions: (role.permissions ?? []).map((p) => p.id) },
-      });
-      handleSuccess("Role changed", `${memberName(user) || user.email} is now ${role.title}.`);
+      await cancelInvite(m.id);
+      handleSuccess("Invitation cancelled", `${m.email} can no longer use the invite.`);
+      setToCancel(null);
       reload();
+      rulesState.reload(); // they may have been listed as an invited approver
     } catch (err) {
-      handleError("Couldn't change the role", parseError(err));
+      handleError("Couldn't cancel the invite", apiErrorMessage(err));
     } finally {
       setBusyId(null);
     }
   };
 
-  const setStatus = async (user: AdminData, action: "activate" | "deactivate") => {
-    setBusyId(user.id);
+  // "Send a reminder" in the rules drawer: the same invite, sent again
+  const remind = async (p: Person) => {
+    setReminding(p.id);
     try {
-      await updateUserStatus(user.id, action);
-      const name = memberName(user) || user.email;
-      handleSuccess(action === "activate" ? "Reactivated" : "Deactivated", `${name} ${action === "activate" ? "can sign in again" : "can no longer sign in"}.`);
-      setToDeactivate(null);
-      reload();
+      await resendInvite(p.id);
+      handleSuccess("Reminder sent", `We've emailed ${p.name} their invite again.`);
     } catch (err) {
-      handleError(action === "activate" ? "Couldn't reactivate" : "Couldn't deactivate", parseError(err));
+      handleError("Couldn't send the reminder", apiErrorMessage(err));
     } finally {
-      setBusyId(null);
+      setReminding(null);
     }
   };
 
-  // no endpoints for these yet: say so rather than pretend
-  const resend = (user: AdminData) =>
-    handleInfo("Resending isn't available yet", `${user.email} can still use the invite we sent, until it expires.`);
-  const remind = (p: Person) => handleInfo("Reminders aren't available yet", `${p.name} can still use the invite we sent.`);
-  const saveRules = () => {
-    handleInfo("Approval rules can't be saved yet", "Your changes weren't saved. We'll switch this on soon.");
-    return false;
+  const saveRules = async (draft: ApprovalRules) => {
+    setSavingRules(true);
+    try {
+      const res = await saveApprovalRules(rulesToApi(draft));
+      if (res.data) rulesState.set(res.data);
+      else rulesState.reload();
+      handleSuccess("Approval rules saved", res.message || "They apply to transfers started from now on.");
+      return true;
+    } catch (err) {
+      handleError("Couldn't save the approval rules", apiErrorMessage(err));
+      return false;
+    } finally {
+      setSavingRules(false);
+    }
   };
+
+  const approvers = (rulesData?.approvers?.active ?? []).map(person);
+  const invitedApprovers = (rulesData?.approvers?.invited ?? []).map(person);
+  const warnings = (rulesData?.warnings ?? []).map((w) => w.message).filter(Boolean);
+  const changedAt = rulesData?.lastChanged?.at ? dayjs(rulesData.lastChanged.at) : null;
+  const changedBy = rulesData?.lastChanged?.by;
+  const lastChanged =
+    changedBy || changedAt?.isValid()
+      ? `Last changed${changedBy ? ` by ${changedBy}` : ""}${changedAt?.isValid() ? ` on ${changedAt.format("D MMM YYYY, h:mm A")}` : ""}.`
+      : undefined;
 
   return (
     <div className={list.page}>
@@ -232,14 +301,13 @@ function TeamAndRoles() {
               rows={pageRows}
               loading={loading && !members.length}
               filtered={filter !== "all" || !!search.trim()}
-              meId={me?.id}
-              meEmail={me?.email}
-              available={canManage ? roles : {}}
+              available={roles}
               busyId={busyId}
               onChangeRole={changeRole}
               onResend={resend}
+              onCancelInvite={setToCancel}
               onDeactivate={setToDeactivate}
-              onReactivate={(u) => setStatus(u, "activate")}
+              onReactivate={reactivate}
             />
           </div>
 
@@ -256,16 +324,29 @@ function TeamAndRoles() {
         </div>
       ) : (
         <div role="tabpanel">
-          <RolesTab rules={rules} counts={roleCounts} onEditRules={canManage ? () => setRulesOpen(true) : undefined} />
+          <RolesTab
+            rules={rules}
+            summaryLines={rulesData?.summary}
+            warnings={warnings}
+            loading={rulesState.loading && !rulesData}
+            failed={!!rulesState.error && !rulesData}
+            onRetry={rulesState.reload}
+            counts={roleCounts}
+            onEditRules={canEditRules && rulesData ? () => setRulesOpen(true) : undefined}
+          />
         </div>
       )}
 
       <InviteTeammatesModal
         opened={inviteOpen}
         onClose={() => setInviteOpen(false)}
-        onInvited={reload}
+        onInvited={() => {
+          reload();
+          rulesState.reload(); // a new Approver or Admin shows as invited there
+        }}
         roles={roles}
         companyName={me?.company?.name}
+        businessDomain={meta?.businessDomain}
         myEmail={me?.email}
       />
 
@@ -274,9 +355,13 @@ function TeamAndRoles() {
         onClose={() => setRulesOpen(false)}
         rules={rules}
         onSave={saveRules}
+        saving={savingRules}
         approvers={approvers}
         invitedApprovers={invitedApprovers}
         onRemind={remind}
+        reminding={reminding}
+        warnings={warnings}
+        lastChanged={lastChanged}
       />
 
       <ModalComponent
@@ -291,7 +376,22 @@ function TeamAndRoles() {
             : ""
         }
         customApproveMessage="Yes, deactivate"
-        action={() => toDeactivate && setStatus(toDeactivate, "deactivate")}
+        action={() => toDeactivate && deactivate(toDeactivate)}
+        processing={!!busyId}
+        size={400}
+        btnBg="#D92D20"
+        btnColor="#fff"
+      />
+
+      <ModalComponent
+        opened={!!toCancel}
+        close={() => !busyId && setToCancel(null)}
+        icon={<IconMailOff color="#D92D20" />}
+        color="#FEF3F2"
+        title="Cancel invite"
+        text={toCancel ? `${toCancel.email} won't be able to join with this invite. You can invite them again later.` : ""}
+        customApproveMessage="Yes, cancel invite"
+        action={() => toCancel && cancel(toCancel)}
         processing={!!busyId}
         size={400}
         btnBg="#D92D20"

@@ -1,143 +1,106 @@
 "use client";
 
-import { Box, Checkbox, Flex, PasswordInput, Stack, Text } from "@mantine/core";
+import { Checkbox, PasswordInput, Stack } from "@mantine/core";
 import { useForm, zodResolver } from "@mantine/form";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-import styles from "@/components/settings/styles/styles.module.scss";
-import { changePassword } from "@/lib/api/settings";
-import useNotification from "@/lib/hooks/notification";
-import {
-  passwordChange,
-  PasswordChangeType,
-  validatePasswordChange,
-} from "@/lib/schema";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
+import useNotification from "@/lib/hooks/notification";
+import { apiErrorMessage } from "@/lib/api/errors";
+import { changePassword } from "@/lib/api/settings";
+import { passwordChange, PasswordChangeType, validatePasswordChange } from "@/lib/schema";
 
-/** Settings → Change Password tab: the form and its password rules checklist. */
-export default function ChangePasswordForm() {
-  const { handleSuccess, handleError } = useNotification();
-  const [processing, setProcessing] = useState(false);
+const passwordStyles = {
+  input: { height: 48, border: "1px solid var(--prune-text-gray-100)", borderRadius: 8 },
+  innerInput: { paddingLeft: 15, paddingRight: 15, fontSize: 14, color: "var(--prune-text-gray-700)", height: "100%" },
+  label: { marginBottom: 6, fontSize: 14, fontWeight: 500, color: "var(--prune-text-gray-700)" },
+};
 
-  const passwordForm = useForm<PasswordChangeType>({
+const RULES: [string, (p: string) => boolean][] = [
+  ["8 characters", (p) => p.length >= 8],
+  ["1 uppercase letter", (p) => /[A-Z]/.test(p)],
+  ["1 lowercase letter", (p) => /[a-z]/.test(p)],
+  ["1 digit", (p) => /\d/.test(p)],
+  ["1 special character", (p) => /[^A-Za-z0-9]/.test(p)],
+];
+
+/**
+ * Settings → Security → Password: POST /v1/auth/change-password
+ * { oldPassword, newPassword }. The API signs the other devices out.
+ * (Forgot password on the sign-in page keeps its own email-code flow.)
+ */
+export default function ChangePasswordForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+  const { handleError, handleSuccess } = useNotification();
+  const [saving, setSaving] = useState(false);
+
+  const form = useForm<PasswordChangeType>({
     initialValues: passwordChange,
     validate: zodResolver(validatePasswordChange),
   });
 
-  const checks = useMemo(() => {
-    const { newPassword } = passwordForm.values;
-
-    const is8Char = newPassword.length >= 8;
-    const hasUpperCase = /[A-Z]/.test(newPassword);
-    const hasLowerCase = /[a-z]/.test(newPassword);
-    const hasNumber = /\d/.test(newPassword);
-    const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(newPassword);
-
-    return { is8Char, hasUpperCase, hasNumber, hasSpecialChar, hasLowerCase };
-  }, [passwordForm]);
-
-  const handlePasswordChange = async () => {
-    setProcessing(true);
+  const submit = async ({ oldPassword, newPassword }: PasswordChangeType) => {
+    setSaving(true);
     try {
-      const { errors, hasErrors } = passwordForm.validate();
-      if (hasErrors) {
-        return console.log(errors);
-      }
-
-      const { newPassword, confirmPassword } = passwordForm.values;
-      if (newPassword !== confirmPassword) {
-        handleError(
-          "Action Failed",
-          "New password must match confirm password"
-        );
-      }
-
-      await changePassword(passwordForm.values);
-
-      handleSuccess("Action Successful", "Your password has been updated");
-    } catch (error) {
-      console.log(error);
+      const res = await changePassword({ oldPassword, newPassword });
+      handleSuccess("Password changed", res?.message || "Password changed. Your other devices have been signed out");
+      onDone();
+    } catch (err) {
+      const msg = apiErrorMessage(err, "We couldn't change your password");
+      // "Incorrect password" belongs to the current password field
+      if (/incorrect|wrong|invalid/i.test(msg) && /password/i.test(msg)) form.setFieldError("oldPassword", msg);
+      else handleError("Password not changed", msg);
     } finally {
-      setProcessing(false);
+      setSaving(false);
     }
   };
 
+  const newPassword = form.values.newPassword;
+
   return (
-    <Flex mt={30} gap={100}>
-      <Box
-        style={{ display: "flex", flexDirection: "column", gap: 20 }}
-        flex={1}
-        component="form"
-        onSubmit={passwordForm.onSubmit(() => handlePasswordChange())}
-      >
-        <PasswordInput
-          classNames={{ input: styles.input, label: styles.label }}
-          placeholder="Current Password"
-          {...passwordForm.getInputProps("oldPassword")}
-        />
-        <PasswordInput
-          classNames={{ input: styles.input, label: styles.label }}
-          placeholder="New Password"
-          {...passwordForm.getInputProps("newPassword")}
-        />
-        <PasswordInput
-          classNames={{ input: styles.input, label: styles.label }}
-          placeholder="Confirm new Password"
-          {...passwordForm.getInputProps("confirmPassword")}
-        />
-
-        <Flex mb={20} mt={40} justify="flex-end" gap={15}>
-          <SecondaryBtn
-            text="Cancel"
-            action={passwordForm.reset}
-            size="sm"
+    <form onSubmit={form.onSubmit(submit)} noValidate>
+      <Stack gap={24}>
+        <Stack gap={16}>
+          <PasswordInput
+            styles={passwordStyles}
+            label="Current password"
+            placeholder="Current password"
+            autoComplete="current-password"
+            {...form.getInputProps("oldPassword")}
           />
-
-          <PrimaryBtn
-            text="Save Changes"
-            type="submit"
-            size="sm"
-            loading={processing}
+          <PasswordInput
+            styles={passwordStyles}
+            label="New password"
+            placeholder="New password"
+            autoComplete="new-password"
+            {...form.getInputProps("newPassword")}
           />
-        </Flex>
-      </Box>
+          <PasswordInput
+            styles={passwordStyles}
+            label="Confirm new password"
+            placeholder="Confirm new password"
+            autoComplete="new-password"
+            {...form.getInputProps("confirmPassword")}
+          />
+          <Stack gap={8} aria-live="polite">
+            {RULES.map(([label, test]) => (
+              <Checkbox
+                key={label}
+                checked={test(newPassword)}
+                readOnly
+                tabIndex={-1}
+                label={label}
+                size="xs"
+                color="var(--prune-primary-700)"
+              />
+            ))}
+          </Stack>
+        </Stack>
 
-      <Stack flex={1}>
-        <Box>
-          <Text fz={18} fw={600} c="var(--prune-text-gray-800)" mb={0}>
-            Please Note
-          </Text>
-          <Text fz={12} className="grey-400">
-            Your new password must contain the following below.
-          </Text>
-        </Box>
-
-        <Checkbox
-          checked={checks.is8Char}
-          label="8 characters"
-          color="var(--prune-primary-700)"
-        />
-        <Checkbox
-          checked={checks.hasSpecialChar}
-          label="1 special character"
-          color="var(--prune-primary-700)"
-        />
-        <Checkbox
-          checked={checks.hasNumber}
-          label="1 digit"
-          color="var(--prune-primary-700)"
-        />
-        <Checkbox
-          checked={checks.hasUpperCase}
-          label="1 uppercase letter"
-          color="var(--prune-primary-700)"
-        />
-        <Checkbox
-          checked={checks.hasLowerCase}
-          label="1 lowercase letter"
-          color="var(--prune-primary-700)"
-        />
+        <Stack gap={12} style={{ flexDirection: "row", justifyContent: "flex-end" }}>
+          <SecondaryBtn text="Cancel" action={onCancel} size="sm" disabled={saving} />
+          <PrimaryBtn text="Change password" type="submit" loading={saving} size="sm" />
+        </Stack>
       </Stack>
-    </Flex>
+    </form>
   );
 }

@@ -2,14 +2,22 @@ import Image from "next/image";
 import type { ApprovalRules, RoleKey } from "@/lib/data/team/roles";
 import RoleMatrixTable from "@/components/team/tables/RoleMatrixTable";
 import pencilIcon from "@/assets/icons/team/pencil.svg";
+import warningIcon from "@/assets/icons/team/warning.svg";
 import approvalIcon from "@/assets/icons/team/rule-approval.svg";
 import selfIcon from "@/assets/icons/team/rule-self.svg";
 import beneficiaryIcon from "@/assets/icons/team/rule-beneficiary.svg";
 import list from "@/components/beneficiaries/styles/list.module.scss";
 import styles from "@/components/team/styles/team.module.scss";
 
-/** The rules in words, as the card shows them. */
-function summary(rules: ApprovalRules) {
+/** A line from the backend's summary, with the icon for what it's about. */
+function fromApi(line: string): { icon: string; title: string; text?: string } {
+  const t = line.toLowerCase();
+  const icon = t.includes("beneficiar") ? beneficiaryIcon : t.includes("own") ? selfIcon : approvalIcon;
+  return { icon, title: line };
+}
+
+/** The rules in words, as the card shows them (until the backend's summary is in). */
+function summary(rules: ApprovalRules): { icon: string; title: string; text?: string }[] {
   return [
     {
       icon: approvalIcon,
@@ -31,13 +39,26 @@ function summary(rules: ApprovalRules) {
 /** Roles tab (Figma 16422:251256): the approval rules, then what each role can do. */
 export default function RolesTab({
   rules,
+  summaryLines,
+  warnings = [],
+  loading,
+  failed,
+  onRetry,
   counts,
   onEditRules,
 }: {
   rules: ApprovalRules;
+  /** GET /team/approval-rules summary, e.g. "Every transfer needs 1 approval" */
+  summaryLines?: string[];
+  warnings?: string[];
+  loading?: boolean;
+  /** the rules couldn't load: say so rather than show defaults as if they were the business's */
+  failed?: boolean;
+  onRetry?: () => void;
   counts: Partial<Record<RoleKey, number>>;
   onEditRules?: () => void;
 }) {
+  const items = summaryLines?.length ? summaryLines.map(fromApi) : loading || failed ? [] : summary(rules);
   return (
     <>
       <section className={styles.rulesCard} aria-labelledby="approval-rules">
@@ -51,18 +72,46 @@ export default function RolesTab({
           )}
         </div>
         <ul className={styles.rules}>
-          {summary(rules).map((r) => (
+          {loading && !items.length && (
+            <li className={styles.rule}>
+              <span className={styles.ruleText}>
+                <span>Loading the approval rules…</span>
+              </span>
+            </li>
+          )}
+          {failed && !items.length && (
+            <li className={styles.rule} role="alert">
+              <span className={styles.ruleIcon}>
+                <Image src={warningIcon} alt="" width={24} height={24} />
+              </span>
+              <span className={styles.ruleText}>
+                <strong>Couldn&apos;t load the approval rules</strong>
+                {onRetry && (
+                  <button type="button" className={`${styles.editRule} ${list.focusRing}`} onClick={onRetry}>
+                    <span>Try again</span>
+                  </button>
+                )}
+              </span>
+            </li>
+          )}
+          {items.map((r) => (
             <li key={r.title} className={styles.rule}>
               <span className={styles.ruleIcon}>
                 <Image src={r.icon} alt="" width={24} height={24} />
               </span>
               <span className={styles.ruleText}>
                 <strong>{r.title}</strong>
-                <span>{r.text}</span>
+                {r.text && <span>{r.text}</span>}
               </span>
             </li>
           ))}
         </ul>
+        {warnings.map((w) => (
+          <p key={w} className={styles.rulesWarning} role="note">
+            <Image src={warningIcon} alt="" width={24} height={24} />
+            {w}
+          </p>
+        ))}
       </section>
 
       <RoleMatrixTable counts={counts} />

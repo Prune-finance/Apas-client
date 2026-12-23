@@ -61,6 +61,33 @@ export function amountText(amount: string) {
   return `${sign}${int.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${dec.slice(0, 2).padEnd(2, "0")}`;
 }
 
+/** "₦15,000,000.00": the currency's symbol where there's a short one, else "15,000,000.00 NGN". */
+export function money(amount: string, currency: string) {
+  const symbol = (() => {
+    try {
+      const part = new Intl.NumberFormat("en-GB", { style: "currency", currency, currencyDisplay: "narrowSymbol" })
+        .formatToParts(0)
+        .find((p) => p.type === "currency")?.value;
+      return part && part !== currency ? part : null;
+    } catch {
+      return null;
+    }
+  })();
+  return symbol ? `${symbol}${amountText(amount)}` : `${amountText(amount)} ${currency}`;
+}
+
 /** "10:00AM" today (as in the design); "18 Dec 2026" on another day. */
 export const paidAtText = (at: dayjs.Dayjs) =>
   at.isSame(dayjs(), "day") ? at.format("h:mmA") : at.format("DD MMM YYYY");
+
+/** "Chase Bank, account 483920117, routing 021000021" for the beneficiary page's header. */
+export function accountSummary(b: SavedBeneficiary) {
+  const parts = [bankOf(b)];
+  if (b.accountNumber) parts.push(`account ${b.accountNumber}`);
+  else if (b.accountIban) parts.push(`IBAN ${b.accountIban}`);
+  else if (b.walletId) parts.push(`wallet ${b.walletId}`);
+  if (b.sortCode) parts.push(`sort code ${b.sortCode}`);
+  else if (b.routingNumber) parts.push(`routing ${b.routingNumber}`);
+  else if (b.swiftBic) parts.push(`SWIFT ${b.swiftBic}`);
+  return parts.filter(Boolean).join(", ");
+}

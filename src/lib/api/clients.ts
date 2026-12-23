@@ -11,6 +11,7 @@ export const accountsApi = createAxiosInstance("accounts"); // NEXT_PUBLIC_ACCOU
 export const payoutsApi = createAxiosInstance("payouts"); // NEXT_PUBLIC_PAYOUT_URL
 export const questionnaireApi = createAxiosInstance("questionnaire"); // NEXT_PUBLIC_QUESTIONNAIRE_URL
 export const sendMoneyApi = createAxiosInstance("sendMoney"); // accounts service, v2
+export const teamApi = createAxiosInstance("team"); // auth service, v2 (/team/*, business users)
 
 /**
  * Rates lives on the accounts service under /v2/rates (the accounts base URL is /v1).

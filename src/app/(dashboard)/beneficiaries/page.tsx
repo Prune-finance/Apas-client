@@ -14,7 +14,8 @@ import { SelectInputWithInsideLabel } from "@/ui/components/InputWithLabel";
 import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import ModalComponent from "@/ui/components/Modal";
 import useNotification from "@/lib/hooks/notification";
-import { handleBeneficiariesCsvDownload, parseError } from "@/lib/actions/auth";
+import { parseError } from "@/lib/actions/auth";
+import { downloadBeneficiariesCsv } from "@/lib/data/beneficiaries/exportCsv";
 import { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
 import { deleteSavedBeneficiary, fetchSavedBeneficiaries } from "@/lib/api/beneficiaries";
 import { savedCurrency, savedName } from "@/lib/data/beneficiaries/savedBeneficiary";
@@ -131,36 +132,37 @@ function Beneficiaries() {
     }
   };
 
-  // Export: GET /beneficiaries/export?date=&endDate=&currency= → CSV
+  // Export: GET /beneficiaries/export → rows as JSON → CSV. Uses the page's
+  // search and type; the currency and dates are picked in the dialog (both optional).
   const [exportOpen, setExportOpen] = useState(false);
   const [exportCurrency, setExportCurrency] = useState<string | null>(null);
   const [dateRange, setDateRange] = useState<[Date | null, Date | null]>([null, null]);
   const [exporting, setExporting] = useState(false);
 
   const openExport = () => {
-    setExportCurrency(currency ?? currencyList.codes[0] ?? null);
+    setExportCurrency(currency);
     setDateRange([null, null]);
     setExportOpen(true);
   };
 
   const runExport = async () => {
-    if (!exportCurrency) return handleInfo("Export beneficiaries", "Choose a currency");
-    if (!dateRange[0] || !dateRange[1]) return handleInfo("Export beneficiaries", "Choose a date range");
+    const [from, to] = dateRange;
     setExporting(true);
     try {
-      const { data } = await exportBeneficiaries({
-        params: {
-          date: dayjs(dateRange[0]).format("YYYY-MM-DD"),
-          endDate: dayjs(dateRange[1]).format("YYYY-MM-DD"),
-          currency: exportCurrency,
-        },
+      const rows = await exportBeneficiaries({
+        currency: exportCurrency,
+        search: debouncedSearch,
+        type,
+        date: from ? dayjs(from).format("YYYY-MM-DD") : null,
+        // endDate is "added before", so the day after the last day picked
+        endDate: from ? dayjs(to ?? from).add(1, "day").format("YYYY-MM-DD") : null,
       });
-      if (!data?.data?.length) {
-        handleInfo("Export beneficiaries", "No beneficiaries were added in those dates");
+      if (!rows.length) {
+        handleInfo("Export beneficiaries", "No beneficiaries match those filters");
         return;
       }
-      await handleBeneficiariesCsvDownload(data.data, `beneficiaries_${exportCurrency}.csv`, exportCurrency);
-      handleSuccess("Export beneficiaries", "Your file has downloaded");
+      downloadBeneficiariesCsv(rows, `beneficiaries_${(exportCurrency ?? "all").toLowerCase()}_${dayjs().format("YYYY-MM-DD")}.csv`);
+      handleSuccess("Export beneficiaries", `Your file has downloaded (${rows.length} ${rows.length === 1 ? "beneficiary" : "beneficiaries"})`);
       setExportOpen(false);
     } catch (err) {
       handleError("Couldn't export the beneficiaries", parseError(err));
@@ -168,6 +170,8 @@ function Beneficiaries() {
       setExporting(false);
     }
   };
+
+  const exportFilters = [debouncedSearch.trim() && `"${debouncedSearch.trim()}"`, type && (type === "COMPANY" ? "businesses" : "individuals")].filter(Boolean);
 
   const filtered = !!currency || !!type || !!debouncedSearch.trim();
 
@@ -297,14 +301,14 @@ function Beneficiaries() {
         <Flex direction="column" gap={16}>
           <SelectInputWithInsideLabel
             label="Currency"
-            data={currencyList.options}
-            renderOption={currencyList.renderOption}
-            value={exportCurrency}
-            onChange={setExportCurrency}
+            data={[{ value: ALL, label: "All currencies" }, ...currencyList.options]}
+            renderOption={(item) => (item.option.value === ALL ? item.option.label : currencyList.renderOption(item))}
+            value={exportCurrency ?? ALL}
+            onChange={(v) => setExportCurrency(!v || v === ALL ? null : v)}
             allowDeselect={false}
           />
           <DatePickerInput
-            placeholder="Date added: from – to"
+            placeholder="Date added: any time"
             valueFormat="DD MMM YYYY"
             type="range"
             allowSingleDateInRange
@@ -315,7 +319,10 @@ function Beneficiaries() {
             clearable
             styles={{ input: { height: 48 } }}
           />
-          <Text fz={12} c="var(--prune-text-gray-500)">The file is a CSV of the beneficiaries added in those dates.</Text>
+          <Text fz={12} c="var(--prune-text-gray-500)">
+            A CSV of your beneficiaries{dateRange[0] ? " added in those dates" : ""}
+            {exportFilters.length ? `, matching ${exportFilters.join(" and ")} from your search and filters` : ""}.
+          </Text>
           <PrimaryBtn text="Download CSV" action={runExport} loading={exporting} fullWidth h={44} fw={600} />
         </Flex>
       </Modal>

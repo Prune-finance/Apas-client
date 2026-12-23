@@ -78,26 +78,22 @@ export const passwordChange = {
   confirmPassword: "",
 };
 
+// the API's own wording for a weak password
+export const PASSWORD_RULES_MESSAGE =
+  "Password must contain at least 8 characters, include at least one uppercase letter, one lowercase letter, a number, and one special character";
+
+export const strongPassword = (p: string) =>
+  p.length >= 8 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9]/.test(p);
+
 export const validatePasswordChange = z
   .object({
-    oldPassword: z.string().min(1, "Old Password is required"),
-    newPassword: z
-      .string()
-      .min(8, "Password must be at least 8 characters long")
-      .regex(
-        /(?=.*[a-z])/,
-        "Password must contain at least one lowercase letter"
-      )
-      .regex(
-        /(?=.*[A-Z])/,
-        "Password must contain at least one uppercase letter"
-      )
-      .regex(/(?=.*[0-9])/, "Password must contain at least one number")
-      .regex(
-        /(?=.*[^A-Za-z0-9])/,
-        "Password must contain at least one special character"
-      ),
-    confirmPassword: z.string().min(1, "Please confirm your password"),
+    oldPassword: z.string().min(1, "Enter your current password"),
+    newPassword: z.string().min(1, "Enter a new password").refine((p) => !p || strongPassword(p), PASSWORD_RULES_MESSAGE),
+    confirmPassword: z.string().min(1, "Please confirm your new password"),
+  })
+  .refine((data) => !data.oldPassword || data.newPassword !== data.oldPassword, {
+    message: "Your new password can't be the same as your current one",
+    path: ["newPassword"],
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "Passwords do not match",

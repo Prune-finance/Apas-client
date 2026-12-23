@@ -333,9 +333,10 @@ export function UserNavbar() {
 
   // the user card: the person signed in, else their business
   const { user } = User();
-  const personName = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
+  // fullName is what Settings → My Profile saves; the team role ("Admin") over the account type ("USER")
+  const personName = user?.fullName?.trim() || [user?.firstName, user?.lastName].filter(Boolean).join(" ");
   const userName = personName || user?.company?.name || user?.email || "Account";
-  const userRole = (user?.role || user?.roles?.[0] || (personName ? user?.company?.name : "") || "")
+  const userRole = (user?.roles?.[0] || user?.role || (personName ? user?.company?.name : "") || "")
     .toString()
     .replace(/_/g, " ")
     .toLowerCase()
@@ -480,7 +481,15 @@ export function UserNavbar() {
         <Menu position="top-start" width={220} withinPortal shadow="md" radius={8}>
           <Menu.Target>
             <UnstyledButton className={styles.userCard} aria-label="Account menu">
-              <Avatar size={48} radius="xl" color="gray" className={styles.userAvatar}>
+              {/* the profile picture (Settings → My Profile); the initials until it loads, or if it can't */}
+              <Avatar
+                size={48}
+                radius="xl"
+                color="gray"
+                className={styles.userAvatar}
+                src={user?.avatarUrl || null}
+                alt={user?.avatarUrl ? userName : undefined}
+              >
                 {userInitials}
               </Avatar>
               <span className={styles.userText}>
@@ -529,7 +538,7 @@ export function UserNavbar() {
 // Figma "_NavFeaturedCard": dismissing hides it on this browser
 const FEATURE_DISMISSED_KEY = "prune-nav-upgrade-dismissed";
 // Where Upgrade goes, and the card's text: placeholders until the plan/upgrade flow exists
-const UPGRADE_HREF = "/settings";
+const UPGRADE_HREF = "/settings?tab=limits";
 const UPGRADE_TEXT = "Upgrade your plan to unlock higher limits and more currencies.";
 
 function FeaturedCard() {

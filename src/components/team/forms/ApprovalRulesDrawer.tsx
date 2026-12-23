@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Drawer, Menu } from "@mantine/core";
 import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import { VOLUME_CURRENCIES } from "@/lib/data/dashboard/format";
-import { changedRules, type ApprovalRules } from "@/lib/data/team/roles";
+import { changedRules, rulesProblem, type ApprovalRules } from "@/lib/data/team/roles";
 import closeIcon from "@/assets/icons/team/close.svg";
 import chevronSmall from "@/assets/icons/team/chevron-small.svg";
 import warningIcon from "@/assets/icons/team/warning.svg";
@@ -29,6 +29,10 @@ type Props = {
   /** Admins and Approvers who haven't accepted their invite yet */
   invitedApprovers: Person[];
   onRemind: (person: Person) => void;
+  /** a reminder is being sent to this person */
+  reminding?: string | null;
+  /** the backend's warnings for the saved rules (GET /team/approval-rules) */
+  warnings?: string[];
   lastChanged?: string;
 };
 
@@ -119,16 +123,25 @@ export default function ApprovalRulesDrawer({
   approvers,
   invitedApprovers,
   onRemind,
+  reminding,
+  warnings = [],
   lastChanged,
 }: Props) {
+  const [problem, setProblem] = useState<string | null>(null);
   const [draft, setDraft] = useState(rules);
   // each opening starts from the saved rules
   useEffect(() => {
-    if (opened) setDraft(rules);
+    if (opened) {
+      setDraft(rules);
+      setProblem(null);
+    }
   }, [opened, rules]);
 
   const changed = useMemo(() => changedRules(rules, draft), [rules, draft]);
-  const set = <K extends keyof ApprovalRules>(key: K, value: ApprovalRules[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  const set = <K extends keyof ApprovalRules>(key: K, value: ApprovalRules[K]) => {
+    setProblem(null);
+    setDraft((d) => ({ ...d, [key]: value }));
+  };
 
   // two approvals can't happen when there aren't enough people to give them
   const needsTwo = draft.approvals === 2 || draft.largeTransfer.enabled;
@@ -144,7 +157,12 @@ export default function ApprovalRulesDrawer({
     return `${who} ${scope} that ${starter} can't get 2 approvals ${until}.`;
   })();
 
+  // unchanged: the backend's own warnings for these rules; edited: worked out here
+  const notes = changed.size ? (shortWarning ? [shortWarning] : []) : warnings;
+
   const save = async () => {
+    const why = rulesProblem(draft);
+    if (why) return setProblem(why);
     if (await onSave(draft)) onClose();
   };
 
@@ -216,14 +234,21 @@ export default function ApprovalRulesDrawer({
             )}
           </div>
 
-          {shortWarning && (
+          {notes.length > 0 && (
             <>
-              <div className={styles.warning} role="note">
-                <Image src={warningIcon} alt="" width={24} height={24} />
-                <p>{shortWarning}</p>
-              </div>
+              {notes.map((note) => (
+                <div key={note} className={styles.warning} role="note">
+                  <Image src={warningIcon} alt="" width={24} height={24} />
+                  <p>{note}</p>
+                </div>
+              ))}
               {next && (
-                <button type="button" className={styles.reminder} onClick={() => onRemind(next)}>
+                <button
+                  type="button"
+                  className={styles.reminder}
+                  onClick={() => onRemind(next)}
+                  disabled={reminding === next.id}
+                >
                   <Image src={bellIcon} alt="" width={24} height={24} />
                   Send {next.firstName} a reminder
                 </button>
@@ -321,6 +346,13 @@ export default function ApprovalRulesDrawer({
               )}
             </div>
           </div>
+
+          {problem && (
+            <div className={styles.warning} role="alert">
+              <Image src={warningIcon} alt="" width={24} height={24} />
+              <p>{problem}</p>
+            </div>
+          )}
 
           {lastChanged && <p className={styles.note}>{lastChanged}</p>}
         </div>

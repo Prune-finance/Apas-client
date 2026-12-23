@@ -307,6 +307,7 @@ $link: #758604; // semantic/fg/link
 
 .rules {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 24px;
   margin: 0;
@@ -316,7 +317,10 @@ $link: #758604; // semantic/fg/link
 
 .rule {
   display: flex;
-  align-items: flex-start;
+  // the backend's summary can have more lines than the design's three: they wrap
+  flex: 1 1 220px;
+  // one-line and two-line rules both sit in the middle of the 40px icon
+  align-items: center;
   gap: 10px;
   min-width: 0;
 }
@@ -341,7 +345,7 @@ $link: #758604; // semantic/fg/link
   strong {
     font-size: 14px;
     font-weight: 700;
-    line-height: 1;
+    line-height: 1.3;
     color: $base;
   }
 
@@ -351,6 +355,21 @@ $link: #758604; // semantic/fg/link
     line-height: 1.5;
     color: $muted;
   }
+}
+
+// what the backend says may not work with the saved rules (e.g. too few approvers)
+.rulesWarning {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #ffd84d;
+  border-radius: 16px;
+  background: #fff9e6;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #b26205;
 }
 
 // "What each role can do" (16422:251366)
@@ -449,6 +468,9 @@ $link: #758604; // semantic/fg/link
   .rules {
     flex-direction: column;
     gap: 16px;
+  }
+  .rule {
+    flex: none;
   }
   .ruleText span {
     max-width: none;

@@ -4,10 +4,16 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { Loader, Modal } from "@mantine/core";
 import useNotification from "@/lib/hooks/notification";
-import { parseError } from "@/lib/actions/auth";
-import { inviteTeamMember } from "@/lib/api/users";
-import type { Role } from "@/lib/hooks/roles";
-import { ROLE_DEFS, domainOf, isEmail, splitEmails, type RoleKey } from "@/lib/data/team/roles";
+import { apiErrorMessage } from "@/lib/api/errors";
+import { inviteMembers } from "@/lib/api/team";
+import type { InviteResult, TeamRoleOption } from "@/lib/data/team/types";
+import {
+  ROLE_DEFS,
+  domainOf,
+  isEmail,
+  splitEmails,
+  type RoleKey,
+} from "@/lib/data/team/roles";
 import closeIcon from "@/assets/icons/team/close.svg";
 import chipClose from "@/assets/icons/team/chip-close.svg";
 import warningIcon from "@/assets/icons/team/warning.svg";
@@ -18,31 +24,45 @@ type Props = {
   opened: boolean;
   onClose: () => void;
   onInvited: () => void;
-  /** the business's roles, by the design's role */
-  roles: Partial<Record<RoleKey, Role>>;
+  /** GET /team/roles, by the design's role */
+  roles: Partial<Record<RoleKey, TeamRoleOption>>;
   companyName?: string;
-  /** the inviter's email: addresses on another domain get a warning */
+  /** the business's domain (GET /team/members meta): other domains get a warning */
+  businessDomain?: string | null;
+  /** used when the business's domain isn't known */
   myEmail?: string;
 };
 
 /**
  * Invite teammates (Figma 16422:250855): one or more emails and a role.
- * Each email is a POST /roles/permissions/invite with the role and its permissions.
+ * One POST /team/invites with all the emails and the role's key.
  */
-export default function InviteTeammatesModal({ opened, onClose, onInvited, roles, companyName, myEmail }: Props) {
+export default function InviteTeammatesModal({
+  opened,
+  onClose,
+  onInvited,
+  roles,
+  companyName,
+  businessDomain,
+  myEmail,
+}: Props) {
   const { handleSuccess, handleError } = useNotification();
   const inputRef = useRef<HTMLInputElement>(null);
   const [emails, setEmails] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [role, setRole] = useState<RoleKey | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // emails the backend refused, with its reason for each
+  const [refused, setRefused] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
 
   const company = companyName?.trim() || "your business";
-  const domain = domainOf(myEmail);
+  const domain =
+    (businessDomain ?? "").trim().toLowerCase() || domainOf(myEmail);
   const external = domain ? emails.filter((e) => domainOf(e) !== domain) : [];
 
   const reset = () => {
+    setRefused({});
     setEmails([]);
     setDraft("");
     setRole(null);
@@ -63,7 +83,11 @@ export default function InviteTeammatesModal({ opened, onClose, onInvited, roles
     const good = parts.filter(isEmail);
     setEmails((list) => [...list, ...good.filter((e) => !list.includes(e))]);
     setDraft(bad.join(", "));
-    setError(bad.length ? `${bad.join(", ")} ${bad.length === 1 ? "isn't" : "aren't"} a valid email address.` : null);
+    setError(
+      bad.length
+        ? `${bad.join(", ")} ${bad.length === 1 ? "isn't" : "aren't"} a valid email address.`
+        : null,
+    );
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -83,7 +107,11 @@ export default function InviteTeammatesModal({ opened, onClose, onInvited, roles
     }
   };
 
-  const remove = (email: string) => setEmails((list) => list.filter((e) => e !== email));
+  const remove = (email: string) => {
+    setEmails((list) => list.filter((e) => e !== email));
+    setRefused(({ [email]: _gone, ...rest }) => rest);
+  };
+  const refusedList = Object.entries(refused);
 
   const selected = role ? roles[role] : undefined;
   const pending = draft.trim() ? splitEmails(draft).filter(isEmail) : [];
@@ -95,38 +123,61 @@ export default function InviteTeammatesModal({ opened, onClose, onInvited, roles
     if (!selected || !all.length) return;
     setSending(true);
     setError(null);
-    const failed: { email: string; reason: string }[] = [];
-    for (const email of all) {
-      try {
-        await inviteTeamMember({
-          method: "POST",
-          data: {
-            email,
-            roles: [selected.id],
-            permissions: (selected.permissions ?? []).map((p) => p.id),
-          },
-        });
-      } catch (err) {
-        failed.push({ email, reason: parseError(err) });
-      }
-    }
-    setSending(false);
+    try {
+      // one call for everyone, with the role's backend key (e.g. "APPROVER")
+      const res = await inviteMembers(all, selected.key);
+      const results: InviteResult[] = res.data?.results ?? [];
+      const failed = results.filter((r) => !r.id);
+      const sent = results.length
+        ? results.filter((r) => !!r.id).map((r) => r.email)
+        : // no breakdown: trust the count, else assume all went
+          (res.data?.invited ?? all.length) > 0
+          ? all
+          : [];
 
-    const sent = all.length - failed.length;
-    if (sent) {
-      handleSuccess("Invite sent", sent === 1 ? `We've emailed ${all.find((e) => !failed.some((f) => f.email === e))}.` : `We've emailed ${sent} people.`);
-      onInvited();
+      if (sent.length) {
+        handleSuccess(
+          sent.length === 1 ? "Invite sent" : "Invites sent",
+          sent.length === 1
+            ? `We've emailed ${sent[0]}.`
+            : `We've emailed ${sent.length} people.`,
+        );
+        onInvited();
+      }
+
+      if (!failed.length && sent.length) {
+        reset();
+        onClose();
+        return;
+      }
+
+      // keep only the refused emails in the box, each with the backend's reason
+      const reasons: Record<string, string> = {};
+      for (const r of failed)
+        reasons[r.email] = r.message?.trim() || "This email can't be invited.";
+      const keep = failed.length ? failed.map((r) => r.email) : all;
+      setEmails(keep);
+      setDraft("");
+      setRefused(reasons);
+      const summary =
+        failed.length === 1
+          ? reasons[failed[0]!.email]!
+          : sent.length
+            ? `${failed.length} of ${all.length} invites weren't sent.`
+            : res.message || "No invitations were sent";
+      setError(summary);
+      if (!sent.length)
+        handleError(res.message || "No invitations were sent", summary);
+    } catch (err) {
+      // nothing was sent: keep what was typed, with why
+      const reason = apiErrorMessage(err, "Couldn't send the invite");
+      setEmails(all);
+      setDraft("");
+      setError(reason);
+      handleError("Couldn't send the invite", reason);
+    } finally {
+      setSending(false);
     }
-    if (!failed.length) {
-      reset();
-      onClose();
-      return;
-    }
-    // keep the ones that didn't go, with why
-    setEmails(failed.map((f) => f.email));
-    setDraft("");
-    setError(failed.map((f) => `${f.email}: ${f.reason}`).join(" "));
-    if (!sent) handleError("Couldn't send the invite", failed[0].reason);
   };
 
   return (
@@ -146,18 +197,39 @@ export default function InviteTeammatesModal({ opened, onClose, onInvited, roles
           <h2 id="invite-title">Invite teammates</h2>
           <p>They&apos;ll get an email to join {company} on Prune.</p>
         </div>
-        <button type="button" className={styles.close} onClick={close} aria-label="Close">
+        <button
+          type="button"
+          className={styles.close}
+          onClick={close}
+          aria-label="Close"
+        >
           <Image src={closeIcon} alt="" width={24} height={24} />
         </button>
       </div>
 
       <div className={styles.field}>
         <label htmlFor="invite-emails">Email address</label>
-        <div className={styles.emails} data-error={error || undefined} onClick={() => inputRef.current?.focus()}>
+        <div
+          className={styles.emails}
+          data-error={error || undefined}
+          onClick={() => inputRef.current?.focus()}
+        >
           {emails.map((email) => (
-            <span key={email} className={styles.chip} data-external={(domain && domainOf(email) !== domain) || undefined}>
+            <span
+              key={email}
+              className={styles.chip}
+              data-external={
+                (domain && domainOf(email) !== domain) || undefined
+              }
+              data-refused={refused[email] ? true : undefined}
+              title={refused[email]}
+            >
               <span>{email}</span>
-              <button type="button" onClick={() => remove(email)} aria-label={`Remove ${email}`}>
+              <button
+                type="button"
+                onClick={() => remove(email)}
+                aria-label={`Remove ${email}`}
+              >
                 <Image src={chipClose} alt="" width={16} height={16} />
               </button>
             </span>
@@ -181,17 +253,33 @@ export default function InviteTeammatesModal({ opened, onClose, onInvited, roles
             aria-describedby="invite-emails-hint"
           />
         </div>
-        <p id="invite-emails-hint" className={styles.hint} data-error={error || undefined} role={error ? "alert" : undefined}>
-          {error ?? "Separate addresses with commas, or press Enter after each one."}
+        <p
+          id="invite-emails-hint"
+          className={styles.hint}
+          data-error={error || undefined}
+          role={error ? "alert" : undefined}
+        >
+          {error ??
+            "Separate addresses with commas, or press Enter after each one."}
         </p>
+        {refusedList.length > 1 && (
+          <ul className={styles.refused}>
+            {refusedList.map(([email, reason]) => (
+              <li key={email}>
+                <strong>{email}</strong>: {reason}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {external.length > 0 && (
         <div className={styles.warning} role="note">
           <Image src={warningIcon} alt="" width={24} height={24} />
           <p>
-            {external.join(", ")} {external.length === 1 ? "isn't a" : "aren't"} {domain}{" "}
-            {external.length === 1 ? "address" : "addresses"}. Only invite people you trust with your payments.
+            {external.join(", ")} {external.length === 1 ? "isn't a" : "aren't"}{" "}
+            {domain} {external.length === 1 ? "address" : "addresses"}. Only
+            invite people you trust with your payments.
           </p>
         </div>
       )}
@@ -202,7 +290,11 @@ export default function InviteTeammatesModal({ opened, onClose, onInvited, roles
           {ROLE_DEFS.map((r) => {
             const missing = !roles[r.key];
             return (
-              <label key={r.key} className={styles.roleCard} data-disabled={missing || undefined}>
+              <label
+                key={r.key}
+                className={styles.roleCard}
+                data-disabled={missing || undefined}
+              >
                 <input
                   type="radio"
                   name="invite-role"
@@ -218,7 +310,11 @@ export default function InviteTeammatesModal({ opened, onClose, onInvited, roles
                 )}
                 <span className={styles.roleText}>
                   <strong>{r.title}</strong>
-                  <span>{missing ? "Not set up for your business yet." : r.description}</span>
+                  <span>
+                    {missing
+                      ? "Not set up for your business yet."
+                      : roles[r.key]?.description || r.description}
+                  </span>
                 </span>
               </label>
             );
@@ -229,10 +325,20 @@ export default function InviteTeammatesModal({ opened, onClose, onInvited, roles
       <div className={styles.divider} />
 
       <div className={styles.footer}>
-        <button type="button" className={styles.cancel} onClick={close} disabled={sending}>
+        <button
+          type="button"
+          className={styles.cancel}
+          onClick={close}
+          disabled={sending}
+        >
           Cancel
         </button>
-        <button type="button" className={styles.submit} disabled={!canSend} onClick={send}>
+        <button
+          type="button"
+          className={styles.submit}
+          disabled={!canSend}
+          onClick={send}
+        >
           {sending && <Loader size={14} color="#344054" />}
           Send invite
         </button>

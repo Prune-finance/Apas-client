@@ -1,6 +1,5 @@
 import dayjs from "dayjs";
-import type { AdminData } from "@/lib/hooks/admins";
-import type { Role } from "@/lib/hooks/roles";
+import type { ApprovalRulesBody, ApprovalRulesData, TeamMember, TeamRoleOption } from "./types";
 
 /** The four roles in the design (Figma 16422:250855), in display order. */
 export const ROLE_DEFS = [
@@ -51,29 +50,35 @@ export const PERMISSION_MATRIX: { section: string; rows: { label: string; access
   },
 ];
 
-/** The backend role matching one of the design's roles, by title. */
-export function roleKeyOfTitle(title?: string | null): RoleKey | null {
-  const t = (title ?? "").trim().toLowerCase();
+/** One of the design's roles, from a backend key ("APPROVER") or name ("Approver"). */
+export function roleKeyOf(value?: string | null): RoleKey | null {
+  const t = (value ?? "").trim().toLowerCase();
   return ROLE_DEFS.find((r) => r.key === t || r.title.toLowerCase() === t)?.key ?? null;
 }
 
-/** Backend roles keyed by the design's roles (roles not in the design are left out). */
-export function rolesByKey(roles: Role[] | undefined | null): Partial<Record<RoleKey, Role>> {
-  const out: Partial<Record<RoleKey, Role>> = {};
+/**
+ * GET /team/roles keyed by the design's roles (others are left out). The
+ * backend key ("APPROVER") is what PATCH /role and POST /invites take.
+ */
+export function rolesByKey(roles: TeamRoleOption[] | undefined | null): Partial<Record<RoleKey, TeamRoleOption>> {
+  const out: Partial<Record<RoleKey, TeamRoleOption>> = {};
   for (const role of roles ?? []) {
-    const key = roleKeyOfTitle(role.title);
+    const key = roleKeyOf(role.key) ?? roleKeyOf(role.name);
     if (key && !out[key]) out[key] = role;
   }
   return out;
 }
 
-export function roleTitle(user: AdminData): string {
-  return user.roles?.[0]?.title?.trim() || "—";
+export const roleTitle = (m: TeamMember) => m.role?.name?.trim() || "—";
+export const memberRoleKey = (m: TeamMember) => roleKeyOf(m.role?.key) ?? roleKeyOf(m.role?.name);
+
+/** The member's name; an invite not yet accepted has none (null). */
+export function memberName(m: TeamMember): string {
+  return (m.name ?? [m.firstName, m.lastName].filter(Boolean).join(" ")).trim();
 }
 
-export function memberName(user: AdminData): string {
-  return [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
-}
+/** What the backend allows on this row (CHANGE_ROLE, DEACTIVATE…). */
+export const canDo = (m: TeamMember, action: string) => (m.actions as string[] | undefined)?.includes(action) ?? false;
 
 /* ---------- Status ---------- */
 
@@ -86,18 +91,17 @@ export const STATUS_LABEL: Record<MemberStatus, string> = {
   deactivated: "Deactivated",
 };
 
-/** When the invite lapses, if the backend tells us (it isn't in the documented user yet). */
-export function inviteExpiry(user: AdminData): dayjs.Dayjs | null {
-  const u = user as AdminData & { inviteExpiresAt?: string; expiresAt?: string; invitationExpiresAt?: string };
-  const raw = u.inviteExpiresAt ?? u.invitationExpiresAt ?? u.expiresAt;
-  const d = raw ? dayjs(raw) : null;
+export function inviteExpiry(m: TeamMember): dayjs.Dayjs | null {
+  const d = m.invite?.expiresAt ? dayjs(m.invite.expiresAt) : null;
   return d?.isValid() ? d : null;
 }
 
-export function memberStatus(user: AdminData, now = dayjs()): MemberStatus {
-  if (user.status === "INACTIVE") return "deactivated";
-  if (user.status === "INVITE_PENDING") {
-    const expiry = inviteExpiry(user);
+export function memberStatus(m: TeamMember, now = dayjs()): MemberStatus {
+  const s = (m.status ?? "").toUpperCase();
+  if (s === "DEACTIVATED" || s === "INACTIVE") return "deactivated";
+  if (s.startsWith("INVITE")) {
+    if (s.includes("EXPIRED")) return "expired";
+    const expiry = inviteExpiry(m);
     return expiry && expiry.isBefore(now) ? "expired" : "invited";
   }
   return "active";
@@ -105,29 +109,23 @@ export function memberStatus(user: AdminData, now = dayjs()): MemberStatus {
 
 /* ---------- Last active ---------- */
 
-const lastLoginOf = (user: AdminData) => {
-  const raw = user.lastLogin ?? user.lastLogIn;
-  const d = raw ? dayjs(raw) : null;
-  return d?.isValid() ? d : null;
-};
-
 /**
  * "Last active" (Figma 16422:248374): Now / Today, 9:41 AM / May 18, 2025, 2:07 PM;
  * for invites, "Invited 29 Nov" with when it expires (or expired) under it.
  */
-export function lastActive(user: AdminData, now = dayjs()): { main: string; sub?: string; subDanger?: boolean } {
-  const status = memberStatus(user, now);
+export function lastActive(m: TeamMember, now = dayjs()): { main: string; sub?: string; subDanger?: boolean } {
+  const status = memberStatus(m, now);
   if (status === "invited" || status === "expired") {
-    const invited = dayjs(user.createdAt);
+    const invited = dayjs(m.invite?.invitedAt ?? m.createdAt);
     const main = invited.isValid() ? `Invited ${invited.format("D MMM")}` : "Invited";
-    const expiry = inviteExpiry(user);
+    const expiry = inviteExpiry(m);
     if (!expiry) return { main };
     if (status === "expired") return { main, sub: `Expired ${expiry.format("D MMM")}`, subDanger: true };
     const days = Math.max(0, Math.ceil(expiry.diff(now, "hour") / 24));
     return { main, sub: days <= 1 ? "Expires today" : `Expires in ${days} days` };
   }
-  const at = lastLoginOf(user);
-  if (!at) return { main: "—" };
+  const at = m.lastActiveAt ? dayjs(m.lastActiveAt) : null;
+  if (!at?.isValid()) return { main: "—" };
   if (now.diff(at, "minute") < 5) return { main: "Now" };
   if (at.isSame(now, "day")) return { main: `Today, ${at.format("h:mm A")}` };
   return { main: at.format("MMM D, YYYY, h:mm A") };
@@ -144,7 +142,7 @@ export interface ApprovalRules {
   beneficiaryBankChange: boolean;
 }
 
-/** What the rules are until an endpoint returns the business's own. */
+/** What the drawer starts from until GET /team/approval-rules answers. */
 export const DEFAULT_RULES: ApprovalRules = {
   approvals: 1,
   largeTransfer: { enabled: false, currency: "NGN", amount: "" },
@@ -153,6 +151,64 @@ export const DEFAULT_RULES: ApprovalRules = {
   beneficiaryApproval: true,
   beneficiaryBankChange: false,
 };
+
+/** "10000.00" → "10,000" (the drawer's amount box shows it grouped). */
+const groupAmount = (raw?: string | null) => {
+  if (!raw) return "";
+  const [whole, dec = ""] = raw.replace(/[^\d.]/g, "").split(".");
+  const trimmed = dec.replace(/0+$/, "");
+  const grouped = whole.replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return trimmed ? `${grouped}.${trimmed}` : grouped;
+};
+
+/** GET /team/approval-rules → what the drawer edits. */
+export function rulesFromApi(d: ApprovalRulesData): ApprovalRules {
+  return {
+    approvals: d.approvalsRequired >= 2 ? 2 : 1,
+    largeTransfer: {
+      enabled: !!d.largeAmountEnabled,
+      currency: d.largeAmount?.currency || DEFAULT_RULES.largeTransfer.currency,
+      amount: groupAmount(d.largeAmount?.amount),
+    },
+    smallTransfer: {
+      enabled: !!d.smallAmountEnabled,
+      currency: d.smallAmount?.currency || DEFAULT_RULES.smallTransfer.currency,
+      amount: groupAmount(d.smallAmount?.amount),
+    },
+    noSelfApproval: !!d.blockSelfApproval,
+    beneficiaryApproval: !!d.approveNewBeneficiaries,
+    beneficiaryBankChange: !!d.approveNewBeneficiaries && !!d.approveBeneficiaryChanges,
+  };
+}
+
+/** What the drawer edits → PUT /team/approval-rules. An amount is only sent when its rule is on. */
+export function rulesToApi(r: ApprovalRules): ApprovalRulesBody {
+  const money = (t: ApprovalRules["largeTransfer"]) =>
+    t.enabled ? { amount: t.amount.replace(/,/g, ""), currency: t.currency } : null;
+  return {
+    approvalsRequired: r.approvals,
+    largeAmountEnabled: r.largeTransfer.enabled,
+    largeAmount: money(r.largeTransfer),
+    smallAmountEnabled: r.smallTransfer.enabled,
+    smallAmount: money(r.smallTransfer),
+    blockSelfApproval: r.noSelfApproval,
+    approveNewBeneficiaries: r.beneficiaryApproval,
+    // only meaningful while new beneficiaries need approval
+    approveBeneficiaryChanges: r.beneficiaryApproval && r.beneficiaryBankChange,
+  };
+}
+
+/** Why the rules can't be saved yet, if anything (an amount turned on but left empty). */
+export function rulesProblem(r: ApprovalRules): string | null {
+  const empty = (t: ApprovalRules["largeTransfer"]) => t.enabled && !(Number(t.amount.replace(/,/g, "")) > 0);
+  if (empty(r.largeTransfer)) return "Enter the large transfer amount.";
+  if (empty(r.smallTransfer)) return "Enter the small transfer amount.";
+  const large = Number(r.largeTransfer.amount.replace(/,/g, ""));
+  const small = Number(r.smallTransfer.amount.replace(/,/g, ""));
+  if (r.largeTransfer.enabled && r.smallTransfer.enabled && r.largeTransfer.currency === r.smallTransfer.currency && small >= large)
+    return "The small transfer amount must be below the large transfer amount.";
+  return null;
+}
 
 /** Each setting the user changed, by name, so the drawer can count and badge them. */
 export function changedRules(a: ApprovalRules, b: ApprovalRules): Set<string> {

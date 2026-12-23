@@ -1,39 +1,63 @@
 "use client";
 
-import Image from "next/image";
-import { VisuallyHidden } from "@mantine/core";
+import { Skeleton } from "@mantine/core";
+import { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/settings/styles/account.module.scss";
-import fileIcon from "@/assets/icons/settings/file.svg";
 import { Section } from "@/components/settings/account/parts";
 import { money } from "@/components/beneficiaries/tables/BeneficiaryPaymentsTable";
-import { PrimaryBtn } from "@/ui/components/Buttons";
-import useNotification from "@/lib/hooks/notification";
-import User from "@/lib/store/user";
-import { SAMPLE_LIMITS, SAMPLE_LIMITS_SUMMARY } from "@/lib/data/settings/sample";
+import { SecondaryBtn } from "@/ui/components/Buttons";
+import { apiErrorMessage } from "@/lib/api/errors";
+import { fetchLimits } from "@/lib/api/settings";
+import { LimitsSettings, LimitWindow } from "@/lib/data/settings/types";
+
+const num = (v: string | number | null | undefined) => {
+  const n = typeof v === "number" ? v : parseFloat(v ?? "");
+  return Number.isFinite(n) ? n : 0;
+};
 
 const pct = (used: number, of: number) => (of > 0 ? Math.min(100, Math.max(0, (used / of) * 100)) : 0);
 
-function Usage({
-  label,
-  used,
-  limit,
-  resets,
-  currency,
-}: {
-  label: string;
-  used: number;
-  limit: number;
-  resets: string;
-  currency: string;
-}) {
-  const left = Math.max(0, limit - used);
+/** "Lagos" from "Africa/Lagos", "New York" from "America/New_York". */
+const city = (zone: string) => zone.split("/").pop()?.replace(/_/g, " ") ?? zone;
+
+/** The reset moment as seen in the business's timezone (falls back to the browser's). */
+function inZone(iso: string, zone: string | null) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const fmt = (o: Intl.DateTimeFormatOptions) => {
+    try {
+      return new Intl.DateTimeFormat("en-GB", { ...o, timeZone: zone ?? undefined }).format(d);
+    } catch {
+      return new Intl.DateTimeFormat("en-GB", o).format(d);
+    }
+  };
+  return {
+    time: fmt({ hour: "numeric", minute: "2-digit", hour12: true }).toUpperCase(),
+    midnight: fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) === "00:00",
+    date: fmt({ day: "numeric", month: "short" }),
+    year: fmt({ year: "numeric" }),
+  };
+}
+
+/** "Resets at midnight, Lagos time." / "Resets on 1 Jan 2027." */
+function resetText(w: LimitWindow, zone: string | null, kind: "day" | "month") {
+  const at = w.resetsAt ? inZone(w.resetsAt, zone) : null;
+  if (!at) return "";
+  if (kind === "day") return `Resets at ${at.midnight ? "midnight" : at.time}${zone ? `, ${city(zone)} time` : ""}.`;
+  const thisYear = String(new Date().getFullYear());
+  return `Resets on ${at.date}${at.year !== thisYear ? ` ${at.year}` : ""}.`;
+}
+
+function Usage({ label, window: w, resets, currency }: { label: string; window: LimitWindow; resets: string; currency: string }) {
+  const used = num(w.used);
+  const limit = num(w.limit);
   return (
     <div className={styles.usage}>
       <div className={styles.amountRow}>
         <span>{label}</span>
         <strong>
-          {money(String(used), currency)} of {money(String(limit), currency)}
+          {money(w.used, currency)} of {money(w.limit, currency)}
         </strong>
       </div>
       <div
@@ -47,123 +71,77 @@ function Usage({
         <span style={{ width: `${pct(used, limit)}%` }} />
       </div>
       <p>
-        {money(String(left), currency)} left. {resets}
+        {money(w.left, currency)} left. {resets}
       </p>
     </div>
   );
 }
 
 /**
- * Settings → Limits (Figma 16473:191011): what the tier allows, how much is
- * used, and what the next tier needs. SAMPLE DATA until the limits endpoint lands.
+ * Settings → Limits (Figma 16473:191011): GET /v2/settings/limits — the tier,
+ * the per-transfer limit and how much is used today and this month.
+ * The design's "Upgrade to Tier 2" part waits for an endpoint with the next
+ * tier's limits and what it asks for.
  */
 export default function Limits() {
-  const { user } = User();
-  const { handleInfo } = useNotification();
-  const limits = SAMPLE_LIMITS_SUMMARY;
-  const tier = user?.tier?.name || "Tier 1";
-  const cur = limits.currency;
-  // /auth/me privileges: only users who may upgrade the tier see the button
-  const canUpgrade = !!user?.privileges?.includes("account.upgrade-tier");
+  const [limits, setLimits] = useState<LimitsSettings | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const nextYear = new Date().getFullYear() + 1;
+  const load = useCallback(() => {
+    setError(null);
+    fetchLimits()
+      .then(setLimits)
+      .catch((err) => setError(apiErrorMessage(err, "We couldn't load your limits")));
+  }, []);
+
+  useEffect(load, [load]);
+
+  let body: React.ReactNode;
+  if (error) {
+    body = (
+      <div className={styles.card} role="alert">
+        <p className={styles.hint}>{error}</p>
+        <SecondaryBtn text="Try again" action={load} size="sm" style={{ alignSelf: "flex-start" }} />
+      </div>
+    );
+  } else if (!limits) {
+    body = (
+      <div className={styles.card} aria-busy>
+        <Skeleton height={14} width={160} />
+        <Skeleton height={14} />
+        <Skeleton height={40} />
+        <Skeleton height={40} />
+      </div>
+    );
+  } else {
+    const cur = limits.currency;
+    const zone = limits.timezone;
+    body = (
+      <div className={styles.limitsCard}>
+        <div className={styles.limitsHead}>
+          <div className={styles.tierLine}>
+            {limits.tier?.name && <span className={styles.tier}>🥇{limits.tier.name}</span>}
+            {limits.verified ? "Business verified" : "Verification in progress"}
+          </div>
+          <div className={styles.amountRow}>
+            <span>Per transfer</span>
+            <strong>{money(limits.perTransfer, cur)}</strong>
+          </div>
+        </div>
+        <div className={styles.limitsBody}>
+          <Usage label="Today" window={limits.today} resets={resetText(limits.today, zone, "day")} currency={cur} />
+          <hr />
+          <Usage label="This month" window={limits.month} resets={resetText(limits.month, zone, "month")} currency={cur} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.panel}>
-      {SAMPLE_LIMITS && (
-        <p className={styles.sampleNote}>Sample data: your limits will load here once the endpoint is connected.</p>
-      )}
-
       <Section title="Your limits" description="How much you can send right now.">
-        <div className={styles.limitsCard}>
-          <div className={styles.limitsHead}>
-            <div className={styles.tierLine}>
-              <span className={styles.tier}>🥇{tier}</span>
-              Business verified
-            </div>
-            <div className={styles.amountRow}>
-              <span>Per transfer</span>
-              <strong>{money(String(limits.current.perTransfer), cur)}</strong>
-            </div>
-          </div>
-          <div className={styles.limitsBody}>
-            <Usage
-              label="Today"
-              used={limits.usedToday}
-              limit={limits.current.perDay}
-              resets="Resets at midnight, Lagos time."
-              currency={cur}
-            />
-            <hr />
-            <Usage
-              label="This month"
-              used={limits.usedThisMonth}
-              limit={limits.current.perMonth}
-              resets={`Resets on Jan 1${new Date().getMonth() === 11 ? `, ${nextYear}` : ""}`}
-              currency={cur}
-            />
-          </div>
-        </div>
+        {body}
       </Section>
-
-      {limits.next && limits.nextTierName && (
-        <Section title={`Upgrade to ${limits.nextTierName}`} description="For bigger or more frequent payments.">
-          <div className={styles.card}>
-            <table className={styles.compare}>
-              <thead>
-                <tr>
-                  <th>
-                    <VisuallyHidden>Limit</VisuallyHidden>
-                  </th>
-                  <th>{tier}</th>
-                  <th>{limits.nextTierName}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(
-                  [
-                    ["Per transfer", "perTransfer"],
-                    ["Per day", "perDay"],
-                    ["Per month", "perMonth"],
-                  ] as const
-                ).map(([label, key]) => (
-                  <tr key={key}>
-                    <td>{label}</td>
-                    <td>{money(String(limits.current[key]), cur)}</td>
-                    <td>{money(String(limits.next![key]), cur)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            <div className={styles.askFor}>
-              <h3>What we&apos;ll ask for</h3>
-              <ul>
-                {limits.requirements.map((r) => (
-                  <li key={r}>
-                    <Image src={fileIcon} alt="" width={24} height={24} />
-                    {r}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {canUpgrade && (
-              <PrimaryBtn
-                text="Upgrade"
-                size="xs"
-                h={30}
-                px={16}
-                fz={14}
-                fw={500}
-                c="var(--prune-text-gray-700)"
-                style={{ alignSelf: "flex-start" }}
-                action={() => handleInfo("Coming soon", "Upgrading will work once the upgrade endpoint is connected.")}
-              />
-            )}
-          </div>
-        </Section>
-      )}
     </div>
   );
 }

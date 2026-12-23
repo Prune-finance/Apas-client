@@ -65,3 +65,22 @@ export const INDUSTRIES = [
   "Technology",
   "Other",
 ];
+
+// Account Settings → Limits: GET /v2/settings/limits. Amounts are decimal strings.
+export interface LimitWindow {
+  limit: string;
+  used: string;
+  left: string;
+  resetsAt: string | null;
+}
+
+export interface LimitsSettings {
+  tier: { key: string; name: string } | null;
+  verified: boolean;
+  currency: string;
+  perTransfer: string;
+  today: LimitWindow;
+  month: LimitWindow;
+  /** the business's timezone: the windows reset at midnight there */
+  timezone: string | null;
+}

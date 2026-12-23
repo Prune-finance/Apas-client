@@ -12,6 +12,8 @@ import shieldIcon from "@/assets/icons/settings/shield.svg";
 import monitorIcon from "@/assets/icons/settings/monitor.svg";
 import { Section } from "@/components/settings/account/parts";
 import PasswordResetForm from "@/components/settings/forms/PasswordResetForm";
+import ChangeAuthenticator from "@/components/settings/forms/ChangeAuthenticator";
+import { fetchTwoFactorStatus, TwoFactorStatus } from "@/lib/api/settings";
 import { fetchMe } from "@/lib/api/team";
 import type { UserData } from "@/lib/hooks/admins";
 import TransactionPin from "@/components/settings/tabs/pin";
@@ -68,6 +70,8 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
   const { handleInfo } = useNotification();
   const [modal, setModal] = useState<"password" | "pin" | null>(initial ?? null);
   const [pin, setPin] = useState<PinStatus | null | undefined>(undefined);
+  const [twoFactor, setTwoFactor] = useState<TwoFactorStatus | null>(null);
+  const [changingApp, setChangingApp] = useState(false);
 
   const loadPin = () =>
     fetchPinStatus()
@@ -76,6 +80,10 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
 
   useEffect(() => {
     loadPin();
+    // GET /v1/auth/2fa; until it answers (or if it fails) /auth/me's twoFactorEnabled is used
+    fetchTwoFactorStatus()
+      .then(setTwoFactor)
+      .catch(() => {});
   }, []);
 
   const closeModal = () => {
@@ -85,7 +93,17 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
   };
 
   const isAdmin = (user?.roles ?? []).some((r) => r.toLowerCase() === "admin");
-  const twoFactorOn = !!user?.twoFactorEnabled;
+  const twoFactorOn = twoFactor ? twoFactor.enabled : !!user?.twoFactorEnabled;
+  const enabledAt = twoFactor?.enabledAt && dayjs(twoFactor.enabledAt).isValid() ? dayjs(twoFactor.enabledAt) : null;
+  const backupLeft = twoFactor?.backupCodesRemaining;
+  const twoFactorCaption = !twoFactorOn
+    ? "Turned off"
+    : [
+        enabledAt ? `Turned on ${enabledAt.format("D MMM YYYY")}` : "Turned on",
+        typeof backupLeft === "number" ? `${backupLeft} backup ${backupLeft === 1 ? "code" : "codes"} left` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
 
   return (
     <div className={styles.panel}>
@@ -121,17 +139,13 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
           <Item
             icon={shieldIcon}
             title="Authenticator"
-            caption={twoFactorOn ? "Turned on" : "Turned off"}
+            caption={twoFactorCaption}
             action={
-              <button
-                type="button"
-                className={styles.action}
-                onClick={() =>
-                  handleInfo("Coming soon", "Changing your authenticator will work once its endpoint is connected.")
-                }
-              >
-                Change
-              </button>
+              twoFactorOn ? (
+                <button type="button" className={styles.action} onClick={() => setChangingApp(true)}>
+                  Change
+                </button>
+              ) : undefined
             }
           />
           <hr />
@@ -191,6 +205,16 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
           </div>
         </div>
       </Section>
+
+      <ChangeAuthenticator
+        opened={changingApp}
+        onClose={() => setChangingApp(false)}
+        onChanged={(status) => {
+          setTwoFactor(status);
+          const current = User.getState().user;
+          if (current) setUser({ ...current, twoFactorEnabled: status.enabled });
+        }}
+      />
 
       <Modal
         opened={modal !== null}

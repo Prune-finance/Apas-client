@@ -1,5 +1,5 @@
 import { accountsApi, authApi, sendMoneyApi } from "./clients";
-import type { BusinessSettings, BusinessSettingsBody } from "@/lib/data/settings/types";
+import type { BusinessSettings, BusinessSettingsBody, LimitsSettings } from "@/lib/data/settings/types";
 import type { UserData } from "@/lib/hooks/admins";
 
 /** GET /key/secrets: the API keys. */
@@ -78,3 +78,35 @@ export const uploadProfilePicture = async (file: File) => {
 /** DELETE /v1/auth/me/picture */
 export const removeProfilePicture = async () =>
   (await authApi.delete<ProfileEnvelope>("auth/me/picture")).data.data ?? null;
+
+// ---------- Account Settings → Security → Authenticator (auth service, v1) ----------
+
+export interface TwoFactorStatus {
+  enabled: boolean;
+  enabledAt: string | null;
+  backupCodesRemaining: number | null;
+}
+
+/** GET /v1/auth/2fa */
+export const fetchTwoFactorStatus = async () =>
+  (await authApi.get<{ data: TwoFactorStatus }>("auth/2fa")).data.data;
+
+/** POST /v1/auth/2fa/change: password + a code from the current app; answers with the new app's QR code. */
+export const startAuthenticatorChange = async (body: { password: string; code: string }) =>
+  (
+    await authApi.post<{
+      message?: string;
+      data: { qrCode: string; otpauthUrl?: string; manualKey: string; expiresAt?: string | null };
+    }>("auth/2fa/change", body)
+  ).data.data;
+
+/** POST /v1/auth/2fa/change/confirm: a code from the new app; answers with the new backup codes. */
+export const confirmAuthenticatorChange = async (code: string) =>
+  (await authApi.post<{ data: TwoFactorStatus & { backupCodes?: string[] } }>("auth/2fa/change/confirm", { code })).data
+    .data;
+
+// ---------- Account Settings → Limits (accounts service, v2) ----------
+
+/** GET /v2/settings/limits: the tier's limits and how much is used today and this month. */
+export const fetchLimits = async () =>
+  (await sendMoneyApi.get<{ data: LimitsSettings }>("/settings/limits")).data.data;

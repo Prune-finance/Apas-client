@@ -22,9 +22,12 @@ export const updateWebhooks = (body: {
 export const inviteUser = (body: { email: unknown }) =>
   authApi.post(`/auth/users/add`, body);
 
-/** PATCH /auth/change-password */
-export const changePassword = (body: unknown) =>
-  authApi.patch(`/auth/change-password`, body);
+/** POST /v1/auth/forgot-password: emails the user a 6-digit code to change their password. */
+export const requestPasswordCode = (email: string) => authApi.post(`/auth/forgot-password`, { email });
+
+/** POST /v1/auth/reset-password: the emailed code (a number, as the API expects) and the new password. */
+export const resetPassword = (body: { email: string; code: string; password: string }) =>
+  authApi.post(`/auth/reset-password`, { email: body.email, token: Number(body.code), password: body.password });
 
 // ---------- Account Settings → Business (accounts service, v2) ----------
 

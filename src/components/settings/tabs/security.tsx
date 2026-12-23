@@ -11,7 +11,9 @@ import pinKeyIcon from "@/assets/icons/settings/pin-key.svg";
 import shieldIcon from "@/assets/icons/settings/shield.svg";
 import monitorIcon from "@/assets/icons/settings/monitor.svg";
 import { Section } from "@/components/settings/account/parts";
-import ChangePasswordForm from "@/components/settings/forms/ChangePasswordForm";
+import PasswordResetForm from "@/components/settings/forms/PasswordResetForm";
+import { fetchMe } from "@/lib/api/team";
+import type { UserData } from "@/lib/hooks/admins";
 import TransactionPin from "@/components/settings/tabs/pin";
 import useNotification from "@/lib/hooks/notification";
 import User from "@/lib/store/user";
@@ -62,7 +64,7 @@ function pinCaption(status: PinStatus | null | undefined) {
  * Sign-in sessions and the team 2-step rule are SAMPLE until their endpoints land.
  */
 export default function Security({ open: initial }: { open?: "password" | "pin" | null }) {
-  const { user } = User();
+  const { user, setUser } = User();
   const { handleInfo } = useNotification();
   const [modal, setModal] = useState<"password" | "pin" | null>(initial ?? null);
   const [pin, setPin] = useState<PinStatus | null | undefined>(undefined);
@@ -195,11 +197,26 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
         onClose={closeModal}
         centered
         radius={16}
-        size={modal === "password" ? 760 : 520}
+        size={modal === "password" ? 480 : 520}
         title={modal === "password" ? "Change password" : "Transaction PIN"}
         styles={{ title: { fontSize: 18, fontWeight: 600, color: "var(--prune-text-gray-800)" } }}
       >
-        {modal === "password" && <ChangePasswordForm onDone={closeModal} />}
+        {modal === "password" && (
+          <PasswordResetForm
+            email={user?.email ?? ""}
+            onCancel={closeModal}
+            onDone={() => {
+              closeModal();
+              // picks up the new passwordChangedAt for "Last changed …"
+              fetchMe()
+                .then((me) => {
+                  const current = User.getState().user;
+                  if (me && current) setUser({ ...current, ...(me as Partial<UserData>) });
+                })
+                .catch(() => {});
+            }}
+          />
+        )}
         {modal === "pin" && <TransactionPin />}
       </Modal>
     </div>

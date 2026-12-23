@@ -201,7 +201,7 @@ export default function BusinessForm() {
             <Avatar src={business.logoUrl} name={business.tradingName || business.registeredName} />
             <div className={styles.pictureText}>
               <strong>Company logo</strong>
-              <span>PNG or JPG, at least 200 px square.</span>
+              <span>PNG or JPG, at least 200 by 200 pixels, 5MB max.</span>
             </div>
             {canEdit && (
               <>

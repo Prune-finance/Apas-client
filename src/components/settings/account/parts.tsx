@@ -92,8 +92,21 @@ export function usePicturePicker(onPick: (file: File, previewUrl: string) => voi
         if (!["image/png", "image/jpeg"].includes(file.type)) return onError("Choose a PNG or JPG image.");
         if (file.size > 5 * 1024 * 1024) return onError("Choose an image under 5 MB.");
         const url = URL.createObjectURL(file);
-        urls.current.push(url);
-        onPick(file, url);
+        // the API wants at least 200 x 200 pixels
+        const img = new window.Image();
+        img.onload = () => {
+          if (img.naturalWidth < 200 || img.naturalHeight < 200) {
+            URL.revokeObjectURL(url);
+            return onError("Choose an image at least 200 by 200 pixels.");
+          }
+          urls.current.push(url);
+          onPick(file, url);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          onError("We couldn't read that image. Try another PNG or JPG.");
+        };
+        img.src = url;
       }}
     />
   );

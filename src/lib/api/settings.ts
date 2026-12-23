@@ -25,9 +25,9 @@ export const inviteUser = (body: { email: unknown }) =>
 /** POST /v1/auth/forgot-password: emails the user a 6-digit code to change their password. */
 export const requestPasswordCode = (email: string) => authApi.post(`/auth/forgot-password`, { email });
 
-/** POST /v1/auth/reset-password: the emailed code (a number, as the API expects) and the new password. */
+/** POST /v1/auth/reset-password: the emailed code (sent as a string, so a leading 0 is kept) and the new password. */
 export const resetPassword = (body: { email: string; code: string; password: string }) =>
-  authApi.post(`/auth/reset-password`, { email: body.email, token: Number(body.code), password: body.password });
+  authApi.post(`/auth/reset-password`, { email: body.email, token: body.code.trim(), password: body.password });
 
 // ---------- Account Settings → Business (accounts service, v2) ----------
 

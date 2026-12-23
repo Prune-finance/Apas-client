@@ -168,13 +168,6 @@ $tier: #039855; // global/green/70
   border-top: 1px solid $border-muted;
 }
 
-.sampleNote {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: $muted;
-}
-
 /* ---------- Picture row: logo / profile picture ---------- */
 .pictureRow {
   display: flex;
@@ -607,24 +600,6 @@ $tier: #039855; // global/green/70
     border: 0;
     border-top: 1px solid $border-muted;
   }
-}
-
-.sessions {
-  padding: 24px;
-
-  .item {
-    padding: 11px 0;
-  }
-
-  @container (max-width: 480px) {
-    padding: 16px;
-  }
-}
-
-.current {
-  font-size: 12px;
-  color: $muted;
-  white-space: nowrap;
 }
 
 /* ---------- Limits ---------- */

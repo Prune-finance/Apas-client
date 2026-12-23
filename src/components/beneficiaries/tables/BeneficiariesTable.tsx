@@ -131,7 +131,7 @@ export default function BeneficiariesTable({ rows, loading, filtered, setViewing
                   href={`/beneficiaries/${encodeURIComponent(b.id)}`}
                   leftSection={<Image src={paymentsIcon} alt="" width={20} height={20} />}
                 >
-                  View payments
+                  Open beneficiary
                 </Menu.Item>
                 <Menu.Item leftSection={<IconEye size={20} stroke={1.5} color="#1D2939" />} onClick={() => setViewing(b)}>
                   View details

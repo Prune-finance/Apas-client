@@ -1,49 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Select, Skeleton } from "@mantine/core";
+import { Skeleton } from "@mantine/core";
 import dayjs from "dayjs";
-import useNotification from "@/lib/hooks/notification";
 import { parseError } from "@/lib/actions/auth";
 import { fetchSavedBeneficiary } from "@/lib/api/beneficiaries";
 import type { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
 import { savedCurrency, savedInitials, savedName } from "@/lib/data/beneficiaries/savedBeneficiary";
 import { accountSummary, categoryOf } from "@/lib/data/beneficiaries/listRow";
-import {
-  SAMPLE_PAYMENTS,
-  samplePayments,
-  sampleTotals,
-  type BeneficiaryPayment,
-  type PaymentAction,
-} from "@/lib/data/beneficiaries/sample";
 import { statusLabel } from "@/components/beneficiaries/StatusBadge";
-import BeneficiaryPaymentsTable, { money } from "@/components/beneficiaries/tables/BeneficiaryPaymentsTable";
 import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import editIcon from "@/assets/icons/beneficiaries/edit.svg";
 import sendIcon from "@/assets/icons/beneficiaries/export.svg";
 import checkIcon from "@/assets/icons/beneficiaries/check-green.svg";
-import searchIcon from "@/assets/icons/beneficiaries/search.svg";
-import chevronDown from "@/assets/icons/beneficiaries/chevron-down.svg";
 import listStyles from "@/components/beneficiaries/styles/list.module.scss";
 import styles from "@/components/beneficiaries/styles/detail.module.scss";
-
-const PERIODS = [
-  { value: "7", label: "Last 7 days" },
-  { value: "30", label: "Last 30 days" },
-  { value: "90", label: "Last 90 days" },
-  { value: "all", label: "All time" },
-];
 
 // statuses that mean the bank details were checked
 const CHECKED = new Set(["ACTIVE", "VERIFIED", "APPROVED"]);
 
-/** A saved beneficiary: who they are, totals, and payments to them (Figma 16473:187596). */
+/**
+ * A saved beneficiary (Figma 16473:187596). Only the header is built: the totals
+ * and payments list in the design wait for their endpoints.
+ */
 export default function BeneficiaryPage() {
   const { id } = useParams<{ id: string }>();
-  const { handleInfo } = useNotification();
 
   // GET /beneficiaries/:id
   const [beneficiary, setBeneficiary] = useState<SavedBeneficiary | null>(null);
@@ -64,25 +48,6 @@ export default function BeneficiaryPage() {
   }, [id]);
 
   const currency = beneficiary ? savedCurrency(beneficiary) : "";
-
-  // Totals and payments: SAMPLES until their endpoints exist (lib/data/beneficiaries/sample.ts)
-  const totals = useMemo(() => (beneficiary ? sampleTotals(currency) : null), [beneficiary, currency]);
-  const payments = useMemo(() => (beneficiary ? samplePayments(currency) : []), [beneficiary, currency]);
-
-  const [search, setSearch] = useState("");
-  const [period, setPeriod] = useState("30");
-  const rows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const since = period === "all" ? null : dayjs().subtract(Number(period), "day");
-    return payments.filter(
-      (p) => (!q || p.reference.toLowerCase().includes(q)) && (!since || dayjs(p.createdAt).isAfter(since)),
-    );
-  }, [payments, search, period]);
-
-  const onAction = (p: BeneficiaryPayment, action: PaymentAction) => {
-    const what = action === "RECEIPT" ? "Receipts" : action === "APPROVE" ? "Approving" : "Retrying";
-    handleInfo(`${p.reference} is a sample payment`, `${what} will work here once payments are connected.`);
-  };
 
   if (error && !beneficiary) {
     return (
@@ -167,80 +132,6 @@ export default function BeneficiaryPage() {
           </Link>
         </div>
       </section>
-
-      {SAMPLE_PAYMENTS && beneficiary && (
-        <p className={styles.sampleNote} role="note">
-          Sample data: the totals and payments below are examples until this page is connected to payments.
-        </p>
-      )}
-
-      {/* Totals (16473:187688) */}
-      <div className={styles.totals}>
-        <div className={styles.total}>
-          <span>Sent</span>
-          <strong>{totals ? money(totals.sent, totals.currency) : <Skeleton h={29} w={140} />}</strong>
-          <small>
-            {totals ? `${totals.completedCount} completed ${totals.completedCount === 1 ? "payment" : "payments"}` : " "}
-          </small>
-        </div>
-        <div className={styles.total}>
-          <span>In progress</span>
-          <strong>{totals ? money(totals.inProgress, totals.currency) : <Skeleton h={29} w={140} />}</strong>
-          <small>Transaction processing</small>
-        </div>
-        <div className={styles.total} data-tone={totals?.needsAttention ? "warning" : undefined}>
-          <span>Needs attention</span>
-          <strong>{totals ? totals.needsAttention : <Skeleton h={29} w={40} />}</strong>
-          <small>Pending approval</small>
-        </div>
-      </div>
-
-      {/* Search, period, export (16473:187863) */}
-      <div className={styles.toolbar}>
-        <div className={styles.toolbarFields}>
-          <label className={listStyles.search}>
-            <Image src={searchIcon} alt="" width={20} height={20} />
-            <input
-              type="search"
-              aria-label="Search by reference"
-              placeholder="Search reference"
-              value={search}
-              onChange={(e) => setSearch(e.currentTarget.value)}
-            />
-          </label>
-          <Select
-            aria-label="Period"
-            className={styles.period}
-            data={PERIODS}
-            value={period}
-            onChange={(v) => v && setPeriod(v)}
-            allowDeselect={false}
-            withCheckIcon={false}
-            comboboxProps={{ offset: 4 }}
-            classNames={{ input: listStyles.dropdownInput, section: listStyles.dropdownChevron }}
-            rightSection={<Image src={chevronDown} alt="" width={24} height={24} />}
-            rightSectionPointerEvents="none"
-          />
-        </div>
-        <button
-          type="button"
-          className={`${listStyles.addBtn} ${styles.editBtn} ${listStyles.focusRing}`}
-          disabled={SAMPLE_PAYMENTS}
-          title={SAMPLE_PAYMENTS ? "Export will work once payments are connected" : undefined}
-        >
-          Export CSV
-        </button>
-      </div>
-
-      {/* Payments (16473:187869) */}
-      <div className={`${listStyles.tableWrap} ${styles.tableWrap}`}>
-        <BeneficiaryPaymentsTable
-          rows={rows}
-          loading={loading}
-          filtered={!!search.trim() || period !== "all"}
-          onAction={onAction}
-        />
-      </div>
     </div>
   );
 }

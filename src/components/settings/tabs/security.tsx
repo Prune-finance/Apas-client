@@ -2,14 +2,13 @@
 
 import Image from "next/image";
 import dayjs from "dayjs";
-import { Modal, Switch } from "@mantine/core";
+import { Modal } from "@mantine/core";
 import { useEffect, useState } from "react";
 
 import styles from "@/components/settings/styles/account.module.scss";
 import pwLockIcon from "@/assets/icons/settings/pw-lock.svg";
 import pinKeyIcon from "@/assets/icons/settings/pin-key.svg";
 import shieldIcon from "@/assets/icons/settings/shield.svg";
-import monitorIcon from "@/assets/icons/settings/monitor.svg";
 import { Section } from "@/components/settings/account/parts";
 import PasswordResetForm from "@/components/settings/forms/PasswordResetForm";
 import ChangeAuthenticator from "@/components/settings/forms/ChangeAuthenticator";
@@ -17,10 +16,8 @@ import { fetchTwoFactorStatus, TwoFactorStatus } from "@/lib/api/settings";
 import { fetchMe } from "@/lib/api/team";
 import type { UserData } from "@/lib/hooks/admins";
 import TransactionPin from "@/components/settings/tabs/pin";
-import useNotification from "@/lib/hooks/notification";
 import User from "@/lib/store/user";
 import { fetchPinStatus, PinStatus } from "@/lib/transactionPin";
-import { SAMPLE_SESSION_LIST, SAMPLE_SESSIONS } from "@/lib/data/settings/sample";
 
 function Item({
   icon,
@@ -63,11 +60,10 @@ function pinCaption(status: PinStatus | null | undefined) {
 /**
  * Settings → Security (Figma 16473:191993). Password and transaction PIN open
  * their forms in a modal; the PIN keeps its own flow (components/settings/tabs/pin).
- * Sign-in sessions and the team 2-step rule are SAMPLE until their endpoints land.
+ * Signed-in sessions and the team 2-step rule in the design wait for their endpoints.
  */
 export default function Security({ open: initial }: { open?: "password" | "pin" | null }) {
   const { user, setUser } = User();
-  const { handleInfo } = useNotification();
   const [modal, setModal] = useState<"password" | "pin" | null>(initial ?? null);
   const [pin, setPin] = useState<PinStatus | null | undefined>(undefined);
   const [twoFactor, setTwoFactor] = useState<TwoFactorStatus | null>(null);
@@ -92,7 +88,6 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
     setModal(null);
   };
 
-  const isAdmin = (user?.roles ?? []).some((r) => r.toLowerCase() === "admin");
   const twoFactorOn = twoFactor ? twoFactor.enabled : !!user?.twoFactorEnabled;
   const enabledAt = twoFactor?.enabledAt && dayjs(twoFactor.enabledAt).isValid() ? dayjs(twoFactor.enabledAt) : null;
   const backupLeft = twoFactor?.backupCodesRemaining;
@@ -148,61 +143,6 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
               ) : undefined
             }
           />
-          <hr />
-          <div className={styles.item}>
-            <div className={styles.itemMain}>
-              <div className={styles.itemText} data-gap="10">
-                <strong>Require two-step sign-in for everyone</strong>
-                <span>Teammates set it up when they join. Only Admins can change this.</span>
-              </div>
-            </div>
-            <Switch
-              aria-label="Require two-step sign-in for everyone"
-              checked
-              onChange={() =>
-                handleInfo(
-                  isAdmin ? "Coming soon" : "Admins only",
-                  isAdmin
-                    ? "Changing this will work once its endpoint is connected."
-                    : "Only Admins can change this setting."
-                )
-              }
-              color="var(--prune-primary-600)"
-              styles={{
-                track: { width: 40, minWidth: 40, height: 24, cursor: "pointer" },
-                thumb: { width: 20, height: 20, insetInlineStart: "calc(100% - 22px)" },
-              }}
-            />
-          </div>
-        </div>
-      </Section>
-
-      <Section title="Where you're signed in" description="Sign out of anything you don't recognise.">
-        <div className={`${styles.card} ${styles.sessions}`}>
-          {SAMPLE_SESSIONS && <p className={styles.sampleNote}>Sample data: your sessions will load here.</p>}
-          <div className={styles.list}>
-            {SAMPLE_SESSION_LIST.map((s) => (
-              <Item
-                key={s.id}
-                icon={monitorIcon}
-                title={s.device}
-                caption={s.location}
-                action={
-                  s.current ? (
-                    <span className={styles.current}>This device</span>
-                  ) : (
-                    <button
-                      type="button"
-                      className={styles.action}
-                      onClick={() => handleInfo("Coming soon", "Signing out other devices will work once its endpoint is connected.")}
-                    >
-                      Sign out
-                    </button>
-                  )
-                }
-              />
-            ))}
-          </div>
         </div>
       </Section>
 

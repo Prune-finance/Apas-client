@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/settings/styles/account.module.scss";
 import { Section } from "@/components/settings/account/parts";
-import { money } from "@/components/beneficiaries/tables/BeneficiaryPaymentsTable";
+import { money } from "@/lib/data/beneficiaries/listRow";
 import { SecondaryBtn } from "@/ui/components/Buttons";
 import { apiErrorMessage } from "@/lib/api/errors";
 import { fetchLimits } from "@/lib/api/settings";

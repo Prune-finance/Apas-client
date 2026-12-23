@@ -71,6 +71,8 @@ export default function AmountCard({
 }) {
   return (
     <section id="amount-card" className={styles.card} aria-label="Amount">
+      {/* phones only (Figma 16108:172434) */}
+      <h2 className={`${styles.amountTitle} ${styles.mobileOnly}`}>Amount</h2>
       <div className={styles.amounts}>
         <div className={`${styles.amountCard} ${styles.amountCardSend}`}>
           <CurrencyPill

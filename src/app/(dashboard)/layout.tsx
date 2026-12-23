@@ -6,12 +6,12 @@ import {
   AppShellMain,
   Container,
 } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 import { UserHeader } from "@/ui/components/Header";
 import { UserNavbar } from "@/ui/components/Navbar";
+import { NavStore } from "@/lib/store/nav";
 
 import styles from "@/ui/styles/layout.module.scss";
 
@@ -22,7 +22,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [opened, { toggle, close }] = useDisclosure();
+  const { opened, toggle, close } = NavStore();
   const pathname = usePathname();
 
   // on phones and tablets the menu slides over the page; close it once a link is picked
@@ -33,6 +33,8 @@ export default function RootLayout({
   return (
     <AppShell
       layout="alt"
+      // a page with its own phone top bar (Send Money) shows the header only while the menu is open
+      mod={{ "nav-open": opened }}
       header={{ height: 56 }}
       navbar={{
         // Figma sidebar: 248px; below 62em (tablets, phones) it's a slide-over menu

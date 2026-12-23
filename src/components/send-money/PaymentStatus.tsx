@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { ReactNode, useRef } from "react";
 import { FileIcon } from "./DocumentDetails";
 import { Icon } from "./Icon";
 import styles from "@/components/send-money/styles/styles.module.scss";
@@ -65,6 +65,15 @@ function Field({ label, value, danger }: { label: string; value: string; danger?
   );
 }
 
+function DepositRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className={styles.summaryRow}>
+      <span className={styles.summaryLabel}>{label}</span>
+      <span className={styles.summaryValue}>{value}</span>
+    </div>
+  );
+}
+
 export function Timeline({ steps }: { steps: TimelineStep[] }) {
   return (
     <ol className={styles.timeline}>
@@ -103,10 +112,13 @@ export default function PaymentStatus({
   state,
   data,
   onReplaceEvidence,
+  actions,
 }: {
   state: PaymentState;
   data: StatusData;
   onReplaceEvidence: (file: File) => void;
+  /** Phones: the receipt and details buttons, inside this card (Figma 16108:176810) */
+  actions?: ReactNode;
 }) {
   const hero = HERO[state];
   const fileInput = useRef<HTMLInputElement>(null);
@@ -122,6 +134,11 @@ export default function PaymentStatus({
           <h2 className={styles.statusTitle}>{hero.title}</h2>
           <p className={styles.statusMessage}>{message(state, data)}</p>
         </div>
+        {state === "action_required" && (
+          <span className={`${styles.statusBadge} ${styles.mobileOnly}`} data-tone="info">
+            {HERO.verifying.badge}
+          </span>
+        )}
         {state === "action_required" && data.rejection ? (
           <div className={styles.statusAlert} role="alert">
             <Icon name="alert-danger" />
@@ -137,9 +154,13 @@ export default function PaymentStatus({
             </span>
           )
         )}
-        {(state === "processing" || state === "completed") && data.reference && (
-          <span className={styles.statusRef}>Reference {data.reference}</span>
+        {state !== "action_required" && data.reference && (
+          // phones show it while verifying too (Figma 16108:173841)
+          <span className={`${styles.statusRef} ${state === "verifying" ? styles.mobileOnly : ""}`}>
+            Reference {data.reference}
+          </span>
         )}
+        {actions && <div className={styles.heroActions}>{actions}</div>}
       </section>
 
       {/* Action required: what went wrong */}
@@ -213,6 +234,38 @@ export default function PaymentStatus({
                   <span className={styles.summaryValue}>{row.value}</span>
                 </div>
               ))}
+            </div>
+          </section>
+
+          {/* Phones: "Your Deposit" as a list (Figma 16108:173841 · 16108:176933) */}
+          <section className={`${styles.card} ${styles.mobileOnly}`} aria-labelledby="deposit-title">
+            <div className={styles.cardHead}>
+              <h2 id="deposit-title" className={styles.cardTitle}>Your Deposit</h2>
+              <div className={styles.divider} />
+            </div>
+            <div className={styles.summaryList}>
+              <DepositRow label="Amount due" value={data.amountText} />
+              {state !== "action_required" && (
+                <DepositRow
+                  label="Amount received"
+                  value={
+                    data.amountReceived ??
+                    (state === "verifying" ? (
+                      <span className={`${styles.statusBadge} ${styles.badgeSmall}`} data-tone="info">Being checked</span>
+                    ) : (
+                      "—"
+                    ))
+                  }
+                />
+              )}
+              <DepositRow label="Paid into" value={data.depositBank || "—"} />
+              <DepositRow label="Reference" value={data.reference ?? "—"} />
+              {state !== "action_required" && (
+                <>
+                  <DepositRow label="Beneficiary" value={data.beneficiaryName || "—"} />
+                  <DepositRow label="Evidence" value={data.evidence?.name ?? "—"} />
+                </>
+              )}
             </div>
           </section>
 

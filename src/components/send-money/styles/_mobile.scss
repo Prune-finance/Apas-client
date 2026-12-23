@@ -1,0 +1,634 @@
+// ─── Send Money on phones (Figma 16108:172423 and the screens after it) ───
+// Imported at the end of styles.module.scss, so these share its class names
+// and win over its rules. Everything here is up to 40em (640px); tablets and
+// desktops keep their own layout.
+
+// Pieces that only one side shows
+@media (min-width: 40.0625em) {
+  .mobileOnly,
+  .mobileBar,
+  .mobileProgress,
+  .mobileFooter,
+  .heroActions,
+  .showAllBtn {
+    display: none !important;
+  }
+  // the phone's Pay + Account card: no wrapper at all on bigger screens
+  .payGroup {
+    display: contents;
+  }
+}
+
+@media (max-width: 40em) {
+  .desktopOnly,
+  // breadcrumb, title and step dots: the top bar and the progress bars instead
+  .top,
+  // Cancel / Save and continue later / Continue: the footer below instead
+  .footer {
+    display: none !important;
+  }
+
+  // ── The page: its own top bar replaces the app header (shown again while
+  // the menu is open, so it can be closed), and no padding above it ──
+  :global(.mantine-AppShell-root:not([data-nav-open])):has(.mobileBar) :global(.mantine-AppShell-header) {
+    display: none;
+  }
+  :global(.mantine-AppShell-main):has(.mobileBar) {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .page {
+    // the main area's side padding (16px, 24px from 576px): the bar spans it
+    --edge: 16px;
+    // room under the last card for the pinned footer (121px) and the 37px gap above it
+    padding-bottom: 158px;
+
+    &[data-step="2"] {
+      // the status footer is 80px, with 24px above it
+      padding-bottom: 104px;
+    }
+  }
+
+  // Top Bar - Center aligned (16108:172424): 64px, title centred
+  .mobileBar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 64px;
+    margin: 0 calc(-1 * var(--edge));
+    padding: 16px 8px;
+    background: #fff;
+  }
+  .mobileMenu {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    display: flex;
+    width: 32px;
+    height: 32px;
+    transform: translateY(-50%);
+  }
+  .mobileTitle {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    color: #344054;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .mobileSave {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    color: #758604;
+    transform: translateY(-50%);
+    cursor: pointer;
+
+    &:disabled {
+      color: #98a2b3;
+      cursor: default;
+    }
+  }
+
+  // "Transfer details · Step 1 of 2" and the two bars (16108:172425):
+  // 13px under the bar, 22px from the left edge and 16px from the right
+  .mobileProgress {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 13px 0 0 calc(22px - var(--edge));
+  }
+  .mobileProgressText {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    line-height: 1;
+  }
+  .mobileProgressTitle {
+    flex: 1 0 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #344054;
+  }
+  .mobileProgressStep {
+    flex: 1 0 0;
+    font-size: 12px;
+    color: #667085;
+    text-align: right;
+  }
+  .mobileProgressBars {
+    display: flex;
+    gap: 8px;
+  }
+  .mobileProgressBar {
+    flex: 1 0 0;
+    height: 3px;
+    border-radius: 9999px;
+    background: #eaecf0;
+
+    &[data-done] {
+      background: #97ad05;
+    }
+  }
+
+  // the cards start 17px under the progress bars, 16px under the top bar
+  .row,
+  .statusPage {
+    gap: 24px;
+    padding-bottom: 0;
+  }
+  .mobileProgress {
+    margin-bottom: 17px;
+  }
+  // Amount, Beneficiary, Document Details, then More payment details
+  .row:has(> .formCol) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+
+    > .formCol {
+      display: contents;
+    }
+  }
+  .moreCard {
+    order: 1;
+  }
+  .mobileBar + .statusPage {
+    margin-top: 16px;
+  }
+
+  // ── Footer pinned to the bottom (16108:172674) ──
+  .mobileFooter {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 21px 20px 30px 21px;
+    background: #fff;
+    box-shadow:
+      0 -1px 7.95px rgba(20, 20, 20, 0.12),
+      0 8px 8px rgba(20, 20, 20, 0.04);
+
+    // status pages: only the button (16108:173841), 20px round it
+    &[data-plain] {
+      padding: 20px 20px 20px 21px;
+    }
+  }
+  .mobileChecklist {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mobileCheck {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--prune-text-gray-700);
+
+    &[data-state="todo"] {
+      color: var(--prune-text-gray-500);
+    }
+
+    img {
+      flex-shrink: 0;
+    }
+  }
+  // the shared PrimaryBtn (ui/components/Buttons): colours come from its
+  // color / c props; here only what the design changes
+  .mobileFooter .mobileAction {
+    line-height: 1;
+
+    // disabled (e.g. the beneficiary's currency isn't supported): the design's
+    // grey, not the shared button's darker disabled text
+    &[data-disabled] {
+      background: var(--prune-gray-200);
+      color: var(--prune-text-gray-400) !important;
+    }
+  }
+
+
+  // ── Cards (16px in from the sides, 16px padding, 16px corners) ──
+  .card,
+  .cardRoomy {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .cardRoomy {
+    gap: 24px;
+  }
+  .cardHeadRow {
+    flex-wrap: nowrap;
+  }
+  .cardTitle {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  // ── Amount (16108:172433) ──
+  .amountTitle {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1;
+    color: #344054;
+  }
+  .amounts {
+    flex-direction: column;
+    gap: 0;
+  }
+  // 76px boxes, 15px apart; the notch round the swap button is the design's
+  // own shape (a slice of it, never stretched) laid over the box's edge
+  .amountCard,
+  .amountCardReceive {
+    flex: none;
+    width: 100%;
+    height: 76px;
+    margin: 0;
+    padding: 0 17px 0 16px;
+    border-radius: 11px;
+    background: #f2f4f7;
+    box-shadow: inset 0 0 0 1px #eaecf0;
+    justify-content: space-between;
+
+    &::before {
+      display: none;
+    }
+    &::after {
+      display: block;
+      top: -1px;
+      right: auto;
+      bottom: auto;
+      left: calc(50% - 33px);
+      width: 66px;
+      height: 18px;
+      border: 0;
+      border-radius: 0;
+      background: url("/images/send-money/amount-notch-receive.svg") center / 66px 18px no-repeat;
+      transform: none;
+    }
+  }
+  .amountCardSend {
+    flex-direction: row-reverse;
+
+    // notch at the bottom: the design's shape flipped (14px deep)
+    &::after {
+      top: auto;
+      bottom: -1px;
+      height: 16px;
+      background-image: url("/images/send-money/amount-notch-send.svg");
+      background-size: 66px 16px;
+      transform: scaleY(-1);
+    }
+  }
+  .amountCardSend + .swap + .amountCardReceive {
+    margin-top: 0;
+  }
+  // ⇄ pill, 48.8 × 34.3, centred between the boxes (15px apart)
+  .swap {
+    width: 48.83px;
+    height: 34.31px;
+    margin: -9.65px 0;
+    transform: none;
+    box-shadow: none;
+  }
+
+  // Exchange rate · Transfer fee · Total debit: one row each, divided (16108:172494)
+  .quote {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 16px;
+  }
+  .quoteItem {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+
+    & + & {
+      padding-top: 8px;
+      border-top: 1px solid #f2f4f7;
+    }
+  }
+  .quoteLabel {
+    display: block;
+    flex-shrink: 0;
+  }
+  // the design has no refresh countdown here
+  .rateTimer {
+    display: none;
+  }
+  .quoteValue {
+    white-space: normal;
+    text-align: right;
+  }
+
+  // ── Fields: 48px, 16px values (also stops iOS zooming in on focus) ──
+  .page :global(.mantine-Input-wrapper) > :global(.mantine-Input-input):not(textarea) {
+    height: 48px;
+    min-height: 48px;
+  }
+  .page :global(.mantine-InputWrapper-root):has(:global(.mantine-Input-input):not(textarea)) > :global(.mantine-InputWrapper-label) {
+    top: 16px;
+  }
+  .page :global(.mantine-InputWrapper-root):has(:global(.mantine-Input-input):not(textarea):not(:placeholder-shown)) > :global(.mantine-InputWrapper-label) {
+    transform: translateY(-8px);
+  }
+  .page :global(.mantine-Input-input):not(:placeholder-shown),
+  .page :global(.mantine-Input-input):focus {
+    font-size: 16px !important;
+  }
+  .page textarea:global(.mantine-Input-input) {
+    min-height: 78px;
+    background: #f9f9f9;
+  }
+
+  // ── Document Details (16108:172602) ──
+  .docCard,
+  .docCard[data-error] {
+    flex: none;
+    width: 100%;
+  }
+  .badgeIcon {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  // ── More payment details (List - Has Padding, 72px) ──
+  .moreCard:not([data-open]) .moreRow {
+    min-height: 72px;
+  }
+
+  // ── Modals: 320px, centred (16108:179330 · 16108:180377) ──
+  .bankModal {
+    max-width: 320px !important;
+    margin: 0 auto;
+  }
+  .bankBody {
+    padding: 24px 16px !important;
+  }
+  .authBody {
+    padding: 16px !important;
+  }
+  .authForm {
+    gap: 40px;
+  }
+  .bankTitle {
+    font-size: 18px;
+  }
+  .bankClose,
+  .bankFooter .cancelBtn {
+    display: none;
+  }
+  .bankDivider {
+    margin: 0;
+  }
+  .bankFooter {
+    padding-top: 0;
+
+    .payBtn {
+      flex: 1 1 auto;
+    }
+  }
+  .bankOption {
+    gap: 16px;
+    padding: 12px 16px;
+  }
+  .authBtn {
+    height: 40px;
+  }
+  .authFootWrap {
+    margin-top: -24px;
+  }
+
+  // ── Review and pay (16108:172691 · 16108:173037 · 16108:173432) ──
+  // one column: countdown, summary, pay + account, proof of payment
+  .row:has(> .rightCol) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+
+    > .leftCol {
+      display: contents;
+    }
+  }
+  .payGroup,
+  .payGroup ~ * {
+    order: 2;
+  }
+  .expiryCard {
+    gap: 24px;
+    padding: 24px;
+  }
+  .expiryTitle {
+    font-size: 16px;
+    line-height: 1.2;
+  }
+
+  // the summary, documents and additional details read as one card
+  .rightCol {
+    order: 1;
+    width: 100%;
+    gap: 16px;
+    padding: 16px;
+    border-radius: 16px;
+    background: #fff;
+
+    > .card {
+      padding: 0;
+      border-radius: 0;
+      background: none;
+    }
+
+    &[data-collapsed] {
+      .summaryMore {
+        display: none;
+      }
+      // the rate and what the recipient gets
+      .summaryList > :nth-child(n + 3) {
+        display: none;
+      }
+    }
+  }
+  .showAllBtn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    color: #758604;
+    cursor: pointer;
+
+    &[aria-expanded="true"] img {
+      transform: rotate(180deg);
+    }
+    // collapsed: a divider above it, 16px away
+    .rightCol[data-collapsed] & {
+      margin-top: 0;
+      padding-top: 24px;
+      border-top: 1px solid #f2f4f7;
+    }
+  }
+
+  // Pay exactly and Account details in one white card
+  .payGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border-radius: 16px;
+    background: #fff;
+
+    > .accountCard {
+      padding: 0;
+      border-radius: 0;
+      background: none;
+    }
+  }
+  .payCard {
+    padding: 16px;
+  }
+  .payAmount {
+    font-size: 24px;
+  }
+  // summary and payment-detail rows 30px apart, as in the design
+  .summaryRow:not([data-strong]) .summaryValue {
+    line-height: 1;
+  }
+  // Bank, Account number…: 14px values (16108:172691)
+  .copyValue {
+    font-size: 14px;
+  }
+  .payGroup ~ .card {
+    padding: 24px;
+  }
+
+  // ── Payment status (16108:173841 · 16108:176799 · 16108:174824 · 16108:175811) ──
+  .statusHero {
+    gap: 16px;
+  }
+  .statusIcon img {
+    width: 72px;
+    height: 72px;
+  }
+  .statusTitle {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .statusMessage {
+    line-height: 1.5;
+  }
+  .statusRef {
+    color: #667085;
+  }
+  .heroActions {
+    display: flex;
+    gap: 16px;
+    width: 100%;
+  }
+  .heroBtn {
+    display: flex;
+    flex: 1 0 0;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 8px 12px 8px 8px;
+    border: 1px solid #eaecf0;
+    border-radius: 9999px;
+    background: #f2f4f7;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    color: #344054;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:disabled {
+      color: #98a2b3;
+      cursor: not-allowed;
+
+      img {
+        opacity: 0.5;
+      }
+    }
+  }
+  .badgeSmall {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  // amounts: label left, figure right (16108:176933)
+  .statusAmounts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .statusField {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+  }
+  .statusAmounts .statusFieldValue {
+    font-size: 16px;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  // Status first, then Payment Details and Your Deposit
+  .statusRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .statusLeft {
+    flex: none;
+  }
+  .statusTimelineCard {
+    order: -1;
+    flex: none;
+    width: 100%;
+    padding: 16px;
+  }
+  // replaced by "Your Deposit"
+  .statusFacts {
+    display: none !important;
+  }
+}
+
+// a little more room at the sides from 576px (the main area's padding)
+@media (min-width: 36em) and (max-width: 40em) {
+  .page {
+    --edge: 24px;
+  }
+}

@@ -203,6 +203,8 @@ export interface UserData {
   timezone?: string | null;
   dateFormat?: string | null;
   twoFactorEnabled?: boolean;
+  /** /auth/me: when the password last changed */
+  passwordChangedAt?: string | null;
   // onboarding-specific fields
   reference?: string;
   businessName?: string;

@@ -13,9 +13,10 @@ import {
   validatePasswordChange,
 } from "@/lib/schema";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
+import { apiErrorMessage } from "@/lib/api/errors";
 
-/** Settings → Change Password tab: the form and its password rules checklist. */
-export default function ChangePasswordForm() {
+/** Settings → Security → Password: the form and its password rules checklist. */
+export default function ChangePasswordForm({ onDone }: { onDone?: () => void } = {}) {
   const { handleSuccess, handleError } = useNotification();
   const [processing, setProcessing] = useState(false);
 
@@ -46,7 +47,7 @@ export default function ChangePasswordForm() {
 
       const { newPassword, confirmPassword } = passwordForm.values;
       if (newPassword !== confirmPassword) {
-        handleError(
+        return handleError(
           "Action Failed",
           "New password must match confirm password"
         );
@@ -55,15 +56,17 @@ export default function ChangePasswordForm() {
       await changePassword(passwordForm.values);
 
       handleSuccess("Action Successful", "Your password has been updated");
+      passwordForm.reset();
+      onDone?.();
     } catch (error) {
-      console.log(error);
+      handleError("Action Failed", apiErrorMessage(error, "We couldn't change your password"));
     } finally {
       setProcessing(false);
     }
   };
 
   return (
-    <Flex mt={30} gap={100}>
+    <Flex mt={onDone ? 8 : 30} gap={{ base: 32, sm: 100 }} direction={{ base: "column", sm: "row" }}>
       <Box
         style={{ display: "flex", flexDirection: "column", gap: 20 }}
         flex={1}

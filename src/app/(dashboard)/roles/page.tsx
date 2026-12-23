@@ -190,9 +190,9 @@ function TeamAndRoles() {
   const pendingRole = toChangeRole ? roles[toChangeRole.key] : undefined;
   const pendingRoleDef = toChangeRole ? ROLE_DEFS.find((r) => r.key === toChangeRole.key) : undefined;
   const changeRoleText = toChangeRole
-    ? `${nameOf(toChangeRole.member)} will go from ${roleTitle(toChangeRole.member) || "their current role"} to ${
-        pendingRole?.name ?? pendingRoleDef?.title
-      }. ${pendingRole?.description || pendingRoleDef?.description || ""}`.trim()
+    ? `Are you sure you want to change ${nameOf(toChangeRole.member)}'s role from ${
+        roleTitle(toChangeRole.member) || "their current role"
+      } to ${pendingRole?.name ?? pendingRoleDef?.title}? ${pendingRole?.description || pendingRoleDef?.description || ""}`.trim()
     : "";
 
   const deactivate = async (m: TeamMember) => {
@@ -393,6 +393,8 @@ function TeamAndRoles() {
         action={() => toChangeRole && changeRole(toChangeRole.member, toChangeRole.key)}
         processing={!!busyId}
         size={400}
+        // the modal would otherwise clear PrimaryBtn's own dark text
+        btnColor="var(--prune-text-gray-800)"
       />
 
       <ModalComponent

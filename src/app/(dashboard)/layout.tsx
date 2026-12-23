@@ -15,7 +15,9 @@ import { NavStore } from "@/lib/store/nav";
 
 import styles from "@/ui/styles/layout.module.scss";
 
-const GREY_PAGES = new Set(["/", "/beneficiaries", "/roles"]);
+const GREY_PAGES = new Set(["/", "/beneficiaries", "/roles", "/settings"]);
+// a beneficiary's own page (/beneficiaries/<id>) is grey too
+const isGrey = (path: string) => GREY_PAGES.has(path) || path.startsWith("/beneficiaries/");
 
 export default function RootLayout({
   children,
@@ -45,7 +47,7 @@ export default function RootLayout({
       padding="xl"
       classNames={{
         // the dashboard and beneficiaries sit on grey (Figma Content Container); other pages stay white
-        main: GREY_PAGES.has(pathname) ? `${styles.user__main} ${styles.user__mainGrey}` : styles.user__main,
+        main: isGrey(pathname) ? `${styles.user__main} ${styles.user__mainGrey}` : styles.user__main,
         navbar: styles.navbar,
         header: styles.user__header,
       }}

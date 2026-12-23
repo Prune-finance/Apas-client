@@ -1,0 +1,391 @@
+// Beneficiary page (Figma: Prune API – Business Dashboard 16473:187596).
+// The buttons, search, dropdown and table come from list.module.scss.
+$base: #344054; // semantic/fg/base
+$muted: #667085; // semantic/fg/muted
+$border-muted: #eaecf0; // semantic/border/muted
+$border-subtle: #f2f4f7; // semantic/border/subtle
+$bg-muted: #f2f4f7; // semantic/bg/muted
+$link: #758604; // semantic/fg/link
+$accent-intense: #596603; // semantic/accent/intense
+$success-bg: #e8faf0; // semantic/bg/success
+$success: #12b76a; // semantic/bg/success-contrast
+$warning-bg: #fff9e6; // semantic/bg/warning
+$warning-border: #ffd84d; // semantic/bg/warning-contrast
+$warning: #b26205; // semantic/fg/warning
+$danger-bg: #fef3f2;
+$danger: #f04438;
+
+/* ---------- Breadcrumb (Top Container 16473:187600) ---------- */
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1;
+
+  a {
+    color: $base;
+    text-decoration: none;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  span[aria-hidden] {
+    color: $border-muted;
+  }
+
+  [aria-current] {
+    overflow: hidden;
+    color: $link;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Header card (16473:187674) ---------- */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 16px 24px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+// "Avatars" 64px, initials 24px semibold, the currency's flag on its corner
+.avatar {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: $bg-muted;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: $accent-intense;
+}
+
+.avatarFlag {
+  position: absolute;
+  right: -4px;
+  bottom: -6.5px;
+  display: flex;
+  width: 24px;
+  height: 24px;
+}
+
+.identity {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: $base;
+    overflow-wrap: anywhere;
+  }
+}
+
+.accountLine {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: $muted;
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+// "Badge Text"
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 1234px;
+  background: $border-muted;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: $muted;
+  white-space: nowrap;
+
+  &[data-tone="success"] {
+    background: $success-bg;
+    color: $success;
+  }
+  &[data-tone="warning"] {
+    background: $warning-bg;
+    color: $warning;
+  }
+  &[data-tone="danger"] {
+    background: $danger-bg;
+    color: $danger;
+  }
+}
+
+.headerActions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+// "Send money": the accent pill with a 24px icon (Buttons - Medium, leading icon)
+.sendMoney {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 40px;
+  padding: 8px 24px;
+  border-radius: 9999px;
+  background: #c1dd06;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: $base;
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    filter: brightness(0.96);
+  }
+}
+
+.editBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* ---------- Totals (Row 16473:187688) ---------- */
+.sampleNote {
+  margin: 24px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: $muted;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 32px;
+
+  .sampleNote + & {
+    margin-top: 8px;
+  }
+}
+
+.total {
+  display: flex;
+  flex: 1 0 220px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid $border-subtle;
+  border-radius: 8px;
+  background: #fff;
+
+  span {
+    font-size: 14px;
+    line-height: 1;
+    color: $muted;
+  }
+
+  strong {
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: $base;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    font-size: 12px;
+    line-height: 1;
+    color: $muted;
+  }
+
+  &[data-tone="warning"] {
+    border-color: $warning-border;
+    background: $warning-bg;
+
+    strong {
+      color: $warning;
+    }
+  }
+}
+
+/* ---------- Search, period, export (16473:187863) ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  margin-top: 32px;
+}
+
+.toolbarFields {
+  display: flex;
+  flex: 1 0 0;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+
+  > label {
+    flex: 1 0 0;
+  }
+}
+
+.period {
+  flex-shrink: 0;
+  width: 180px;
+}
+
+/* ---------- Payments table (16473:187869) ---------- */
+.tableWrap {
+  margin-top: 24px !important;
+}
+
+.when {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: $muted;
+
+  span {
+    font-size: 14px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  small {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+.amount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+// "flag Group": two 24px flags, the second over the first by 4px
+.flags {
+  display: flex;
+  flex-shrink: 0;
+
+  > :first-child {
+    margin-right: -4px;
+  }
+}
+
+.amountText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    color: $base;
+  }
+
+  small {
+    font-size: 12px;
+    line-height: 1.5;
+    color: $muted;
+  }
+}
+
+.rowAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: $link;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.state {
+  margin-top: 24px;
+  padding: 48px 24px;
+  border-radius: 8px;
+  background: #fff;
+  text-align: center;
+
+  h1 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 600;
+    color: $base;
+  }
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    color: $muted;
+  }
+}
+
+/* ---------- Smaller screens (the page's own width) ---------- */
+@container (max-width: 760px) {
+  .header {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+  .headerActions {
+    width: 100%;
+
+    > * {
+      flex: 1 0 0;
+    }
+  }
+  .toolbar {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .toolbarFields {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 16px;
+
+    > label {
+      flex-basis: 100%;
+    }
+  }
+  .period {
+    flex: 1 0 0;
+  }
+}

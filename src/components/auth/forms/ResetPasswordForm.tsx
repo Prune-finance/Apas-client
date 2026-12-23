@@ -61,7 +61,7 @@ export default function ResetPasswordForm() {
       // The 6-digit code goes as a string, so a leading 0 is kept
       await axios.post(
         `${process.env.NEXT_PUBLIC_SERVER_URL}/auth/reset-password`,
-        { token: otp.trim(), password }
+        { token: String(otp).trim(), password }
       );
       handleSuccess(
         "Password Reset Complete",

@@ -602,6 +602,25 @@ $tier: #039855; // global/green/70
   }
 }
 
+.sessions {
+  padding: 24px;
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item {
+    padding: 11px 0;
+    border-radius: 0;
+  }
+
+  @container (max-width: 480px) {
+    padding: 8px 16px;
+  }
+}
+
 /* ---------- Limits ---------- */
 .limitsCard {
   display: flex;

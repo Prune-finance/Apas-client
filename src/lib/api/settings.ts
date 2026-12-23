@@ -22,12 +22,9 @@ export const updateWebhooks = (body: {
 export const inviteUser = (body: { email: unknown }) =>
   authApi.post(`/auth/users/add`, body);
 
-/** POST /v1/auth/forgot-password: emails the user a 6-digit code to change their password. */
-export const requestPasswordCode = (email: string) => authApi.post(`/auth/forgot-password`, { email });
-
-/** POST /v1/auth/reset-password: the emailed code (sent as a string, so a leading 0 is kept) and the new password. */
-export const resetPassword = (body: { email: string; code: string; password: string }) =>
-  authApi.post(`/auth/reset-password`, { email: body.email, token: body.code.trim(), password: body.password });
+/** POST /v1/auth/change-password: answers "Password changed. Your other devices have been signed out". */
+export const changePassword = async (body: { oldPassword: string; newPassword: string }) =>
+  (await authApi.post<{ status: boolean; message?: string }>("auth/change-password", body)).data;
 
 // ---------- Account Settings → Business (accounts service, v2) ----------
 
@@ -90,6 +87,23 @@ export interface TwoFactorStatus {
 /** GET /v1/auth/2fa */
 export const fetchTwoFactorStatus = async () =>
   (await authApi.get<{ data: TwoFactorStatus }>("auth/2fa")).data.data;
+
+/** A device signed in to this account (GET /v1/auth/sessions). */
+export type SignedInSession = {
+  id: string;
+  device: { name: string; browser?: string; system?: string; type?: "DESKTOP" | "MOBILE" | "TABLET" | string };
+  ipAddress?: string | null;
+  signedInAt?: string | null;
+  lastActiveAt?: string | null;
+  current: boolean;
+};
+
+/** GET /v1/auth/sessions: where this account is signed in. */
+export const fetchSessions = async () =>
+  (await authApi.get<{ data: SignedInSession[] }>("auth/sessions")).data.data ?? [];
+
+/** DELETE /v1/auth/sessions/:id: signs that device out. */
+export const signOutSession = (id: string) => authApi.delete(`auth/sessions/${encodeURIComponent(id)}`);
 
 /** POST /v1/auth/2fa/change: password + a code from the current app; answers with the new app's QR code. */
 export const startAuthenticatorChange = async (body: { password: string; code: string }) =>

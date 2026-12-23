@@ -10,8 +10,9 @@ import pwLockIcon from "@/assets/icons/settings/pw-lock.svg";
 import pinKeyIcon from "@/assets/icons/settings/pin-key.svg";
 import shieldIcon from "@/assets/icons/settings/shield.svg";
 import { Section } from "@/components/settings/account/parts";
-import PasswordResetForm from "@/components/settings/forms/PasswordResetForm";
+import ChangePasswordForm from "@/components/settings/forms/ChangePasswordForm";
 import ChangeAuthenticator from "@/components/settings/forms/ChangeAuthenticator";
+import SignedInDevices from "@/components/settings/account/SignedInDevices";
 import { fetchTwoFactorStatus, TwoFactorStatus } from "@/lib/api/settings";
 import { fetchMe } from "@/lib/api/team";
 import type { UserData } from "@/lib/hooks/admins";
@@ -60,7 +61,7 @@ function pinCaption(status: PinStatus | null | undefined) {
 /**
  * Settings → Security (Figma 16473:191993). Password and transaction PIN open
  * their forms in a modal; the PIN keeps its own flow (components/settings/tabs/pin).
- * Signed-in sessions and the team 2-step rule in the design wait for their endpoints.
+ * The team 2-step rule in the design waits for its endpoint.
  */
 export default function Security({ open: initial }: { open?: "password" | "pin" | null }) {
   const { user, setUser } = User();
@@ -68,6 +69,8 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
   const [pin, setPin] = useState<PinStatus | null | undefined>(undefined);
   const [twoFactor, setTwoFactor] = useState<TwoFactorStatus | null>(null);
   const [changingApp, setChangingApp] = useState(false);
+  // bumped after a password change, which signs the other devices out
+  const [sessionsKey, setSessionsKey] = useState(0);
 
   const loadPin = () =>
     fetchPinStatus()
@@ -146,6 +149,8 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
         </div>
       </Section>
 
+      <SignedInDevices key={sessionsKey} />
+
       <ChangeAuthenticator
         opened={changingApp}
         onClose={() => setChangingApp(false)}
@@ -166,11 +171,11 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
         styles={{ title: { fontSize: 18, fontWeight: 600, color: "var(--prune-text-gray-800)" } }}
       >
         {modal === "password" && (
-          <PasswordResetForm
-            email={user?.email ?? ""}
+          <ChangePasswordForm
             onCancel={closeModal}
             onDone={() => {
               closeModal();
+              setSessionsKey((k) => k + 1);
               // picks up the new passwordChangedAt for "Last changed …"
               fetchMe()
                 .then((me) => {

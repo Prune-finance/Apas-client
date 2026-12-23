@@ -7,10 +7,11 @@ import type {
   TeamMember,
   TeamMeta,
   TeamRoleOption,
+  InviteResponse,
 } from "@/lib/data/team/types";
 
 // Team members, roles and approval rules for a business user (not the back
-// office): v2 on the auth service (teamApi). /auth/me stays on v1.
+// office): v2 on the accounts service (teamApi). /auth/me stays on auth v1.
 // Each call returns the response's `data` (and `meta` where there is one).
 
 type Envelope<T, M = undefined> = { status: boolean; message?: string; data: T; meta?: M };
@@ -37,9 +38,12 @@ export const deactivateMember = async (id: PathPart) =>
 export const reactivateMember = async (id: PathPart) =>
   (await teamApi.post<Envelope<TeamMember>>(`team/members/${id}/reactivate`)).data;
 
-/** POST /team/invites: { emails, role } */
+/**
+ * POST /team/invites: { emails, role }. Answers 200 even when some or all
+ * emails were refused: `data.results` says how each one went.
+ */
 export const inviteMembers = async (emails: string[], role: string) =>
-  (await teamApi.post<Envelope<unknown>>("team/invites", { emails, role })).data;
+  (await teamApi.post<Envelope<InviteResponse>>("team/invites", { emails, role })).data;
 
 /** POST /team/invites/:id/resend */
 export const resendInvite = async (id: PathPart) =>

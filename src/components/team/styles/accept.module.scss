@@ -264,6 +264,18 @@ $accent: #c1dd06;
   color: #f04438;
 }
 
+.note {
+  margin: -8px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--prune-text-gray-700);
+
+  a {
+    color: var(--prune-primary-800);
+    font-weight: 600;
+  }
+}
+
 .foot {
   display: flex;
   flex-direction: column;

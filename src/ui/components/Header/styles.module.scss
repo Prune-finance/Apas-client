@@ -204,6 +204,7 @@
   &:hover { background: #f9f9f9; }
 }
 .businessAvatar {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -216,6 +217,15 @@
   font-weight: 700;
   line-height: 1.2;
   color: #596603; // semantic/accent/intense
+}
+// Figma: the crown sits on the avatar's top-right edge (22.4 × 20.4 at 22.15, -9.93)
+.crown {
+  position: absolute;
+  top: -9.934px;
+  left: 22.15px;
+  width: 22.444px;
+  height: 20.384px;
+  pointer-events: none;
 }
 .businessText {
   display: flex;

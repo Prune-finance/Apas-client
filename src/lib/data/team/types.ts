@@ -55,6 +55,12 @@ export interface Me {
   twoFactorEnabled?: boolean;
   lastLogin?: string | null;
   createdAt?: string;
+  /** /auth/me: the business's plan tier, e.g. { key: "TIER_1", name: "Tier 1" } */
+  tier?: { key: string; name: string } | null;
+  fullName?: string | null;
+  avatarUrl?: string | null;
+  timezone?: string | null;
+  dateFormat?: string | null;
 }
 
 export type Money = { amount: string; currency: string };
@@ -80,4 +86,21 @@ export interface ApprovalRulesData extends ApprovalRulesBody {
   approvers?: { active: RulePerson[]; invited: RulePerson[] };
   warnings?: { code: string; message: string; approversNeeded?: number; approversNow?: number }[];
   lastChanged?: { by: string | null; at: string | null } | null;
+}
+
+/** POST /team/invites → data: how each email went. A 200 can still mean nobody was invited. */
+export interface InviteResult {
+  email: string;
+  /** set when an invite was created */
+  id: string | null;
+  /** e.g. "CANT_INVITE"; anything without an id is a failure */
+  outcome: string;
+  message?: string;
+  outsideBusinessDomain?: boolean;
+}
+
+export interface InviteResponse {
+  role?: { key: string; name: string };
+  invited?: number;
+  results?: InviteResult[];
 }

@@ -31,7 +31,10 @@ export async function POST(request: Request) {
   } catch (error) {
     if (axios.isAxiosError(error)) {
       const res = error.response?.data;
-      return NextResponse.json({ message: res.message }, { status: res.code });
+      return NextResponse.json(
+        { message: res?.message ?? "We couldn't create your account" },
+        { status: error.response?.status ?? 400 },
+      );
     }
     return NextResponse.redirect(new URL("/auth/login", request.url));
   }

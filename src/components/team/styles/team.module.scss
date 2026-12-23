@@ -319,7 +319,8 @@ $link: #758604; // semantic/fg/link
   display: flex;
   // the backend's summary can have more lines than the design's three: they wrap
   flex: 1 1 220px;
-  align-items: flex-start;
+  // one-line and two-line rules both sit in the middle of the 40px icon
+  align-items: center;
   gap: 10px;
   min-width: 0;
 }

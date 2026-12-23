@@ -410,19 +410,21 @@ export function UserHeader({
     }
   };
 
+  // fetch /auth/me once per visit: the stored copy may be missing newer
+  // fields (tier, privileges) or be out of date after a role change
   useEffect(() => {
-    if (!user || (user && !user.permissions)) {
-      handleSetUser();
-    }
+    handleSetUser();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, []);
 
   // The business, not the person signed in (Figma TOP Nav Bar 16007:180797)
   const businessName = user?.company?.name || user?.businessName || "Your business";
   const company = (user?.company ?? {}) as Record<string, unknown>;
-  // Not in the API yet: the chip and badge show once the business record carries them
+  // Loyalty isn't in the API yet: the chip shows once the business record carries it
   const loyalty = typeof company.loyaltyTier === "string" ? company.loyaltyTier : null;
-  const tier = typeof company.tier === "string" || typeof company.tier === "number" ? String(company.tier) : null;
+  // /auth/me → tier: { key: "TIER_1", name: "Tier 1" }
+  const tier = user?.tier?.name?.trim() || (user?.tier?.key ? user.tier.key.replace(/_/g, " ").replace(/^\w+/, (w) => w[0] + w.slice(1).toLowerCase()) : null);
+  const canInvite = !!user?.privileges?.includes("team.manage");
 
   const [menuOpened, setMenuOpened] = useState(false);
   const [rewardsOpened, setRewardsOpened] = useState(false);
@@ -607,10 +609,12 @@ export function UserHeader({
               <UnstyledButton className={styles.business} aria-label={`${businessName} menu`}>
                 <span className={styles.businessAvatar} aria-hidden="true">
                   {getInitials(businessName) || "B"}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/images/header/crown.svg" width={22} height={20} alt="" className={styles.crown} />
                 </span>
                 <span className={styles.businessText}>
                   <span className={styles.businessName}>{businessName}</span>
-                  {tier && <span className={styles.tierBadge}>🥇Tier {tier}</span>}
+                  {tier && <span className={styles.tierBadge}>🥇{tier}</span>}
                 </span>
                 <IconChevronDown size={24} stroke={1.5} color="#344054" className={styles.businessChevron} />
               </UnstyledButton>
@@ -634,9 +638,11 @@ export function UserHeader({
               <Menu.Item component={Link} href="/roles" leftSection={<IconUsers size={20} stroke={1.5} />}>
                 Team members
               </Menu.Item>
-              <Menu.Item component={Link} href="/roles?invite=1" leftSection={<IconAt size={20} stroke={1.5} />}>
-                Invite Member
-              </Menu.Item>
+              {canInvite && (
+                <Menu.Item component={Link} href="/roles?invite=1" leftSection={<IconAt size={20} stroke={1.5} />}>
+                  Invite Member
+                </Menu.Item>
+              )}
               {loyalty && (
                 <>
                   <Menu.Divider />

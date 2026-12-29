@@ -25,6 +25,8 @@ import list from "@/components/beneficiaries/styles/list.module.scss";
 import styles from "@/components/team/styles/team.module.scss";
 
 const TABLE_HEAD = ["Member", "Role", "Status", "Last active", "Action"];
+// Member gets the most room: an email can be long
+const COLUMN_WIDTHS = ["36%", "15%", "15%", "18%", "16%"];
 
 // two letters for the avatar: from the name, else the email's first part
 // ("marcia.cole13@…" → "MC"), as on the Transactions table
@@ -244,6 +246,7 @@ export default function TeamTable({
     <>
       <TableComponent
         head={TABLE_HEAD}
+        columnWidths={COLUMN_WIDTHS}
         rows={tableRows}
         loading={loading}
         className={`${list.table} ${styles.teamTable}`}

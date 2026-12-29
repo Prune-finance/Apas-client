@@ -35,6 +35,7 @@ import { useCurrencyLists } from "@/lib/hooks/send-money/useCurrencyLists";
 import { useSendMoneyRate } from "@/lib/hooks/send-money/useSendMoneyRate";
 import { useTransferDraft } from "@/lib/hooks/send-money/useTransferDraft";
 import { useLinkedBeneficiary } from "@/lib/hooks/send-money/useLinkedBeneficiary";
+import { useTransferStatus } from "@/lib/hooks/send-money/useTransferStatus";
 import { uploadSendMoneyDocument, deleteSendMoneyDocument } from "@/lib/api/send-money";
 import { parseError } from "@/lib/actions/auth";
 import ReviewAndPay, { ReviewData } from "@/components/send-money/ReviewAndPay";
@@ -54,11 +55,10 @@ import {
   symbolOf,
   validateTransfer,
 } from "@/components/send-money/forms/transferForm";
-import { figuresOf, timelineFor, virtualAccountOf } from "@/lib/data/send-money/review";
+import { figuresOf, statusDataFor, virtualAccountOf } from "@/lib/data/send-money/review";
 import dayjs from "dayjs";
 import User from "@/lib/store/user";
 import styles from "@/components/send-money/styles/styles.module.scss";
-
 
 // Figma: Send Money (16007:180702) · full form (16007:181754)
 // · document states (16022:193369, 16022:192614) · bank choice (16007:183726)
@@ -268,7 +268,6 @@ function SendMoney() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on load
   }, []);
 
-
   // The beneficiary: fields for the "to" currency and the method picked
   const beneficiary = form.values.beneficiary;
   const beneficiarySpec = specFor(receiveCurrency);
@@ -395,6 +394,12 @@ function SendMoney() {
     onFill: fillFromSaved,
     onError: (msg) => handleError("Beneficiary not filled in", msg),
   });
+
+  // Payment status: GET /send-money/transfers/:id every 15s while it's open (see the hook)
+  useTransferStatus(active === 2 ? draft?.id : null, (t, state) => {
+    setDraft(t);
+    if (state) setPaymentState(state);
+  }, (msg) => handleError("Deposit not simulated", msg));
 
   /** Opens a document and brings it into view: its red pill says what's wrong. */
   const showDocument = (id: string) => {
@@ -728,35 +733,11 @@ function SendMoney() {
     window.scrollTo({ top: 0 });
   };
 
-  const statusData = (): StatusData => {
-    const r = reviewData();
-    return {
-      beneficiaryName: r.beneficiary.name,
-      amountText: r.amountText,
-      reference: null, // from the API
-      depositBank: r.depositBank,
-      amountReceived: null, // from the API once the deposit is matched
-      evidence: proof,
-      evidenceUploadedAt: evidenceAt ? evidenceAt.format("HH:mm") : null,
-      details: [
-        { label: "Amount", value: r.summary.find((x) => x.label === "Total amount we’ll convert")?.value ?? "—" },
-        { label: "Fee", value: r.summary.find((x) => x.label === "Transaction fee")?.value ?? "—" },
-        { label: "Total debit", value: r.totalDebit },
-        { label: "Beneficiary", value: r.beneficiary.name },
-        { label: "Method", value: `${receiveCurrency} - ${beneficiaryMethod.label}` },
-        { label: "Estimated arrival", value: "—" },
-      ],
-      timeline: timelineFor(paymentState, submittedAt),
-      rejection:
-        paymentState === "action_required"
-          ? {
-              title: "Evidence rejected",
-              message: "Upload a clearer screenshot or PDF showing the amount, date and account.",
-              difference: null,
-            }
-          : undefined,
-    };
-  };
+  const statusData = (): StatusData =>
+    statusDataFor(reviewData(), {
+      transfer: draft, evidence: proof, evidenceAt, state: paymentState, submittedAt,
+      method: `${receiveCurrency} - ${beneficiaryMethod.label}`,
+    });
 
   return (
     <main className={styles.page} data-step={active}>

@@ -8,7 +8,8 @@ import styles from "@/components/send-money/styles/styles.module.scss";
 // Figma: Payment status — verifying (16007:183837) · action required (16007:184939)
 // · processing (16007:187695, longer timeline 16029:197844) · completed (16007:186586)
 
-export type PaymentState = "verifying" | "action_required" | "processing" | "completed";
+// received: the API's IN_REVIEW, the deposit has landed and the payment is in review
+export type PaymentState = "verifying" | "action_required" | "received" | "processing" | "completed";
 
 export type TimelineStep = {
   title: string;
@@ -33,6 +34,7 @@ export type StatusData = {
 const HERO: Record<PaymentState, { icon: string; title: string; badge: string; tone: string }> = {
   verifying: { icon: "status-verifying", title: "We’re verifying your deposit", badge: "Payment under verification", tone: "info" },
   action_required: { icon: "status-action", title: "Action required", badge: "", tone: "danger" },
+  received: { icon: "status-completed", title: "Payment received", badge: "In review", tone: "success" },
   processing: { icon: "status-processing", title: "We are processing your payment", badge: "Processing", tone: "warning" },
   completed: { icon: "status-completed", title: "Payment completed", badge: "Completed", tone: "success" },
 };
@@ -49,6 +51,8 @@ function message(state: PaymentState, d: StatusData) {
       return `We have your evidence and are checking that ${d.amountText} reached the virtual account.`;
     case "action_required":
       return "We could not verify this payment. See the reason below and fix it to continue.";
+    case "received":
+      return `We've received ${d.amountText}. Your payment to ${d.beneficiaryName} is now in review.`;
     case "processing":
       return `Your payment to ${d.beneficiaryName} is on its way`;
     case "completed":

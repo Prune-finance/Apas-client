@@ -129,6 +129,19 @@ export async function generateVirtualAccount(transferId: string, body: AccountBo
   return data.data;
 }
 
+/**
+ * POST /send-money/transfers/:id/simulate-deposit: pretends the deposit landed
+ * (no real money moves on dev). Dev only: see canSimulateDeposit().
+ */
+export async function simulateDeposit(transferId: string) {
+  const { data } = await postIdempotent<{ message: string; data?: Transfer }>(
+    sendMoneyApi,
+    `/send-money/transfers/${transferId}/simulate-deposit`,
+    {},
+  );
+  return data;
+}
+
 /** A 409's message, else null. */
 const conflictOf = (err: unknown) =>
   isAxiosError(err) && err.response?.status === 409

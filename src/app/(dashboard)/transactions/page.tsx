@@ -38,7 +38,7 @@ function Transactions() {
   const [limit, setLimit] = useState<string | null>("10");
 
   // Only the selected tab's list is called (GET /send-money/transfers?status=).
-  // Its total is kept for the tab and its card; tabs not opened yet show "–".
+  // Its total is kept for the tab and its card; tabs not opened yet show 0.
   const status = pill ? PILL_STATUS[pill] : undefined;
   const { transfers, total, transactions, pages, loading, error, revalidate } = useTransfers({ status, page: active, limit: Number(limit ?? 10) });
   const [totals, setTotals] = useState<Partial<Record<Pill | "ALL", number>>>({});
@@ -101,7 +101,7 @@ function Transactions() {
   };
 
   const cards: { label: string; value?: number; note: string; attention?: boolean }[] = [
-    { label: "All transactions", value: totals.ALL, note: `This month: ${thisMonth ?? "–"}` },
+    { label: "All transactions", value: totals.ALL, note: `This month: ${thisMonth ?? 0}` },
     { label: "Pending", value: totals.PENDING, note: "Awaiting payment" },
     { label: "Processing", value: totals.PROCESSING, note: "In progress" },
     {
@@ -126,7 +126,7 @@ function Transactions() {
         {cards.map((c) => (
           <div key={c.label} className={styles.card} data-attention={c.attention || undefined}>
             <span className={styles.cardLabel}>{c.label}</span>
-            <span className={styles.cardValue}>{c.value != null ? c.value.toLocaleString() : "–"}</span>
+            <span className={styles.cardValue}>{(c.value ?? 0).toLocaleString()}</span>
             <span className={styles.cardLabel}>{c.note}</span>
           </div>
         ))}
@@ -143,7 +143,7 @@ function Transactions() {
             data-active={!pill || undefined}
             onClick={() => setStatus(null)}
           >
-            All <span className={styles.pillCount}>{totals.ALL ?? "–"}</span>
+            All <span className={styles.pillCount}>{totals.ALL ?? 0}</span>
           </button>
           {STATUS_PILLS.map((s) => (
             <button
@@ -155,7 +155,7 @@ function Transactions() {
               data-active={pill === s || undefined}
               onClick={() => setStatus(pill === s ? null : s)}
             >
-              {STATUS[s].label} <span className={styles.pillCount}>{totals[s] ?? "–"}</span>
+              {STATUS[s].label} <span className={styles.pillCount}>{totals[s] ?? 0}</span>
             </button>
           ))}
         </div>

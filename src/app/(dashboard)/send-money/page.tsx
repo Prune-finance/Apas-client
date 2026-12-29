@@ -6,10 +6,7 @@ import { useForm } from "@mantine/form";
 
 import { PrimaryBtn } from "@/ui/components/Buttons";
 import { Icon } from "@/components/send-money/Icon";
-import DocumentDetails, {
-  isDocumentComplete,
-  PaymentDocument,
-} from "@/components/send-money/DocumentDetails";
+import DocumentDetails, { isDocumentComplete, PaymentDocument } from "@/components/send-money/DocumentDetails";
 import useNotification from "@/lib/hooks/notification";
 // Bank check: POST /accounts/validate/dashboard (EUR IBAN, GBP account + sort code, USD SWIFT + account/IBAN)
 import { useBeneficiaryBank } from "@/lib/hooks/beneficiaries/useBeneficiaryBank";
@@ -36,6 +33,7 @@ import { useSendMoneyRate } from "@/lib/hooks/send-money/useSendMoneyRate";
 import { useTransferDraft } from "@/lib/hooks/send-money/useTransferDraft";
 import { useLinkedBeneficiary } from "@/lib/hooks/send-money/useLinkedBeneficiary";
 import { useTransferStatus } from "@/lib/hooks/send-money/useTransferStatus";
+import { useSendLimit } from "@/lib/hooks/send-money/useSendLimit";
 import { uploadSendMoneyDocument, deleteSendMoneyDocument } from "@/lib/api/send-money";
 import { parseError } from "@/lib/actions/auth";
 import ReviewAndPay, { ReviewData } from "@/components/send-money/ReviewAndPay";
@@ -344,17 +342,17 @@ function SendMoney() {
   const receiveAmount =
     typedSide === "receive" ? Number(receiveInput) || 0 : quote?.receiveAmount ?? 0;
   const minReceive = minReceiveFor(receiveCurrency);
+  // GET /v2/settings/limits: per transfer, left today and this month, when "You send" is the limits' currency
+  const { limitError, reload: reloadLimits } = useSendLimit();
   const amountError = !amount
     ? submitted && rateReady
       ? "Enter the amount you want to send"
       : null
-    : !limits
-    ? null
-    : limits.min != null && amount < limits.min
+    : limits?.min != null && amount < limits.min
       ? `Minimum is ${money(limits.min)} ${sendCurrency}`
-      : limits.max != null && amount > limits.max
+      : limits?.max != null && amount > limits.max
         ? `Maximum is ${money(limits.max)} ${sendCurrency}`
-        : null;
+        : limitError(amount, sendCurrency);
   // the recipient must get at least the minimum for the "to" currency
   const receiveError =
     amount && minReceive != null && receiveAmount > 0 && receiveAmount < minReceive
@@ -722,6 +720,7 @@ function SendMoney() {
   };
 
   const startOver = () => {
+    reloadLimits(); // the payment just made counts towards today's limit
     setAuthPin(null);
     clearDraft();
     form.reset();

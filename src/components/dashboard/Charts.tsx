@@ -50,7 +50,6 @@ function SmallSelect<T extends string>({
 }
 
 // the ring when there's nothing to count: one grey segment
-const EMPTY_RING = [{ name: "No transactions", value: 1, color: "#EAECF0" }];
 
 type SliceLabel = { cx: number; cy: number; midAngle: number; innerRadius: number; outerRadius: number; percent: number };
 
@@ -95,19 +94,22 @@ export function TransactionCount() {
       </div>
       {!data && loading ? (
         <Skeleton height={190} mx={24} mb={24} w="auto" />
+      ) : error ? (
+        <p className={styles.empty} role="alert">
+          {error}
+        </p>
+      ) : empty ? (
+        // Figma 16119:160966: the illustration and "There is no data here for now."
+        <EmptyState className={styles.emptyPad} />
       ) : (
         <div className={styles.expenseBody} aria-busy={loading}>
           <div className={styles.donut}>
             <DonutChart
-              data={
-                empty
-                  ? EMPTY_RING
-                  : slices.map((t, i) => ({
-                      name: t.currency.code,
-                      value: t.count,
-                      color: DONUT_COLORS[i % DONUT_COLORS.length],
-                    }))
-              }
+              data={slices.map((t, i) => ({
+                name: t.currency.code,
+                value: t.count,
+                color: DONUT_COLORS[i % DONUT_COLORS.length],
+              }))}
               size={190}
               thickness={38}
               paddingAngle={0}
@@ -116,32 +118,20 @@ export function TransactionCount() {
               startAngle={90}
               endAngle={-270}
               pieProps={{ label: slices.length > 1 ? insideLabel : false, labelLine: false, isAnimationActive: false }}
-              withTooltip={!empty}
+              withTooltip
               tooltipDataSource="segment"
               valueFormatter={(v) => `${groupDigits(String(v))} transaction${v === 1 ? "" : "s"}`}
-              aria-label={
-                empty
-                  ? "No transactions in this period"
-                  : slices.map((t) => `${t.currency.code} ${t.sharePercent}%`).join(", ")
-              }
+              aria-label={slices.map((t) => `${t.currency.code} ${t.sharePercent}%`).join(", ")}
             />
           </div>
           <div className={styles.countryList}>
-            {error ? (
-              <p className={styles.countNote} role="alert">
-                {error}
-              </p>
-            ) : !items.length ? (
-              <p className={styles.countNote}>No transactions in this period.</p>
-            ) : (
-              items.map((t) => (
-                <div key={t.currency.code} className={styles.countryRow}>
-                  <CountryFlag code={currencyFlagCode(t.currency.code, t.currency.countryCode)} size={24} round />
-                  <span>{CURRENCY_NAMES[t.currency.code] ?? t.currency.code}</span>
-                  <b>{groupDigits(String(t.count))}</b>
-                </div>
-              ))
-            )}
+            {items.map((t) => (
+              <div key={t.currency.code} className={styles.countryRow}>
+                <CountryFlag code={currencyFlagCode(t.currency.code, t.currency.countryCode)} size={24} round />
+                <span>{CURRENCY_NAMES[t.currency.code] ?? t.currency.code}</span>
+                <b>{groupDigits(String(t.count))}</b>
+              </div>
+            ))}
           </div>
         </div>
       )}

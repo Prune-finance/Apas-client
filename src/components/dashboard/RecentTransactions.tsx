@@ -24,6 +24,8 @@ const TONES: Record<Tone, { background: string; color: string }> = {
 };
 
 const HEADERS = ["Beneficiary", "Date", "Type", "Amount", "Status"];
+// the dashboard shows the latest 5; "See all" opens the full list
+const RECENT_LIMIT = 5;
 
 /**
  * Section 7 (GET /dashboard/transactions): the latest transactions across
@@ -31,9 +33,9 @@ const HEADERS = ["Beneficiary", "Date", "Type", "Amount", "Status"];
  */
 export function RecentTransactions() {
   const { data, error, loading } = useDashboardData("transactions", () =>
-    fetchDashboardTransactions(),
+    fetchDashboardTransactions({ limit: RECENT_LIMIT }),
   );
-  const rows = data ?? [];
+  const rows = (data ?? []).slice(0, RECENT_LIMIT);
 
   return (
     <section className={styles.trxCard}>

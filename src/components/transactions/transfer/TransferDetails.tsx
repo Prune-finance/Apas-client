@@ -126,19 +126,18 @@ export default function TransferDetails({ transfer, onUpdate }: { transfer: Tran
         </div>
       </section>
 
-      {/* Actions */}
-      {/* receipt, repeat and share only once the transfer has finished */}
+      {/* Actions: receipt, repeat and share only once the transfer has finished */}
       {finished && (
         <div className={styles.actions}>
           <PrimaryBtn
-          text="Download receipt"
-          action={downloadReceipt}
-          loading={downloadingReceipt}
-          fw={500}
-          h={46}
-          px={32}
-          c="#344054"
-        />
+            text="Download receipt"
+            action={downloadReceipt}
+            loading={downloadingReceipt}
+            fw={500}
+            h={46}
+            px={32}
+            c="#344054"
+          />
           <SecondaryBtn text="Repeat" link={repeatLink(transfer)} variant="filled" color="#f2f4f7" fw={500} h={48} px={32} className={styles.mutedBtn} />
           <SecondaryBtn text="Share" action={share} variant="filled" color="#f2f4f7" fw={500} h={48} px={32} className={`${styles.mutedBtn} ${styles.shareBtn}`} />
         </div>

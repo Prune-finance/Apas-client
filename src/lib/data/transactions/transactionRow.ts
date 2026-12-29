@@ -2,6 +2,7 @@
 import dayjs from "dayjs";
 import { TransactionType } from "@/lib/hooks/transactions";
 import { STATUS, STATUS_API, StatusKey, Tone } from "./status";
+import { TRANSFER_STATUS } from "./transfers";
 
 /** The API's status back to ours ("CONFIRMED" → COMPLETED); unknown ones are shown as they come */
 export function statusOf(raw: string | null | undefined): {
@@ -20,6 +21,9 @@ export function statusOf(raw: string | null | undefined): {
         ? (up as StatusKey)
         : null);
   if (key) return { key, ...STATUS[key] };
+  // send-money transfer statuses (Awaiting payment, In review, ...)
+  const transfer = (TRANSFER_STATUS as Record<string, { label: string; tone: Tone }>)[up];
+  if (transfer) return { key: null, ...transfer };
   const words = up.toLowerCase().replace(/_/g, " ");
   return {
     key: null,

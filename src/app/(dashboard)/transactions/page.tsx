@@ -4,83 +4,54 @@
 // by the shared Filter panel; everything else follows the design.
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { Box, Loader, Skeleton } from "@mantine/core";
-import { useForm } from "@mantine/form";
-import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
-import { IconArrowUpRight, IconListTree, IconRefresh } from "@tabler/icons-react";
+import { IconArrowUpRight, IconRefresh } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { SecondaryBtn } from "@/ui/components/Buttons";
-import { SearchInput, SelectBox } from "@/ui/components/Inputs";
-import Filter from "@/ui/components/Filter";
 
 import PaginationComponent from "@/ui/components/Pagination/UserPagination";
-import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import { TransactionReceipt } from "@/ui/components/TransactionReceipt";
-import { useAvailableCurrencies } from "@/lib/hooks/accounts";
-import { exportUserAllTransactions, TransactionType, useUserAllTransactions } from "@/lib/hooks/transactions";
+import { TransactionType } from "@/lib/hooks/transactions";
 import { useReceipt } from "@/lib/hooks/receipt";
 import { useReceiptDownload } from "@/lib/hooks/receipt-download";
 import useNotification from "@/lib/hooks/notification";
-import { parseError } from "@/lib/actions/auth";
+import { apiErrorMessage } from "@/lib/api/errors";
+import { fetchTransfers } from "@/lib/api/send-money";
 import Transaction from "@/lib/store/transaction";
-import { TransactionDrawer } from "@/components/transactions/drawer";
-import { STATUS, STATUS_API, STATUS_FILTER_OPTIONS, STATUS_PILLS, StatusKey } from "@/lib/data/transactions/status";
+import { TransferDrawer } from "@/components/transactions/TransferDrawer";
+import { STATUS, STATUS_PILLS } from "@/lib/data/transactions/status";
+import { downloadTransfersCsv, PILL_STATUS } from "@/lib/data/transactions/transfers";
+import type { Transfer } from "@/lib/data/send-money/types";
 
-import { useTransactionCounts } from "@/lib/hooks/transactions/useTransactionCounts";
+import { useTransferCounts, useTransfers } from "@/lib/hooks/transactions/useTransfers";
 import styles from "@/components/transactions/styles/page.module.scss";
 import TransactionsTable from "@/components/transactions/tables/TransactionsTable";
 
-type Filters = { currency: string | null; status: string | null; createdAt: [Date | null, Date | null] };
-const emptyFilters: Filters = { currency: null, status: null, createdAt: [null, null] };
+type Pill = (typeof STATUS_PILLS)[number];
 
+// GET /send-money/transfers takes a status, page and limit only, so the
+// search box and the Filter panel (currency, dates) are off until it does.
 function Transactions() {
-  const searchParams = useSearchParams();
   const { handleError } = useNotification();
-  const { currencies } = useAvailableCurrencies();
 
-  // ?currency=EUR (links from the dashboard) opens the page filtered on it
-  const urlCurrency = searchParams.get("currency")?.toUpperCase() || null;
-  const start: Filters = { ...emptyFilters, currency: urlCurrency };
-
-  const [search, setSearch] = useState("");
-  const [debouncedSearch] = useDebouncedValue(search, 500);
-  const [filtersOpened, { toggle: toggleFilters }] = useDisclosure(false);
-  const filterForm = useForm<Filters>({ initialValues: start });
-  const [applied, setApplied] = useState<Filters>(start);
+  const [pill, setPill] = useState<Pill | null>(null);
   const [active, setActive] = useState(1);
   const [limit, setLimit] = useState<string | null>("10");
   const [reload, setReload] = useState(0);
 
-  const [from, to] = applied.createdAt;
-  const activeFilterCount = [applied.currency, applied.status, from || to].filter(Boolean).length;
-
-  const queryParams = {
-    currencyCode: applied.currency ?? undefined,
-    status: applied.status ? STATUS_API[applied.status as StatusKey] ?? applied.status : undefined,
-    date: from ? dayjs(from).format("YYYY-MM-DD") : undefined,
-    endDate: to ? dayjs(to).format("YYYY-MM-DD") : undefined,
-    search: debouncedSearch.trim() || undefined,
-    page: active,
-    limit: Number(limit ?? 10),
-  };
-
-  const { transactions, loading, meta, revalidate } = useUserAllTransactions(queryParams);
-  const { counts, loading: countsLoading } = useTransactionCounts({ currencyCode: applied.currency }, reload);
+  const status = pill ? PILL_STATUS[pill] : undefined;
+  const { transactions, pages, loading, error, revalidate } = useTransfers({ status, page: active, limit: Number(limit ?? 10) });
+  const { counts, loading: countsLoading } = useTransferCounts(reload);
   const refresh = () => {
     revalidate();
     setReload((n) => n + 1);
   };
 
-  // a new search starts from page 1
-  useEffect(() => setActive(1), [debouncedSearch]);
-
-  const apply = (next: Filters) => {
-    filterForm.setValues(next);
-    setApplied(next);
+  // each pill calls the list with its status, from page 1
+  const setStatus = (next: Pill | null) => {
+    setPill(next);
     setActive(1);
   };
-  const setStatus = (status: string | null) => apply({ ...applied, status });
 
   // Row → the transaction drawer (same as before)
   const { opened, close, data, open, setData } = Transaction();
@@ -100,13 +71,20 @@ function Transactions() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per receipt asked for
   }, [receiptFor]);
 
+  // Export CSV: every transfer for the selected pill, 100 a page
   const [exporting, setExporting] = useState(false);
   const exportCsv = async () => {
     setExporting(true);
     try {
-      await exportUserAllTransactions({ ...queryParams, page: undefined, limit: undefined });
+      const all: Transfer[] = [];
+      for (let page = 1; page <= 50; page++) {
+        const { transfers, total } = await fetchTransfers({ status, page, limit: 100 });
+        all.push(...transfers);
+        if (transfers.length < 100 || (total != null && all.length >= total)) break;
+      }
+      downloadTransfersCsv(all, `transactions-${pill?.toLowerCase() ?? "all"}-${dayjs().format("YYYY-MM-DD")}.csv`);
     } catch (err) {
-      handleError("Couldn't export the transactions", parseError(err));
+      handleError("Couldn't export the transactions", apiErrorMessage(err, "Please try again."));
     } finally {
       setExporting(false);
     }
@@ -114,17 +92,17 @@ function Transactions() {
 
   const cards: { label: string; value?: number; note: string; attention?: boolean }[] = [
     { label: "All transactions", value: counts?.all, note: `This month: ${counts?.thisMonth ?? 0}` },
-    { label: "Pending", value: counts?.PENDING, note: "Needs authorisation" },
+    { label: "Pending", value: counts?.PENDING, note: "Awaiting payment" },
     { label: "Processing", value: counts?.PROCESSING, note: "In progress" },
     {
       label: "Needs attention",
       value: counts?.needsAttention,
-      note: "Failed · Rejected · Returned",
+      note: "Action required · Expired · Failed",
       attention: true,
     },
   ];
 
-  const filtered = activeFilterCount > 0 || !!debouncedSearch.trim();
+  const filtered = !!pill;
 
   return (
     <main className={styles.page}>
@@ -148,15 +126,15 @@ function Transactions() {
         ))}
       </div>
 
-      {/* Status pills + Export CSV */}
+      {/* Status pills + Refresh and Export CSV (search and Filter return when the endpoint takes them) */}
       <div className={styles.pillRow}>
         <div className={styles.pills} role="tablist" aria-label="Status">
           <button
             type="button"
             role="tab"
-            aria-selected={!applied.status}
+            aria-selected={!pill}
             className={styles.pill}
-            data-active={!applied.status || undefined}
+            data-active={!pill || undefined}
             onClick={() => setStatus(null)}
           >
             All <span className={styles.pillCount}>{counts?.all ?? "–"}</span>
@@ -166,74 +144,25 @@ function Transactions() {
               key={s}
               type="button"
               role="tab"
-              aria-selected={applied.status === s}
+              aria-selected={pill === s}
               className={styles.pill}
-              data-active={applied.status === s || undefined}
-              onClick={() => setStatus(applied.status === s ? null : s)}
+              data-active={pill === s || undefined}
+              onClick={() => setStatus(pill === s ? null : s)}
             >
               {STATUS[s].label} <span className={styles.pillCount}>{counts?.[s] ?? "–"}</span>
             </button>
           ))}
         </div>
-        <button type="button" className={styles.exportBtn} onClick={exportCsv} disabled={exporting}>
-          {exporting ? <Loader size={18} color="#344054" /> : <IconArrowUpRight size={22} stroke={1.75} />}
-          Export CSV
-        </button>
-      </div>
-
-      {/* Search + the shared Filter panel */}
-      <div className={styles.toolbar}>
-        <SearchInput aria-label="Search transactions" placeholder="Search" search={search} setSearch={setSearch} />
         <div className={styles.toolbarActions}>
-          <SecondaryBtn
-            text="Filter"
-            action={toggleFilters}
-            icon={IconListTree}
-            indicator={activeFilterCount}
-            fw={600}
-            fz={12}
-            aria-expanded={filtersOpened}
-            aria-controls="transactions-filter-panel"
-          />
           <SecondaryBtn text="Refresh" icon={IconRefresh} fw={600} fz={12} action={refresh} loading={loading} />
-          {activeFilterCount > 0 && (
-            <button type="button" className={styles.clearBtn} onClick={() => apply(emptyFilters)}>
-              Clear Filter
-            </button>
-          )}
+          <button type="button" className={styles.exportBtn} onClick={exportCsv} disabled={exporting}>
+            {exporting ? <Loader size={18} color="#344054" /> : <IconArrowUpRight size={22} stroke={1.75} />}
+            Export CSV
+          </button>
         </div>
       </div>
 
-      <Box id="transactions-filter-panel">
-        <Filter<Filters>
-          opened={filtersOpened}
-          toggle={toggleFilters}
-          form={filterForm}
-          customStatusOption={STATUS_FILTER_OPTIONS}
-          onApply={(values) => {
-            setApplied(values);
-            setActive(1);
-          }}
-          onClear={() => {
-            setApplied(emptyFilters);
-            setActive(1);
-          }}
-        >
-          <SelectBox
-            placeholder="Currency"
-            data={currencies.map((c) => ({ value: c, label: c }))}
-            renderOption={({ option }) => (
-              <span className={styles.option}>
-                <CountryFlag code={currencyFlagCode(option.value)} size={16} round />
-                {option.label}
-              </span>
-            )}
-            clearable
-            searchable
-            {...filterForm.getInputProps("currency")}
-          />
-        </Filter>
-      </Box>
+      {error && !loading && <p className={styles.loadError} role="alert">{error}</p>}
 
       <div className={styles.tableWrap}>
         <TransactionsTable transactions={transactions} loading={loading} filtered={filtered} setData={setData} open={open} receiptFor={receiptFor} setReceiptFor={setReceiptFor} />
@@ -241,7 +170,7 @@ function Transactions() {
 
       <div className={styles.pagination}>
         <PaginationComponent
-          total={Math.max(1, Math.ceil((meta?.total ?? 0) / Number(limit ?? 10)))}
+          total={pages}
           active={active}
           setActive={setActive}
           limit={limit}
@@ -252,12 +181,8 @@ function Transactions() {
         />
       </div>
 
-      <TransactionDrawer
-        opened={opened}
-        close={close}
-        selectedRequest={data}
-        currency={data?.currencyType ?? applied.currency ?? "EUR"}
-      />
+      {/* GET /send-money/transfers/:id for the row */}
+      <TransferDrawer row={data} opened={opened} close={close} />
 
       {/* the receipt being downloaded, off-screen */}
       {receiptFor && (
@@ -267,7 +192,7 @@ function Transactions() {
             amountType={receiptFor.type === "DEBIT" ? "Amount Sent" : "Amount Received"}
             details={receiptDetails}
             receiptRef={receiptRef}
-            currencyType={receiptFor.currencyType ?? applied.currency ?? "EUR"}
+            currencyType={receiptFor.currencyType ?? "EUR"}
           />
         </Box>
       )}

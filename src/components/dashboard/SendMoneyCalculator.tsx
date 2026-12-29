@@ -10,6 +10,7 @@ import { useSendMoneyRate } from "@/lib/hooks/send-money/useSendMoneyRate";
 import { convert } from "@/lib/data/send-money/currency";
 import { PillCurrency } from "@/lib/data/send-money/types";
 import { formatNumber } from "@/lib/utils";
+import { useFitText } from "@/lib/hooks/useFitText";
 import swapIcon from "@/assets/icons/dashboard/swap.svg";
 import chevronDown from "@/assets/icons/dashboard/chevron-down.svg";
 import styles from "./styles/styles.module.scss";
@@ -125,6 +126,10 @@ export function SendMoneyCalculator({ canSend }: { canSend: boolean }) {
   const sendValue = Number(amount.replace(/,/g, "")) || 0;
   const receiveValue = convert(direction, sendValue, "receive") ?? 0;
 
+  // long amounts shrink as they're typed so they fit the box (from 20px down to 12px)
+  const sendFit = useFitText<HTMLInputElement>(amount);
+  const receiveFit = useFitText<HTMLSpanElement>(`${receiveValue}${to}`);
+
   const goSend = () => {
     const params = new URLSearchParams();
     if (from) params.set("from", from);
@@ -143,6 +148,7 @@ export function SendMoneyCalculator({ canSend }: { canSend: boolean }) {
             <div className={styles.amountField}>
               <label htmlFor="dash-send-amount">You send</label>
               <input
+                ref={sendFit}
                 id="dash-send-amount"
                 inputMode="decimal"
                 placeholder="0.00"
@@ -176,7 +182,7 @@ export function SendMoneyCalculator({ canSend }: { canSend: boolean }) {
           <div className={styles.amountBox}>
             <div className={styles.amountField}>
               <label>You Receive</label>
-              <span className={styles.amountValue}>
+              <span ref={receiveFit} className={styles.amountValue}>
                 {loading && !direction ? <Loader size="xs" /> : money(receiveValue, to)}
               </span>
             </div>

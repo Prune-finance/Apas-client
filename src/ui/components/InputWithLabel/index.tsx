@@ -19,40 +19,10 @@ import {
   ThemeIcon,
   Tooltip,
 } from "@mantine/core";
-import { useIsomorphicEffect } from "@mantine/hooks";
-import { useRef } from "react";
+import { useFitText } from "@/lib/hooks/useFitText";
 import classes from "./input.module.scss";
 import passwordClasses from "./password.module.scss";
 
-/** The smallest a long value is shrunk to (px). */
-const FIT_MIN_FONT = 12;
-
-/**
- * Long values (a long name, an IBAN…) step the input's text down a pixel at a
- * time until they fit, to FIT_MIN_FONT; past that they scroll as before. Short
- * values keep the normal size.
- */
-function useFitText(value: unknown, enabled: boolean) {
-  const ref = useRef<HTMLInputElement>(null);
-  useIsomorphicEffect(() => {
-    const el = ref.current;
-    if (!el || !enabled) return;
-    const fit = () => {
-      el.style.fontSize = "";
-      let size = parseFloat(getComputedStyle(el).fontSize) || 14;
-      while (el.scrollWidth > el.clientWidth && size > FIT_MIN_FONT) {
-        size -= 1;
-        el.style.fontSize = `${size}px`;
-      }
-    };
-    fit();
-    // and again when the field changes width (window resize, layout)
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
-    observer?.observe(el);
-    return () => observer?.disconnect();
-  }, [value, enabled]);
-  return ref;
-}
 import { requiredPlaceholder, showAsterisk } from "./required-placeholder";
 import styles from "./styles.module.scss";
 import profile_styles from "./profile.module.scss";

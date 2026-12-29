@@ -10,6 +10,8 @@ export interface TeamMember {
   firstName: string | null;
   lastName: string | null;
   email: string;
+  /** a signed link to their photo (expires); null when they haven't added one */
+  avatarUrl?: string | null;
   isYou: boolean;
   role: { key: string; name: string } | null;
   /** ACTIVE, INVITE_PENDING, DEACTIVATED (anything else is shown as active) */

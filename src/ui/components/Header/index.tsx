@@ -68,6 +68,8 @@ import NoticeBanner from "../NoticeBanner";
 import { switzer } from "@/ui/fonts";
 
 import { Can } from "@/lib/hooks/privileges";
+import BusinessLogo from "@/lib/store/business-logo";
+import { fetchBusinessSettings } from "@/lib/api/settings";
 export default function Header({
   navOpened = false,
   onToggleNav,
@@ -426,6 +428,29 @@ export function UserHeader({
   const tier = user?.tier?.name?.trim() || (user?.tier?.key ? user.tier.key.replace(/_/g, " ").replace(/^\w+/, (w) => w[0] + w.slice(1).toLowerCase()) : null);
   const canInvite = !!user?.privileges?.includes("team.manage");
 
+  // The company logo (GET /v2/settings/business), once per visit; Settings →
+  // Business updates it straight away when a logo is uploaded or removed
+  const { logoUrl, known: logoKnown, setLogo } = BusinessLogo();
+  useEffect(() => {
+    if (logoKnown || !user) return;
+    let cancelled = false;
+    fetchBusinessSettings()
+      .then((b) => !cancelled && setLogo(b.logoUrl ?? null))
+      .catch(() => {}); // no logo: the initials stay
+    return () => {
+      cancelled = true;
+    };
+  }, [logoKnown, user, setLogo]);
+  const [logoFailed, setLogoFailed] = useState(false);
+  useEffect(() => setLogoFailed(false), [logoUrl]);
+  const avatar =
+    logoUrl && !logoFailed ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={logoUrl} alt="" className={styles.businessLogo} onError={() => setLogoFailed(true)} />
+    ) : (
+      getInitials(businessName) || "B"
+    );
+
   const [menuOpened, setMenuOpened] = useState(false);
   const [rewardsOpened, setRewardsOpened] = useState(false);
   const rewardsEarned = typeof company.rewardsEarned === "string" ? company.rewardsEarned : null;
@@ -608,7 +633,7 @@ export function UserHeader({
             <Menu.Target>
               <UnstyledButton className={styles.business} aria-label={`${businessName} menu`}>
                 <span className={styles.businessAvatar} aria-hidden="true">
-                  {getInitials(businessName) || "B"}
+                  {avatar}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/images/header/crown.svg" width={22} height={20} alt="" className={styles.crown} />
                 </span>
@@ -623,12 +648,12 @@ export function UserHeader({
             <Menu.Dropdown>
               <div className={styles.bizMenuHead}>
                 <span className={styles.businessAvatar} aria-hidden="true">
-                  {getInitials(businessName) || "B"}
+                  {avatar}
                 </span>
-                {/* no logo upload endpoint yet */}
-                <button type="button" className={styles.logoBtn} disabled title="Coming soon">
+                {/* the logo is uploaded on Settings → Business */}
+                <Link href="/settings?tab=business" className={styles.logoBtn} onClick={() => setMenuOpened(false)}>
                   Change business logo
-                </button>
+                </Link>
               </div>
               <Menu.Divider />
               <Menu.Item component={Link} href="/settings" leftSection={<IconSettings size={20} stroke={1.5} />}>

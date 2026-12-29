@@ -1,5 +1,6 @@
 "use client";
 
+import BusinessLogo from "@/lib/store/business-logo";
 import Image from "next/image";
 import dayjs from "dayjs";
 import { Skeleton } from "@mantine/core";
@@ -84,6 +85,12 @@ export default function BusinessForm() {
   }, [take]);
 
   useEffect(load, [load]);
+
+  // the header's logo follows this one: loaded, uploaded or removed
+  const setHeaderLogo = BusinessLogo((s) => s.setLogo);
+  useEffect(() => {
+    if (business) setHeaderLogo(business.logoUrl ?? null);
+  }, [business, setHeaderLogo]);
 
   const picker = usePicturePicker(
     async (file) => {

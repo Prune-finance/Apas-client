@@ -139,7 +139,7 @@ export function SubSection({ title, note, children }: { title: string; note?: st
 /**
  * An address block. Asterisks (GET /beneficiaries/requirements): the
  * beneficiary's address needs line 1, city and country; an ultimate creditor /
- * debtor only its name. The sender fields keep their usual marks.
+ * debtor only its name. The sender's address line 2 is optional.
  */
 export function AddressFields({
   form,
@@ -154,7 +154,7 @@ export function AddressFields({
 }) {
   const isParty = prefix === "creditor" || prefix === "debtor";
   const mark = (k: "line1" | "line2" | "city" | "state" | "postalCode" | "country") =>
-    prefix === "beneficiary.address" ? addressFieldRequired(k) : isParty ? false : undefined;
+    prefix === "beneficiary.address" ? addressFieldRequired(k) : isParty || (prefix === "sender" && k === "line2") ? false : undefined;
   return (
     <div className={styles.fieldGrid}>
       {nameLabel && <TextInputWithInsideLabel label={nameLabel} {...form.getInputProps(`${prefix}.name`)} />}

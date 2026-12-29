@@ -28,11 +28,12 @@ import type { Transfer } from "@/lib/data/send-money/types";
 import pageStyles from "@/components/transactions/styles/page.module.scss";
 import styles from "@/components/transactions/styles/transfer.module.scss";
 
-/** Label over value; "Not provided" (or "—" for what hasn't happened yet) in grey when there's none */
-function Fields({ fields, columns = 3, empty = "Not provided" }: { fields: Field[]; columns?: 1 | 3; empty?: string }) {
+/** Label over value. Empty fields are left out, unless `empty` is given ("—" for what hasn't happened yet). */
+function Fields({ fields, columns = 3, empty }: { fields: Field[]; columns?: 1 | 3; empty?: string }) {
+  const shown = empty ? fields : fields.filter((f) => f.value);
   return (
     <dl className={styles.fields} data-columns={columns}>
-      {fields.map((f) => (
+      {shown.map((f) => (
         <div key={f.label} className={styles.field} data-wide={f.wide || undefined}>
           <dt>{f.label}</dt>
           <dd data-empty={!f.value || undefined}>{f.value || empty}</dd>
@@ -57,6 +58,8 @@ function Card({ title, action, children }: { title: string; action?: React.React
 export default function TransferDetails({ transfer, onUpdate }: { transfer: Transfer; onUpdate: (t: Transfer) => void }) {
   const { handleError, handleSuccess } = useNotification();
   const status = statusOf(transfer.status);
+  // a party card shows only when something in it was given
+  const parties = partiesOf(transfer).filter((p) => p.fields.some((f) => f.value));
   const amounts = amountsOf(transfer);
   const name = transfer.beneficiary?.accountName || "the beneficiary";
   const done = transfer.status.toUpperCase() === "COMPLETED";
@@ -152,13 +155,14 @@ export default function TransferDetails({ transfer, onUpdate }: { transfer: Tran
             <Fields fields={beneficiaryOf(transfer)} />
           </Card>
 
-          <div className={styles.parties}>
-            {partiesOf(transfer).map((p) => (
+          {parties.length > 0 && <div className={styles.parties} style={{ "--parties": parties.length } as React.CSSProperties}>
+            {parties.map((p) => (
               <Card key={p.title} title={p.title}>
-                <Fields fields={p.fields} columns={1} />
+                {/* alone, the card is full width: its fields go across like the Beneficiary's */}
+                <Fields fields={p.fields} columns={parties.length === 1 ? 3 : 1} />
               </Card>
             ))}
-          </div>
+          </div>}
         </div>
 
         <aside className={`${styles.card} ${styles.statusCard}`}>

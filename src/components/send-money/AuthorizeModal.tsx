@@ -30,7 +30,7 @@ export default function AuthorizeModal({
 }: {
   opened: boolean;
   onClose: () => void;
-  /** called with the entered PIN; the PIN check API goes here once available */
+  /** called with the entered PIN: the page submits the transfer with it */
   onAuthorize: (pin: string) => void;
   loading?: boolean;
 }) {

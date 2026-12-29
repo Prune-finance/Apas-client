@@ -94,6 +94,8 @@ export function validateTransfer(
       : values.narration.trim().length > NARRATION_MAX
         ? { narration: `Narration must be at most ${NARRATION_MAX} characters` }
         : {}),
+    // Sender details (under "More payment details"): address line 1 is required, line 2 optional
+    ...(moreDetails && !values.sender.line1.trim() ? { "sender.line1": "Address line 1 is required" } : {}),
     // the optional sections (USD): checked only once something in them is filled
     ...validateExtras({
       bank: full ? values.bank : null,

@@ -25,6 +25,7 @@ import briefcaseIcon from "@/assets/icons/beneficiaries/briefcase-02.svg";
 import sendIcon from "@/assets/icons/beneficiaries/send.svg";
 import moreIcon from "@/assets/icons/beneficiaries/more.svg";
 import slashIcon from "@/assets/icons/beneficiaries/slash-circle-01.svg";
+import paymentsIcon from "@/assets/icons/beneficiaries/switch-vertical-02.svg";
 import styles from "@/components/beneficiaries/styles/list.module.scss";
 
 const TABLE_HEAD = ["Beneficiary", "Bank account", "Type", "Category", "Currency", "Last payment", "Action"];
@@ -102,7 +103,7 @@ export default function BeneficiariesTable({ rows, loading, filtered, setViewing
         <TableTd>
           <span className={styles.actions}>
             <Link
-              href={`/send-money?to=${encodeURIComponent(currency)}`}
+              href={`/send-money?to=${encodeURIComponent(currency)}&beneficiary=${encodeURIComponent(b.id)}`}
               className={`${styles.sendBtn} ${styles.focusRing}`}
               aria-label={`Send money to ${name}`}
             >
@@ -123,8 +124,15 @@ export default function BeneficiariesTable({ rows, loading, filtered, setViewing
                 </button>
               </Menu.Target>
               <Menu.Dropdown>
-                {/* View payments, Edit details, Change category and Deactivate need
-                    endpoints that don't exist yet: they'll go here once they do */}
+                {/* Edit details, Change category and Deactivate need endpoints
+                    that don't exist yet: they'll go here once they do */}
+                <Menu.Item
+                  component={Link}
+                  href={`/beneficiaries/${encodeURIComponent(b.id)}`}
+                  leftSection={<Image src={paymentsIcon} alt="" width={20} height={20} />}
+                >
+                  Open beneficiary
+                </Menu.Item>
                 <Menu.Item leftSection={<IconEye size={20} stroke={1.5} color="#1D2939" />} onClick={() => setViewing(b)}>
                   View details
                 </Menu.Item>

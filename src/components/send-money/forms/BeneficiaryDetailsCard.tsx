@@ -65,7 +65,8 @@ export default function BeneficiaryDetailsCard({
             <h2 id="beneficiary-title" className={styles.cardTitle}>Beneficiary details</h2>
             <button type="button" className={styles.linkBtn} onClick={onChooseSaved}>
               <Icon name="users" />
-              Choose saved beneficiary
+              <span className={styles.desktopOnly}>Choose saved beneficiary</span>
+              <span className={styles.mobileOnly}>Saved beneficiary</span>
             </button>
           </div>
           <div className={styles.divider} />

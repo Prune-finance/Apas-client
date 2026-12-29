@@ -187,6 +187,8 @@ export default function ReviewAndPay({
     onGenerateNewAccount ? onGenerateNewAccount() : setDeadline(newDeadline());
 
   const [openDoc, setOpenDoc] = useState<string | null>(null);
+  // phones: the summary starts short, "Show all details" opens the rest (Figma 16108:172691 · 16108:173037)
+  const [showAll, setShowAll] = useState(false);
 
   return (
     <div className={styles.row}>
@@ -224,7 +226,8 @@ export default function ReviewAndPay({
           </Notice>
         )}
 
-        {/* Pay exactly */}
+        {/* Pay exactly and the account: one card on phones (Figma 16108:172691) */}
+        <div className={styles.payGroup}>
         <section className={styles.payCard}>
           <div className={styles.payRow}>
             <div className={styles.payText}>
@@ -258,7 +261,10 @@ export default function ReviewAndPay({
           <div className={styles.accountDetails} aria-hidden={expired || undefined}>
             <div className={styles.cardHead}>
               <div className={styles.cardHeadRow}>
-                <h2 id="virtual-account-title" className={styles.cardTitle}>Pay to this one-time virtual account</h2>
+                <h2 id="virtual-account-title" className={styles.cardTitle}>
+                  <span className={styles.desktopOnly}>Pay to this one-time virtual account</span>
+                  <span className={styles.mobileOnly}>Account details</span>
+                </h2>
                 <span className={`${styles.badge} ${styles.badgeRequired} ${styles.badgeDot}`}>Waiting for Payment</span>
               </div>
               <div className={styles.divider} />
@@ -278,6 +284,7 @@ export default function ReviewAndPay({
             </Notice>
           )}
         </section>
+        </div>
 
         {/* Proof of payment */}
         <section className={styles.card} aria-labelledby="proof-title">
@@ -343,7 +350,7 @@ export default function ReviewAndPay({
         </section>
       </div>
 
-      <div className={styles.rightCol}>
+      <div className={styles.rightCol} data-collapsed={!showAll || undefined}>
         {/* Payment summary */}
         <section className={`${styles.card} ${styles.summaryCard}`} aria-labelledby="summary-title">
           <div className={styles.cardHeadRow}>
@@ -373,15 +380,15 @@ export default function ReviewAndPay({
           <div className={styles.divider} />
           <SummaryRow label="Total debit" value={data.totalDebit} strong />
           {data.narration && (
-            <>
+            <div className={styles.summaryMore}>
               <div className={styles.divider} />
               <SummaryRow label="Narration" value={data.narration} />
-            </>
+            </div>
           )}
         </section>
 
         {/* Documents */}
-        <section className={styles.card} aria-labelledby="review-docs-title">
+        <section className={`${styles.card} ${styles.summaryMore}`} aria-labelledby="review-docs-title">
           <h2 id="review-docs-title" className={styles.cardTitle}>Document Details</h2>
           <div className={styles.divider} />
           {data.documents.map((doc) => {
@@ -423,7 +430,7 @@ export default function ReviewAndPay({
         </section>
 
         {/* Additional details */}
-        <section className={`${styles.card} ${styles.summaryCard}`} aria-labelledby="additional-title">
+        <section className={`${styles.card} ${styles.summaryCard} ${styles.summaryMore}`} aria-labelledby="additional-title">
           <h2 id="additional-title" className={styles.cardTitle}>Additional details</h2>
           <div className={styles.divider} />
 
@@ -480,6 +487,16 @@ export default function ReviewAndPay({
             </>
           )}
         </section>
+
+        <button
+          type="button"
+          className={styles.showAllBtn}
+          onClick={() => setShowAll((v) => !v)}
+          aria-expanded={showAll}
+        >
+          {showAll ? "Hide details" : "Show all details"}
+          <Icon name="chevron-down-link" />
+        </button>
       </div>
     </div>
   );

@@ -77,13 +77,15 @@ function insideLabel({ cx, cy, midAngle, innerRadius, outerRadius, percent }: Sl
 /**
  * Section 4b, Transaction count (Figma 16119:159739): each currency's share of
  * the period's transactions (GET /dashboard/transaction-counts). One currency
- * fills the ring; none leaves it grey.
+ * fills the ring; no transactions leaves it grey, with any currencies listed at 0.
  */
 export function TransactionCount() {
   const [period, setPeriod] = useState<BreakdownPeriod>("DAILY");
   const { data, error, loading } = useDashboardData(`count-${period}`, () => fetchTransactionCounts(period));
-  const items = (data?.items ?? []).filter((t) => t.count > 0);
-  const empty = !items.length;
+  // a currency can come back with a count of 0: it's listed, but has no slice
+  const items = data?.items ?? [];
+  const slices = items.filter((t) => t.count > 0);
+  const empty = !slices.length;
 
   return (
     <section className={styles.expenseCard}>
@@ -100,7 +102,7 @@ export function TransactionCount() {
               data={
                 empty
                   ? EMPTY_RING
-                  : items.map((t, i) => ({
+                  : slices.map((t, i) => ({
                       name: t.currency.code,
                       value: t.count,
                       color: DONUT_COLORS[i % DONUT_COLORS.length],
@@ -113,14 +115,14 @@ export function TransactionCount() {
               // from the top, clockwise; one currency fills the ring with no label
               startAngle={90}
               endAngle={-270}
-              pieProps={{ label: items.length > 1 ? insideLabel : false, labelLine: false, isAnimationActive: false }}
+              pieProps={{ label: slices.length > 1 ? insideLabel : false, labelLine: false, isAnimationActive: false }}
               withTooltip={!empty}
               tooltipDataSource="segment"
               valueFormatter={(v) => `${groupDigits(String(v))} transaction${v === 1 ? "" : "s"}`}
               aria-label={
                 empty
                   ? "No transactions in this period"
-                  : items.map((t) => `${t.currency.code} ${t.sharePercent}%`).join(", ")
+                  : slices.map((t) => `${t.currency.code} ${t.sharePercent}%`).join(", ")
               }
             />
           </div>
@@ -129,7 +131,7 @@ export function TransactionCount() {
               <p className={styles.countNote} role="alert">
                 {error}
               </p>
-            ) : empty ? (
+            ) : !items.length ? (
               <p className={styles.countNote}>No transactions in this period.</p>
             ) : (
               items.map((t) => (

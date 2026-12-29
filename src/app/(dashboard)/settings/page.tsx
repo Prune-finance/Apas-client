@@ -1,170 +1,89 @@
 "use client";
-import { Paper, Tabs, TabsList, TabsPanel, TabsTab, Text } from "@mantine/core";
-import {
-  IconKey,
-  IconLock,
-  IconPassword,
-  IconSearch,
-  IconTags,
-} from "@tabler/icons-react";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
-import styles from "@/components/settings/styles/styles.module.scss";
+import list from "@/components/beneficiaries/styles/list.module.scss";
+import styles from "@/components/settings/styles/account.module.scss";
+import BusinessForm from "@/components/settings/forms/BusinessForm";
+import ProfileForm from "@/components/settings/forms/ProfileForm";
+import Security from "@/components/settings/tabs/security";
+import Limits from "@/components/settings/tabs/limits";
 
-import { useUsers } from "@/lib/hooks/admins";
-import { useDisclosure } from "@mantine/hooks";
-import ModalComponent from "@/components/settings/modal";
-import { useForm, zodResolver } from "@mantine/form";
-import { newUser, validateNewUser } from "@/lib/schema";
-import { Suspense, useState } from "react";
-import Keys from "@/components/settings/tabs/keys";
-import useNotification from "@/lib/hooks/notification";
-import Pricing from "@/components/settings/tabs/pricing";
-import TransactionPin from "@/components/settings/tabs/pin";
-import ChangePasswordForm from "@/components/settings/forms/ChangePasswordForm";
+// Figma: Business 16473:190494 · My Profile 16473:191614 · Security 16473:191993 · Limits 16473:191011
+const TABS = [
+  { value: "business", title: "Business" },
+  { value: "profile", title: "My Profile" },
+  { value: "security", title: "Security" },
+  { value: "limits", title: "Limits" },
+] as const;
 
-import { inviteUser } from "@/lib/api/settings";
+// API Keys & Webhooks (components/settings/tabs/keys) is hidden for now; the
+// Pricing Plan tab was removed.
 
-function Users() {
+type TabValue = (typeof TABS)[number]["value"];
+
+// the old tab names: Password and Pin are under Security now
+const ALIASES: Record<string, { tab: TabValue; open?: "password" | "pin" }> = {
+  password: { tab: "security", open: "password" },
+  pin: { tab: "security", open: "pin" },
+};
+
+function Settings() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const tab = searchParams.get("tab");
 
-  const { revalidate } = useUsers();
-  const { handleSuccess, handleError } = useNotification();
-  const [opened, { open, close }] = useDisclosure(false);
-  const searchIcon = <IconSearch style={{ width: 20, height: 20 }} />;
+  const raw = (searchParams.get("tab") ?? "").toLowerCase();
+  const alias = ALIASES[raw];
+  const tab: TabValue =
+    alias?.tab ?? (TABS.some((t) => t.value === raw) ? (raw as TabValue) : "business");
 
-  const [processing, setProcessing] = useState(false);
-
-  const form = useForm({
-    initialValues: newUser,
-    validate: zodResolver(validateNewUser),
-  });
-
-  const addAdmin = async () => {
-    setProcessing(true);
-
-    try {
-      const { hasErrors, errors } = form.validate();
-      if (hasErrors) {
-        return;
-      }
-
-      await inviteUser({ email: form.values.email });
-
-      revalidate();
-      close();
-      router.push("/roles");
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setProcessing(false);
-    }
-  };
-
-  const tabs = [
-    { title: "Change Password", value: "Password", icon: IconLock },
-    { title: "API Keys & Webhooks", value: "Keys", icon: IconKey },
-    { title: "Pricing Plan", value: "Pricing", icon: IconTags },
-    { title: "Transaction PIN", value: "Pin", icon: IconPassword },
-  ];
+  const select = (value: TabValue) => router.replace(`${pathname}?tab=${value}`, { scroll: false });
 
   return (
-    <main className={styles.main}>
-      {/* <Breadcrumbs items={[{ title: "Settings", href: "/settings" }]} /> */}
-
-      <Paper className={styles.table__container}>
-        <div className={styles.container__header}>
-          <Text fz={18} fw={600}>
-            Settings
-          </Text>
-
-          {/* <Button
-            onClick={open}
-            leftSection={<IconPlus color="#344054" size={16} />}
-            className={styles.login__cta}
-            variant="filled"
-            color="#D4F307"
-          >
-            Add New User
-          </Button> */}
+    <div className={list.page}>
+      <div className={list.top}>
+        <div className={list.titleBlock}>
+          <h1>Account Settings</h1>
+          <p>Your business details, your own account, and how Prune keeps your team safe.</p>
         </div>
+      </div>
 
-        <Tabs
-          mt={32}
-          defaultValue={
-            tabs.find((t) => t.value === tab)?.value ?? tabs[0].value
-          }
-          variant="pills"
-          classNames={{
-            root: styles.tabs,
-            list: styles.tabs__list,
-            tab: styles.tab,
-          }}
-        >
-          <TabsList mb={20}>
-            {tabs.map((tab, index) => (
-              <TabsTab
-                key={index}
-                value={tab.value}
-                leftSection={<tab.icon size={14} />}
-              >
-                {tab.title}
-              </TabsTab>
-            ))}
-          </TabsList>
+      <div className={styles.tabsBar}>
+        <div className={styles.tabs} role="tablist" aria-label="Account settings">
+          {TABS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              id={`settings-tab-${t.value}`}
+              aria-selected={tab === t.value}
+              aria-controls="settings-panel"
+              className={styles.tab}
+              onClick={() => select(t.value)}
+            >
+              {t.title}
+            </button>
+          ))}
+        </div>
+      </div>
 
-          <TabsPanel value="Password">
-            <ChangePasswordForm />
-          </TabsPanel>
-
-          <TabsPanel value="Keys">
-            <Keys />
-          </TabsPanel>
-
-          <TabsPanel value="Pricing">
-            <Pricing />
-          </TabsPanel>
-
-          <TabsPanel value="Pin" keepMounted={false}>
-            <TransactionPin />
-          </TabsPanel>
-
-          {/* 
-
-            <TabsPanel value="Shareholders">
-              {business && (
-                <Shareholders business={business} revalidate={revalidate} />
-              )}
-            </TabsPanel>
-
-            <TabsPanel value="Accounts">
-              <Accounts business={business} />
-            </TabsPanel>
-
-            <TabsPanel value="Keys">
-              <Keys business={business} />
-            </TabsPanel> */}
-        </Tabs>
-      </Paper>
-
-      <ModalComponent
-        action={addAdmin}
-        processing={processing}
-        opened={opened}
-        close={close}
-        form={form}
-      />
-    </main>
+      <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${tab}`}>
+        {tab === "business" && <BusinessForm />}
+        {tab === "profile" && <ProfileForm />}
+        {/* key: a new ?tab=Password / ?tab=Pin link opens its modal again */}
+        {tab === "security" && <Security key={raw} open={alias?.open ?? null} />}
+        {tab === "limits" && <Limits />}
+      </div>
+    </div>
   );
 }
 
-export default function UserSuspense() {
+export default function SettingsPage() {
   return (
     <Suspense>
-      <Users />
+      <Settings />
     </Suspense>
   );
 }

@@ -96,6 +96,38 @@ export async function fetchTransfer(transferId: string) {
   return data.data;
 }
 
+/** One of the API's transfer statuses, for GET /send-money/transfers?status= */
+export type TransferStatus =
+  | "DRAFT"
+  | "AWAITING_PAYMENT"
+  | "PAYMENT_EXPIRED"
+  | "VERIFYING_DEPOSIT"
+  | "ACTION_REQUIRED"
+  | "IN_REVIEW"
+  | "PROCESSING"
+  | "COMPLETED"
+  | "FAILED"
+  | "CANCELLED"
+  | "REFUNDED";
+
+const toCount = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN);
+
+/**
+ * GET /send-money/transfers?status=&page=&limit= (one status at a time, limit
+ * 1 to 100). `total` is the meta's count when the API sends one, else null.
+ */
+export async function fetchTransfers(params: { status?: TransferStatus; page: number; limit: number }) {
+  const { data } = await sendMoneyApi.get<Record<string, unknown>>("/send-money/transfers", {
+    params: { ...(params.status ? { status: params.status } : {}), page: params.page, limit: params.limit },
+  });
+  const body = data as Record<string, unknown>;
+  const inner = body.data as Record<string, unknown> | unknown[] | undefined;
+  const transfers = (Array.isArray(inner) ? inner : (inner?.items ?? inner?.data ?? inner?.transfers ?? [])) as Transfer[];
+  const meta = (body.meta ?? body.pagination ?? (Array.isArray(inner) ? null : inner?.meta) ?? {}) as Record<string, unknown>;
+  const total = [meta.total, meta.totalItems, meta.count, meta.totalCount].map(toCount).find((n) => !Number.isNaN(n));
+  return { transfers: Array.isArray(transfers) ? transfers : [], total: total ?? null };
+}
+
 // The actions below need an Idempotency-Key (400 without it). Call each once
 // per button press: postIdempotent makes the key and reuses it only for that
 // request's own retries (409 still processing, a timeout).
@@ -127,6 +159,21 @@ export async function generateVirtualAccount(transferId: string, body: AccountBo
     body,
   );
   return data.data;
+}
+
+/**
+ * POST /send-money/transfers/:id/simulate-deposit { amount: "1562500.00" }:
+ * records a test deposit of that amount (no real money moves). The whole amount
+ * moves it to IN_REVIEW; less leaves it ACTION_REQUIRED. localhost:3000 and the dev site only:
+ * see canSimulateDeposit(). Returns the transfer as it is after.
+ */
+export async function simulateDeposit(transferId: string, amount: number) {
+  const { data } = await postIdempotent<{ message: string; data?: { simulated?: string; amount?: string; transfer?: Transfer } }>(
+    sendMoneyApi,
+    `/send-money/transfers/${transferId}/simulate-deposit`,
+    { amount: amount.toFixed(2) },
+  );
+  return { message: data.message, transfer: data.data?.transfer ?? null };
 }
 
 /** A 409's message, else null. */

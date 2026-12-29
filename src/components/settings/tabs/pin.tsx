@@ -10,10 +10,17 @@ import { ResetPinForm, SetPinForm, usePinReset } from "@/ui/section/transaction-
 import formStyles from "@/ui/section/transaction-pin/styles.module.scss";
 
 /**
- * Settings → Transaction PIN. No PIN yet: set one. Otherwise: reset it with a
- * code emailed by POST /send-money/pin/reset/request.
+ * Settings → Security → Transaction PIN, shown in a modal. No PIN yet: set one.
+ * Otherwise: reset it with a code emailed by POST /send-money/pin/reset/request.
+ * The modal shows the step's heading as its title (onHeading), so there's one header.
  */
-export default function TransactionPin() {
+export default function TransactionPin({
+  onHeading,
+  onClose,
+}: {
+  onHeading?: (heading: string) => void;
+  onClose?: () => void;
+}) {
   const { handleSuccess } = useNotification();
   const [status, setStatus] = useState<PinStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -48,19 +55,23 @@ export default function TransactionPin() {
 
   if (loadError) {
     body = (
-      <Stack gap={16} align="flex-start">
-        <p className={formStyles.message} data-tone="danger" role="alert">
+      <Stack gap={24}>
+        <p className={formStyles.message} data-tone="danger" role="alert" style={{ textAlign: "center" }}>
           {loadError}
         </p>
-        <SecondaryBtn text="Try again" action={load} size="sm" />
+        <Flex justify="flex-end" gap={12}>
+          {onClose && <SecondaryBtn text="Cancel" action={onClose} size="sm" />}
+          <PrimaryBtn text="Try again" action={load} size="sm" />
+        </Flex>
       </Stack>
     );
   } else if (!status) {
     body = (
-      <Stack gap={12}>
-        <Skeleton height={20} width="60%" />
-        <Skeleton height={58} />
-        <Skeleton height={58} />
+      <Stack gap={24} aria-busy="true">
+        <Skeleton height={48} radius={8} />
+        <Flex justify="flex-end">
+          <Skeleton height={40} width={120} radius={40} />
+        </Flex>
       </Stack>
     );
   } else if (!status.isSet) {
@@ -99,33 +110,30 @@ export default function TransactionPin() {
     description =
       "Forgot your PIN or want a new one? We'll email you a code to set a new PIN.";
     body = (
-      <Stack gap={16} align="flex-start">
-        <p className={formStyles.message} data-tone={locked ? "danger" : "success"}>
+      <Stack gap={24}>
+        <p className={formStyles.message} data-tone={locked ? "danger" : "success"} style={{ textAlign: "center" }}>
           {locked
             ? `Your PIN is locked after too many wrong attempts until ${dayjs(status.lockedUntil).format("h:mm A, D MMM")}. Reset it to unlock.`
             : "Your transaction PIN is set."}
         </p>
         {reset.error && (
-          <p className={formStyles.message} data-tone="danger" role="alert">
+          <p className={formStyles.message} data-tone="danger" role="alert" style={{ textAlign: "center" }}>
             {reset.error}
           </p>
         )}
-        <PrimaryBtn
-          text="Reset PIN"
-          action={reset.request}
-          loading={reset.sending}
-          size="sm"
-        />
+        <Flex justify="flex-end" gap={12}>
+          {onClose && <SecondaryBtn text="Cancel" action={onClose} size="sm" disabled={reset.sending} />}
+          <PrimaryBtn text="Reset PIN" action={reset.request} loading={reset.sending} size="sm" />
+        </Flex>
       </Stack>
     );
   }
 
+  useEffect(() => onHeading?.(heading), [heading, onHeading]);
+
   return (
-    <Box mt={30} maw={460}>
-      <Text fz={18} fw={600} c="var(--prune-text-gray-800)">
-        {heading}
-      </Text>
-      <Text fz={12} className="grey-400" mb={24}>
+    <Box>
+      <Text fz={14} lh={1.5} c="var(--prune-text-gray-500)" ta="center" mb={24}>
         {description}
       </Text>
       {body}

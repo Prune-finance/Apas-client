@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "@mantine/form";
 
 import { PrimaryBtn } from "@/ui/components/Buttons";
@@ -16,13 +16,13 @@ import { useBeneficiaryBank } from "@/lib/hooks/beneficiaries/useBeneficiaryBank
 import { bankCheckBlocks } from "@/lib/data/beneficiaries/bankCheck";
 import { useFillBankName } from "@/lib/hooks/beneficiaries/useFillBankName";
 import { canAddBeneficiary, methodFor, specFor } from "@/lib/data/beneficiaries/accountFields";
-import { bankCodeKey, beneficiaryDisplayName, beneficiaryRequest, cleanCode, emptyAccount } from "@/lib/data/beneficiaries/beneficiaryForm";
+import { beneficiaryDisplayName, beneficiaryRequest, cleanCode, emptyAccount } from "@/lib/data/beneficiaries/beneficiaryForm";
 import { saveBeneficiary } from "@/lib/api/beneficiaries";
 import { useNgnBanks } from "@/lib/hooks/beneficiaries/useNgnBanks";
 import { apiErrorMessage } from "@/lib/api/errors";
-import { toCountryCode } from "@/lib/data/send-money/country";
-import { CollectionBank, SenderProfile, Transfer, TransferRequest } from "@/lib/data/send-money/types";
-import { fetchSenderProfile, openPaymentAccount, saveTransferDraft } from "@/lib/api/send-money";
+import { DocumentProblem } from "@/lib/api/transfer-draft";
+import { CollectionBank, SenderProfile, Transfer } from "@/lib/data/send-money/types";
+import { fetchSenderProfile, openPaymentAccount } from "@/lib/api/send-money";
 import ChooseBankModal from "@/components/send-money/ChooseBankModal";
 import SavedBeneficiariesModal from "@/components/send-money/SavedBeneficiariesModal";
 import { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
@@ -33,14 +33,19 @@ import { convert, minReceiveFor, quoteFor } from "@/lib/data/send-money/currency
 import { CurrencyAnchor } from "@/lib/data/send-money/types";
 import { useCurrencyLists } from "@/lib/hooks/send-money/useCurrencyLists";
 import { useSendMoneyRate } from "@/lib/hooks/send-money/useSendMoneyRate";
+import { useTransferDraft } from "@/lib/hooks/send-money/useTransferDraft";
+import { useLinkedBeneficiary } from "@/lib/hooks/send-money/useLinkedBeneficiary";
+import { useTransferStatus } from "@/lib/hooks/send-money/useTransferStatus";
 import { uploadSendMoneyDocument, deleteSendMoneyDocument } from "@/lib/api/send-money";
 import { parseError } from "@/lib/actions/auth";
 import ReviewAndPay, { ReviewData } from "@/components/send-money/ReviewAndPay";
 import PaymentStatus, { openEvidencePicker, PaymentState, StatusData } from "@/components/send-money/PaymentStatus";
 import Steps from "@/components/send-money/Steps";
+import { ChecklistItem, MobileFooter, MobileTopBar } from "@/components/send-money/MobileChrome";
 import AmountCard from "@/components/send-money/forms/AmountCard";
 import BeneficiaryDetailsCard, { BeneficiaryUnavailableCard } from "@/components/send-money/forms/BeneficiaryDetailsCard";
 import MoreDetailsCard from "@/components/send-money/forms/MoreDetailsCard";
+import { transferRequest } from "@/components/send-money/forms/transferRequest";
 import {
   AddressValues,
   COUNTRY_OPTIONS,
@@ -50,17 +55,19 @@ import {
   symbolOf,
   validateTransfer,
 } from "@/components/send-money/forms/transferForm";
-import { figuresOf, timelineFor, virtualAccountOf } from "@/lib/data/send-money/review";
+import { figuresOf, paymentStateOf, statusDataFor, virtualAccountOf } from "@/lib/data/send-money/review";
+import SimulateDeposit from "@/components/send-money/SimulateDeposit";
 import dayjs from "dayjs";
 import User from "@/lib/store/user";
 import styles from "@/components/send-money/styles/styles.module.scss";
 
-
 // Figma: Send Money (16007:180702) · full form (16007:181754)
 // · document states (16022:193369, 16022:192614) · bank choice (16007:183726)
 
-export default function SendMoney() {
+function SendMoney() {
   const router = useRouter();
+  // the link's ?from=&to=&amount=&beneficiary=, from the router (always the current URL)
+  const searchParams = useSearchParams();
   const [active, setActive] = useState(0);
 
   // filled with defaults on load (see "Preloaded currencies" below)
@@ -134,14 +141,11 @@ export default function SendMoney() {
   // receiving currency it pairs with. Anything the user picks meanwhile wins.
   const userPicked = useRef(false);
   const [preloading, setPreloading] = useState(true);
+  // the dashboard calculator links here with ?from=&to=&amount=
+  const wantFrom = searchParams.get("from")?.toUpperCase();
+  const wantTo = searchParams.get("to")?.toUpperCase();
   useEffect(() => {
     let cancelled = false;
-    // the dashboard calculator links here with ?from=&to=&amount=
-    const query = new URLSearchParams(window.location.search);
-    const wantFrom = query.get("from")?.toUpperCase();
-    const wantTo = query.get("to")?.toUpperCase();
-    const wantAmount = Number(query.get("amount"));
-    if (wantAmount > 0) setSendAmount(wantAmount);
     (async () => {
       const all = await loadCurrencies(null);
       // a currency from the link is used only if it's offered
@@ -162,7 +166,11 @@ export default function SendMoney() {
     return () => {
       cancelled = true;
     };
-  }, [loadCurrencies]);
+  }, [loadCurrencies, wantFrom, wantTo]);
+
+  // the dashboard calculator's amount (?amount=) fills "You send"
+  const linkAmount = Number(searchParams.get("amount"));
+  useEffect(() => void (linkAmount > 0 && (setTypedSide("send"), setSendAmount(linkAmount))), [linkAmount]);
 
   const pickSend = (code: string) => pick("from", code);
   const pickReceive = (code: string) => pick("to", code);
@@ -205,9 +213,8 @@ export default function SendMoney() {
   const [addingDoc, setAddingDoc] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  // POST /send-money/transfers: the saved draft, and what it was saved with
-  const [draft, setDraft] = useState<Transfer | null>(null);
-  const [draftSignature, setDraftSignature] = useState<string | null>(null);
+  // POST /send-money/transfers: the saved draft
+  const { draft, setDraft, save: saveTransfer, clear: clearDraft } = useTransferDraft(documents, setDocuments);
   const [savingDraft, setSavingDraft] = useState(false);
   // POST /send-money/transfers/:id/submit (bank + PIN); /virtual-account once that account expired
   const [submittingTransfer, setSubmittingTransfer] = useState(false);
@@ -262,7 +269,6 @@ export default function SendMoney() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on load
   }, []);
 
-
   // The beneficiary: fields for the "to" currency and the method picked
   const beneficiary = form.values.beneficiary;
   const beneficiarySpec = specFor(receiveCurrency);
@@ -313,13 +319,18 @@ export default function SendMoney() {
       // keep the row from the list
     }
     setPickingSaved(null);
-    const { values } = savedToForm(saved, receiveCurrency, ngnBanks.banks);
+    fillFromSaved(saved, receiveCurrency);
+    setSavedOpen(false);
+  };
+
+  // fills the beneficiary card; while it's left as filled it isn't saved again
+  const fillFromSaved = (saved: SavedBeneficiary, currency: string) => {
+    const { values } = savedToForm(saved, currency, ngnBanks.banks);
     form.setFieldValue("beneficiary", values);
     Object.keys(form.errors)
       .filter((k) => k.startsWith("beneficiary"))
       .forEach((k) => form.clearFieldError(k));
     setPickedBeneficiary({ id: saved.id, values: JSON.stringify(values) });
-    setSavedOpen(false);
   };
 
   // the amount sent: typed, or worked out from what the recipient should get
@@ -361,7 +372,55 @@ export default function SendMoney() {
   // red pill, so the card speaks up only when there's no document at all
   const documentError = submitted && documents.length === 0 ? "Add a document to continue" : null;
 
+  // phones: what's left before "Review transfer" (Figma 16108:172423 · 16108:180394)
+  const check = (done: boolean): ChecklistItem["state"] => (done ? "done" : submitted ? "error" : "todo");
+  const checklist: ChecklistItem[] = [
+    { label: "Amount", state: check(!!amount && rateReady && !!rateInfo && !amountError && !receiveError) },
+    {
+      label: "Beneficiary",
+      state: check(beneficiarySupported && ["beneficiary", "narration", "bank"].every((k) => form.isValid(k)) && !bankCheckBlocks(bankCheck)),
+    },
+    { label: "Document", state: check(documents.length > 0 && documents.every(isDocumentComplete)) },
+  ];
+
   const { handleError, handleSuccess } = useNotification();
+
+  // "Send" on the beneficiaries pages: ?to=<currency>&beneficiary=<id> fills the form
+  useLinkedBeneficiary({
+    ready: !preloading,
+    receiveCurrency,
+    // NGN records may only name their bank: wait for the bank list to match it
+    waitForBanks: receiveCurrency === "NGN" && !ngnBanks.banks.length && !ngnBanks.error,
+    beneficiaryId: searchParams.get("beneficiary"),
+    onFill: fillFromSaved,
+    onError: (msg) => handleError("Beneficiary not filled in", msg),
+  });
+
+  // Payment status: GET /send-money/transfers/:id every 20s while it's open (see the hook)
+  useTransferStatus(active === 2 ? draft?.id : null, (t, state) => {
+    setDraft(t);
+    if (state) setPaymentState(state);
+  });
+
+  // Local and dev only: "Simulate deposit" (POST /simulate-deposit). From Review
+  // and Pay it goes on to the status screen with the transfer it returns.
+  const afterSimulate = (t: Transfer) => {
+    setDraft(t);
+    setPaymentState(paymentStateOf(t.status) ?? "verifying");
+    if (active === 1) (setSubmittedAt(dayjs()), setActive(2), window.scrollTo({ top: 0 }));
+  };
+  const simulateDue = virtualAccountOf(draft)?.amount ?? figuresOf(draft)?.totalDebit ?? null;
+  const simulateBox = (active === 1 ? !!virtualAccountOf(draft) : paymentState === "verifying" || paymentState === "action_required") && (
+    <SimulateDeposit key={`simulate-${draft?.updatedAt}`} transferId={draft?.id} amountDue={simulateDue} currency={virtualAccountOf(draft)?.currency ?? figuresOf(draft)?.currency ?? sendCurrency ?? ""} onDone={afterSimulate} />
+  );
+
+  /** Opens a document and brings it into view: its red pill says what's wrong. */
+  const showDocument = (id: string) => {
+    setExpandedDoc(id);
+    requestAnimationFrame(() =>
+      document.getElementById("document-title")?.scrollIntoView({ behavior: "smooth", block: "start" })
+    );
+  };
 
   /**
    * Every document has to be saved (its own Save button) before Continue or
@@ -372,10 +431,7 @@ export default function SendMoney() {
     const pending = documents.find((d) => !isDocumentComplete(d));
     if (!pending) return true;
     setSubmitted(true);
-    setExpandedDoc(pending.id);
-    requestAnimationFrame(() =>
-      document.getElementById("document-title")?.scrollIntoView({ behavior: "smooth", block: "start" })
-    );
+    showDocument(pending.id);
     return false;
   };
 
@@ -452,93 +508,7 @@ export default function SendMoney() {
     return !(!receiveCurrency || !beneficiarySupported || formInvalid || bankInvalid || docsInvalid || !amount || !rateReady || !rateInfo || amountError || receiveError || (rateError && !liveRate));
   };
 
-  // POST /send-money/transfers body, from the form
-  const transferRequest = (savedBeneficiaryId: string | null = null): TransferRequest => {
-    const v = form.values;
-    const b = v.beneficiary;
-    // only the details the chosen method collects
-    const detail = (key: keyof typeof b.account) =>
-      beneficiaryMethod.fields.some((f) => f.key === key) ? cleanCode(b.account[key]) || null : null;
-    const bankName =
-      b.account.bankName.trim() || (b.account.bankCode ? ngnBankName(b.account.bankCode) : "") || null;
-    const addressOf = (a: AddressValues) =>
-      a.line1.trim() || a.city.trim()
-        ? {
-            line1: a.line1.trim(),
-            line2: a.line2.trim() || null,
-            city: a.city.trim(),
-            postalCode: a.postalCode.trim(),
-            country: a.country,
-          }
-        : null;
-    const oneLine = (a: AddressValues) =>
-      [a.line1, a.line2, a.city, a.postalCode].map((p) => p.trim()).filter(Boolean).join(", ") || null;
-    // USD: the "SWIFT/BIC or Routing Number" field: digits only → routingNumber, else swiftBic
-    const bankCode = detail("swiftBic");
-    const codeIsRouting =
-      !!bankCode &&
-      beneficiaryMethod.fields.some((f) => f.key === "swiftBic" && f.check.kind === "bicOrRouting") &&
-      bankCodeKey(bankCode) === "routingNumber";
-    const fixedSide = typedSide === "send" ? "SEND" : "RECEIVE";
-    const fixedAmount = fixedSide === "SEND" ? amount : Number(receiveInput) || 0;
-
-    return {
-      sourceCurrency: sendCurrency ?? "",
-      targetCurrency: receiveCurrency ?? "",
-      amount: fixedAmount.toFixed(2),
-      fixedSide,
-      // saved first with POST /beneficiaries; the details are repeated here
-      beneficiary: {
-        savedBeneficiaryId,
-        save: false,
-        type: b.type,
-        accountName: beneficiaryDisplayName(b),
-        accountNumber: detail("accountNumber") ?? detail("walletId"),
-        iban: detail("iban"),
-        sortCode: detail("sortCode"),
-        routingNumber: codeIsRouting ? bankCode : detail("routingNumber"),
-        swiftBic: codeIsRouting ? null : bankCode,
-        bankName,
-        bankAddress: fullDetails ? v.bank.address.trim() || null : null,
-        bankCountry: fullDetails ? v.bank.country || null : null,
-        address: beneficiarySpec.addressRequired ? addressOf(b.address) : null,
-      },
-      narration: v.narration.trim(),
-      intermediaryBank:
-        showExtras && v.intermediary.bic.trim()
-          ? {
-              bankName: v.intermediary.bankName.trim(),
-              bic: v.intermediary.bic.trim(),
-              accountNumber: v.intermediary.accountNumber.trim(),
-              country: v.intermediary.country,
-            }
-          : null,
-      ultimateDebtor:
-        showExtras && v.debtor.name.trim()
-          ? { name: v.debtor.name.trim(), address: addressOf(v.debtor) }
-          : null,
-      // the form's sender fields start from the sender profile and can be edited
-      sender: {
-        name: v.sender.name.trim() || senderProfile?.name || businessName,
-        tradingName: senderProfile?.tradingName ?? null,
-        address: oneLine(v.sender) ?? senderProfile?.address ?? null,
-        // 2-letter code, e.g. "NG"
-        country: toCountryCode(v.sender.country) || senderProfile?.country || null,
-        email: senderProfile?.email ?? null,
-        phone: senderProfile?.phone ?? null,
-      },
-      documents: documents.map((d) => ({
-        id: d.documentId!,
-        kind: d.type!,
-        number: d.number.trim(),
-      })),
-    };
-  };
-
-  /**
-   * Saves the transfer as a draft. The same details aren't sent twice: the
-   * draft from last time is reused until something changes.
-   */
+  /** Saves the transfer as a draft (or reuses the last one if nothing changed). */
   const saveDraft = async (): Promise<Transfer | null> => {
     setSavingDraft(true);
     try {
@@ -572,14 +542,11 @@ export default function SendMoney() {
       }
 
       // 2. POST /send-money/transfers with the saved beneficiary
-      const body = transferRequest(beneficiaryId);
-      const signature = JSON.stringify(body);
-      if (draft && draftSignature === signature) return draft;
-      const saved = await saveTransferDraft(body);
-      setDraft(saved);
-      setDraftSignature(signature);
-      return saved;
+      const input = { values: form.values, sendCurrency, receiveCurrency, typedSide, amount, receiveInput, showExtras, ngnBankName, senderProfile, businessName };
+      return await saveTransfer((docs) => transferRequest(input, beneficiaryId, docs));
     } catch (err) {
+      // the message also stays on the document: open it and scroll to it
+      if (err instanceof DocumentProblem) showDocument(err.documentIds[0]);
       handleError("Couldn't save the transfer", apiErrorMessage(err));
       return null;
     } finally {
@@ -689,6 +656,7 @@ export default function SendMoney() {
       },
       summary: [
         { label: "Guaranteed Exchange rate", value: fig?.rate ?? (q ? `${money(q.rate)} ${sendCurrency}` : "—") },
+        { label: "Recipient gets", value: receiveAmount ? `${money(receiveAmount)} ${receiveCurrency}` : "—" },
         { label: "Payment method", value: `${receiveCurrency} - ${beneficiaryMethod.label}` },
         { label: "Total amount we’ll convert", value: `${money(fig?.sendAmount ?? amount)} ${cur}` },
         { label: "Fee percentage", value: feePercent != null ? `${feePercent}%` : "—" },
@@ -755,8 +723,7 @@ export default function SendMoney() {
 
   const startOver = () => {
     setAuthPin(null);
-    setDraft(null);
-    setDraftSignature(null);
+    clearDraft();
     form.reset();
     setSendAmount("");
     setReceiveInput("");
@@ -779,38 +746,21 @@ export default function SendMoney() {
     window.scrollTo({ top: 0 });
   };
 
-  const statusData = (): StatusData => {
-    const r = reviewData();
-    return {
-      beneficiaryName: r.beneficiary.name,
-      amountText: r.amountText,
-      reference: null, // from the API
-      depositBank: r.depositBank,
-      amountReceived: null, // from the API once the deposit is matched
-      evidence: proof,
-      evidenceUploadedAt: evidenceAt ? evidenceAt.format("HH:mm") : null,
-      details: [
-        { label: "Amount", value: r.summary.find((x) => x.label === "Total amount we’ll convert")?.value ?? "—" },
-        { label: "Fee", value: r.summary.find((x) => x.label === "Transaction fee")?.value ?? "—" },
-        { label: "Total debit", value: r.totalDebit },
-        { label: "Beneficiary", value: r.beneficiary.name },
-        { label: "Method", value: `${receiveCurrency} - ${beneficiaryMethod.label}` },
-        { label: "Estimated arrival", value: "—" },
-      ],
-      timeline: timelineFor(paymentState, submittedAt),
-      rejection:
-        paymentState === "action_required"
-          ? {
-              title: "Evidence rejected",
-              message: "Upload a clearer screenshot or PDF showing the amount, date and account.",
-              difference: null,
-            }
-          : undefined,
-    };
-  };
+  const statusData = (): StatusData =>
+    statusDataFor(reviewData(), {
+      transfer: draft, evidence: proof, evidenceAt, state: paymentState, submittedAt,
+      method: `${receiveCurrency} - ${beneficiaryMethod.label}`,
+    });
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-step={active}>
+      <MobileTopBar
+        title={["Send money", "Review and pay", "Payment status"][active]}
+        step={active < 2 ? ((active + 1) as 1 | 2) : undefined}
+        // the review step's transfer is already saved: Save confirms it
+        onSave={active === 0 ? handleSaveForLater : active === 1 && draft ? () => handleSuccess("Draft saved", `Saved as ${draft.reference}. You can continue later.`) : undefined}
+        saving={savingDraft}
+      />
       {/* Breadcrumb, title and progress */}
       <div className={styles.top}>
         <div className={styles.titleBlock}>
@@ -826,8 +776,28 @@ export default function SendMoney() {
       </div>
 
       {active === 2 ? (
-        <PaymentStatus state={paymentState} data={statusData()} onReplaceEvidence={replaceEvidence} />
+        <>
+        <PaymentStatus
+          state={paymentState}
+          data={statusData()}
+          onReplaceEvidence={replaceEvidence}
+          actions={
+            <>
+              <button type="button" className={styles.heroBtn} disabled={paymentState !== "completed"}>
+                <Icon name="download-sm" />
+                Download receipt
+              </button>
+              <button type="button" className={styles.heroBtn} onClick={() => router.push("/transactions")}>
+                <Icon name="list" />
+                View details
+              </button>
+            </>
+          }
+        />
+        {simulateBox}
+        </>
       ) : active === 1 ? (
+        <>
         <ReviewAndPay
           key={draft?.updatedAt} // a new account restarts the countdown
           data={reviewData()}
@@ -840,6 +810,8 @@ export default function SendMoney() {
           onEdit={() => setActive(0)}
           onExpiredChange={setAccountExpired}
         />
+        {simulateBox}
+        </>
       ) : (
       <div className={styles.row}>
         <div className={`${styles.leftCol} ${styles.formCol}`}>
@@ -971,6 +943,29 @@ export default function SendMoney() {
       </div>
       )}
 
+      {active === 0 ? (
+        <MobileFooter
+          items={checklist}
+          label="Review transfer"
+          onClick={handleContinue}
+          ready={checklist.every((c) => c.state === "done")}
+          loading={savingDraft}
+          disabled={!!receiveCurrency && !beneficiarySupported}
+        />
+      ) : active === 1 ? (
+        <MobileFooter
+          items={[{ label: "Proof of payment", state: proof && proofUpload === "uploaded" ? "done" : "todo" }]}
+          label="Submit for verification"
+          onClick={submitPayment}
+          disabled={!proof || proofUpload !== "uploaded" || accountExpired}
+        />
+      ) : (
+        <MobileFooter
+          label={paymentState === "action_required" ? "Re-upload evidence" : "Send another payment"}
+          onClick={paymentState === "action_required" ? openEvidencePicker : startOver}
+        />
+      )}
+
       <AuthorizeModal
         opened={authOpen}
         onClose={() => setAuthOpen(false)}
@@ -996,4 +991,9 @@ export default function SendMoney() {
       />
     </main>
   );
+}
+
+// useSearchParams needs a Suspense boundary
+export default function SendMoneyPage() {
+  return <Suspense><SendMoney /></Suspense>;
 }

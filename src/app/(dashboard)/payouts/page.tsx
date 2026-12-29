@@ -157,6 +157,7 @@ function PayoutTrx() {
               />
             )}
 
+            {/* API Keys & Webhooks is hidden in Settings for now, so is this link to it.
             {Boolean(meta?.hasPayoutAccount) && Boolean(meta?.hasLiveKey) && (
               <PrimaryBtn
                 fw={600}
@@ -165,7 +166,7 @@ function PayoutTrx() {
                 loaderProps={{ type: "dots" }}
                 link="/settings?tab=Keys"
               />
-            )}
+            )} */}
           </>
         )}
       </Group>

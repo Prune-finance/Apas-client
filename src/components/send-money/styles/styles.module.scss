@@ -800,12 +800,16 @@
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  border-radius: 1234px;
+  border-radius: 12px; // a pill on one line; a long API message wraps
   background: #fff3f0;
   font-size: 12px;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.2;
   color: #db340b;
+
+  img {
+    flex-shrink: 0;
+  }
 }
 .docBody {
   display: flex;
@@ -2346,3 +2350,6 @@
   background: #f8fbe8;
   color: #344054;
 }
+
+// Phones (Figma 16108:172423 …): kept in its own file
+@import "./mobile";

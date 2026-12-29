@@ -173,6 +173,7 @@ export default function DocumentDetails({
   };
 
   const showUpload = documents.length === 0 || adding;
+  const needsDetails = documents.filter((d) => !isDocumentComplete(d)).length;
 
   return (
     <section
@@ -183,9 +184,19 @@ export default function DocumentDetails({
       <div className={styles.docHead}>
         <div className={styles.docTitleRow}>
           <h2 id="document-title" className={styles.cardTitle}>Document Details</h2>
-          <span className={`${styles.badge} ${styles.badgeRequired}`} data-error={error ? true : undefined}>
+          <span
+            className={`${styles.badge} ${styles.badgeRequired} ${needsDetails ? styles.desktopOnly : ""}`}
+            data-error={error ? true : undefined}
+          >
             Required
           </span>
+          {/* phones: how many files still need their type, number or Save (Figma 16108:180853) */}
+          {needsDetails > 0 && (
+            <span className={`${styles.badge} ${styles.badgeRequired} ${styles.badgeIcon} ${styles.mobileOnly}`}>
+              <Icon name="circle-warning-amber" />
+              {needsDetails} needs details
+            </span>
+          )}
         </div>
         <p className={styles.docHint}>Upload an invoice, contract or purchase order that matches the payment</p>
       </div>

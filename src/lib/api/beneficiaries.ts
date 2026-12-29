@@ -9,9 +9,28 @@ import {
   SavedBeneficiary,
 } from "@/lib/data/beneficiaries/types";
 
-/** GET v2 /beneficiaries/export?date=&endDate=&currency= */
-export const exportBeneficiaries = (config: AxiosRequestConfig) =>
-  sendMoneyApi.get("/beneficiaries/export", config);
+/**
+ * GET v2 /beneficiaries/export?currency=&search=&type=&date=&endDate=
+ * Every filter is optional. Returns the matching beneficiaries as JSON (the
+ * list's shape); the page turns them into the CSV.
+ * `date`: added on or after (YYYY-MM-DD). `endDate`: added before it (exclusive).
+ */
+export async function exportBeneficiaries(filters: {
+  currency?: string | null;
+  search?: string;
+  type?: "INDIVIDUAL" | "COMPANY" | null;
+  date?: string | null;
+  endDate?: string | null;
+}): Promise<SavedBeneficiary[]> {
+  const params: Record<string, string> = {};
+  if (filters.currency) params.currency = filters.currency;
+  if (filters.search?.trim()) params.search = filters.search.trim();
+  if (filters.type) params.type = filters.type;
+  if (filters.date) params.date = filters.date;
+  if (filters.endDate) params.endDate = filters.endDate;
+  const { data } = await sendMoneyApi.get<{ data?: SavedBeneficiary[] }>("/beneficiaries/export", { params });
+  return Array.isArray(data?.data) ? data.data : [];
+}
 
 /**
  * GET v2 /beneficiaries/requirements: the fields each currency's beneficiary needs.

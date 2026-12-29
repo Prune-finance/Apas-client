@@ -196,6 +196,15 @@ export interface UserData {
   privileges?: string[];
   company?: { name: string; id: string };
   companyId?: string;
+  /** /auth/me: the business's plan tier, e.g. { key: "TIER_1", name: "Tier 1" } */
+  tier?: { key: string; name: string } | null;
+  fullName?: string | null;
+  avatarUrl?: string | null;
+  timezone?: string | null;
+  dateFormat?: string | null;
+  twoFactorEnabled?: boolean;
+  /** /auth/me: when the password last changed */
+  passwordChangedAt?: string | null;
   // onboarding-specific fields
   reference?: string;
   businessName?: string;

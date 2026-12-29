@@ -184,6 +184,30 @@ $warning-fg: #b26205;
     background: $warning-bg;
     color: $warning-fg;
   }
+
+  // the backend wouldn't invite this one
+  &[data-refused] {
+    background: #fef3f2;
+    color: #b42318;
+  }
+}
+
+// one line per refused email, when there's more than one
+.refused {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #b42318;
+
+  strong {
+    font-weight: 500;
+    word-break: break-all;
+  }
 }
 
 .hint {

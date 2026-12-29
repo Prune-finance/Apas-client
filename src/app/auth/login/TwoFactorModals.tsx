@@ -39,7 +39,8 @@ interface TwoFactorModalsProps {
 // Modal headings use Eksell Display, like the app's other modals
 const EKSELL = "'EksellDisplay', serif";
 
-const modalStyles = {
+// shared with Settings → Security → Authenticator (components/settings/forms/ChangeAuthenticator)
+export const modalStyles = {
   title: { fontSize: 24, fontWeight: 700, color: "#101828", fontFamily: EKSELL },
   header: { padding: "24px 24px 0" },
   body: { padding: "8px 24px 24px" },
@@ -146,7 +147,7 @@ function ProtectAccountModal({
 }
 
 // ─── Connect Your App (QR Code) ─────────────────────────────────────────────
-function ConnectAppModal({
+export function ConnectAppModal({
   opened,
   onCancel,
   onContinue,
@@ -206,7 +207,7 @@ function ConnectAppModal({
 }
 
 // ─── Confirm Setup ───────────────────────────────────────────────────────────
-function ConfirmSetupModal({
+export function ConfirmSetupModal({
   opened,
   onClose,
   onConfirm,
@@ -267,7 +268,7 @@ function ConfirmSetupModal({
 }
 
 // ─── Save Backup Codes ───────────────────────────────────────────────────────
-function BackupCodesModal({
+export function BackupCodesModal({
   opened,
   onContinue,
   codes,
@@ -368,14 +369,16 @@ function BackupCodesModal({
 }
 
 // ─── You're Secured ──────────────────────────────────────────────────────────
-function SecuredModal({
+export function SecuredModal({
   opened,
   onOkay,
   loading,
+  message = "2FA is now active. Next time you log in, we'll ask for your code.",
 }: {
   opened: boolean;
   onOkay: () => void;
   loading: boolean;
+  message?: string;
 }) {
   return (
     <Modal
@@ -391,7 +394,7 @@ function SecuredModal({
       closeOnEscape={!loading}
     >
       <Text fz={14} c="var(--prune-text-gray-500)" mb={32}>
-        2FA is now active. Next time you log in, we&apos;ll ask for your code.
+        {message}
       </Text>
       <Flex justify="flex-end">
         <PrimaryBtn

@@ -81,7 +81,8 @@ function TeamAndRoles() {
 
   const { members, meta, loading, error: teamError, reload, replace } = useTeam();
   const { byKey: roles } = useTeamRoles();
-  const rulesState = useApprovalRules();
+  // GET /team/approval-rules only once the Roles tab is opened
+  const rulesState = useApprovalRules(tab === "roles");
   const rulesData = rulesState.data;
   const rules: ApprovalRules = useMemo(() => (rulesData ? rulesFromApi(rulesData) : DEFAULT_RULES), [rulesData]);
 

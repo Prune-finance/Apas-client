@@ -32,7 +32,8 @@
 // ─── Overview cards ───
 .cards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  // All, Pending, Processing, Completed, Needs attention
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
   margin-top: 24px;
 }
@@ -318,10 +319,13 @@
 .pagination { margin-top: 8px; }
 
 @media (max-width: 75em) {
-  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 48em) {
   .cards { grid-template-columns: 1fr; }
   .pills { gap: 8px; }
   .exportBtn { width: 100%; }
+  // Refresh and Export CSV share the row
+  .toolbarActions { width: 100%; }
+  .toolbarActions > * { flex: 1 1 0; }
 }

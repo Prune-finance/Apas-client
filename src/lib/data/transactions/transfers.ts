@@ -4,13 +4,15 @@ import type { Transfer } from "@/lib/data/send-money/types";
 import type { TransactionType } from "@/lib/hooks/transactions.types";
 import type { Tone } from "./status";
 
-/** The status each pill asks the API for (it takes one status at a time) */
-export const PILL_STATUS: Record<"PENDING" | "PROCESSING" | "COMPLETED" | "FAILED", TransferStatus> = {
-  PENDING: "AWAITING_PAYMENT",
-  PROCESSING: "PROCESSING",
-  COMPLETED: "COMPLETED",
-  FAILED: "FAILED",
-};
+/** The tabs over the table (Figma: All, Saved, Pending, Processing, Completed, Failed) and the status each asks for */
+export const TRANSFER_PILLS = [
+  { key: "SAVED", label: "Saved", status: "DRAFT" },
+  { key: "PENDING", label: "Pending", status: "AWAITING_PAYMENT" },
+  { key: "PROCESSING", label: "Processing", status: "PROCESSING" },
+  { key: "COMPLETED", label: "Completed", status: "COMPLETED" },
+  { key: "FAILED", label: "Failed", status: "FAILED" },
+] as const satisfies readonly { key: string; label: string; status: TransferStatus }[];
+export type TransferPill = (typeof TRANSFER_PILLS)[number]["key"];
 
 /** "Needs attention": the payer has something to do, or it failed */
 export const ATTENTION_STATUSES: TransferStatus[] = ["ACTION_REQUIRED", "PAYMENT_EXPIRED", "FAILED"];

@@ -145,7 +145,7 @@ export function SendMoneyCalculator({ canSend }: { canSend: boolean }) {
                 ref={sendFit}
                 id="dash-send-amount"
                 inputMode="decimal"
-                placeholder="0.00"
+                placeholder="0"
                 value={amount}
                 onChange={(e) => {
                   const v = e.target.value.replace(/[^\d.]/g, "");

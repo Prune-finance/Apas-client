@@ -25,6 +25,34 @@ import list from "@/components/beneficiaries/styles/list.module.scss";
 import styles from "@/components/team/styles/team.module.scss";
 
 const TABLE_HEAD = ["Member", "Role", "Status", "Last active", "Action"];
+// Member gets the most room: an email can be long
+const COLUMN_WIDTHS = ["36%", "15%", "15%", "18%", "16%"];
+
+// two letters for the avatar: from the name, else the email's first part
+// ("marcia.cole13@…" → "MC"), as on the Transactions table
+const initials = (name: string | null, email: string) =>
+  (name?.trim() || email.split("@")[0])
+    .split(/[\s._+-]+/)
+    .filter((w) => /[a-z0-9]/i.test(w))
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("") || "?";
+
+/** Their photo (avatarUrl), else their initials; a photo that won't load falls back too. */
+function MemberAvatar({ member }: { member: TeamMember }) {
+  const [failed, setFailed] = useState(false);
+  const src = member.avatarUrl && !failed ? member.avatarUrl : null;
+  return (
+    <span className={styles.avatar} aria-hidden="true">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a signed S3 link, not a static asset
+        <img src={src} alt="" onError={() => setFailed(true)} />
+      ) : (
+        initials(memberName(member), member.email)
+      )}
+    </span>
+  );
+}
 
 type Props = {
   rows: TeamMember[];
@@ -78,12 +106,15 @@ export default function TeamTable({
     return (
       <TableTr key={u.id} data-active={menuFor === u.id || undefined}>
         <TableTd className={dim}>
-          <span className={styles.memberText}>
-            <span className={styles.memberName}>
-              <strong>{name}</strong>
-              {isMe && <span className={styles.you}>You</span>}
+          <span className={styles.member}>
+            <MemberAvatar key={u.avatarUrl ?? ""} member={u} />
+            <span className={styles.memberText}>
+              <span className={styles.memberName}>
+                <strong>{name}</strong>
+                {isMe && <span className={styles.you}>You</span>}
+              </span>
+              {name !== u.email && <span>{u.email}</span>}
             </span>
-            {name !== u.email && <span>{u.email}</span>}
           </span>
         </TableTd>
 
@@ -215,6 +246,7 @@ export default function TeamTable({
     <>
       <TableComponent
         head={TABLE_HEAD}
+        columnWidths={COLUMN_WIDTHS}
         rows={tableRows}
         loading={loading}
         className={`${list.table} ${styles.teamTable}`}

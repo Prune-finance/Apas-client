@@ -191,9 +191,10 @@
   }
 }
 
+// the party cards share the row: 1, 2 or 3 across, whichever are shown
 .parties {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--parties, 3), minmax(0, 1fr));
   gap: 24px;
 }
 
@@ -234,7 +235,9 @@
   .statusCard { flex-basis: auto; order: 2; }
 }
 @media (max-width: 768px) {
+  // stacked, each party card is full width: its fields go across
   .parties { grid-template-columns: minmax(0, 1fr); }
+  .parties .fields[data-columns="1"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   .hero { padding: 20px 16px; }
@@ -248,5 +251,8 @@
   .actions > :first-child { flex-basis: 100%; }
   .grid, .actions { margin-top: 24px; }
   .card { padding: 16px; }
-  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fields,
+  .parties .fields[data-columns="1"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  // a long unbroken value (IBAN, transaction ID) gets the whole row
+  .field[data-long] { grid-column: 1 / -1; }
 }

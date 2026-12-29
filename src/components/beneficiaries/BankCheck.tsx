@@ -13,10 +13,13 @@ export function bankFieldExtras(
   check: BankCheckState,
   key: AccountKey,
   formError: ReactNode,
-): { error?: ReactNode; rightSection?: ReactNode } {
-  const extras: { error?: ReactNode; rightSection?: ReactNode } = {};
+): { error?: ReactNode; rightSection?: ReactNode; disabled?: boolean } {
+  const extras: { error?: ReactNode; rightSection?: ReactNode; disabled?: boolean } = {};
   const apiError = check.fieldErrors[key];
   if (!formError && apiError) extras.error = apiError;
+  // the check found the bank: its name is filled in and can't be changed
+  // (editing the details that found it runs the check again and frees it)
+  if (key === "bankName" && check.status === "valid" && check.bank?.name?.trim()) extras.disabled = true;
   if (check.scheme && BANK_TRIGGER[check.scheme] === key) {
     if (check.status === "validating")
       extras.rightSection = <Loader size={14} color="#97ad05" />;

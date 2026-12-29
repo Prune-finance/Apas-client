@@ -1105,15 +1105,6 @@ $gray-50: #f9fafb;
   }
 }
 
-// no transactions (or an error): a line beside the grey ring
-.countNote {
-  margin: 0;
-  padding: 16px 0;
-  font-size: 14px;
-  line-height: 1.4;
-  color: $muted;
-}
-
 /* ---------- 5. Transaction Volume ---------- */
 .volumeCard {
   display: flex;

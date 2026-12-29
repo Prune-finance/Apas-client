@@ -79,13 +79,19 @@ export function useTeamRoles() {
   return { roles, byKey, loading };
 }
 
-/** GET /team/approval-rules; `set` takes the PUT's answer. */
-export function useApprovalRules() {
+/**
+ * GET /team/approval-rules; `set` takes the PUT's answer. Nothing is called
+ * until `enabled` (the Roles tab is opened); before that, `reload` does nothing:
+ * the first load will be fresh anyway.
+ */
+export function useApprovalRules(enabled = true) {
   const [data, setData] = useState<ApprovalRulesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  const started = useRef(false);
 
   const load = useCallback(async () => {
+    started.current = true;
     setLoading(true);
     try {
       setData(await fetchApprovalRules());
@@ -98,10 +104,14 @@ export function useApprovalRules() {
   }, []);
 
   useEffect(() => {
-    load();
+    if (enabled && !started.current) load();
+  }, [enabled, load]);
+
+  const reload = useCallback(() => {
+    if (started.current) load();
   }, [load]);
 
-  return { data, loading, error, reload: load, set: setData };
+  return { data, loading, error, reload, set: setData };
 }
 
 /**

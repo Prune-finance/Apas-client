@@ -162,12 +162,12 @@ export default function AmountCard({
         </div>
         <div className={styles.quoteItem}>
           <span className={styles.quoteLabel}>Transfer fee</span>
-          <span className={styles.quoteValue}>{quote ? `${money(quote.fee)} ${quote.feeCurrency}` : "—"}</span>
+          <span className={styles.quoteValue}>{quote ? `${money(quote.fee)} ${quote.feeCurrency}` : "0"}</span>
         </div>
         <div className={styles.quoteItem}>
           <span className={styles.quoteLabel}>Total debit</span>
           <span className={styles.quoteValue}>
-            {quote ? `${money(quote.totalDebit)} ${sendCurrency}` : "—"}
+            {quote ? `${money(quote.totalDebit)} ${sendCurrency}` : "0"}
           </span>
         </div>
       </div>

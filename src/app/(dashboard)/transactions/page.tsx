@@ -18,15 +18,18 @@ import { useReceiptDownload } from "@/lib/hooks/receipt-download";
 import useNotification from "@/lib/hooks/notification";
 import { apiErrorMessage } from "@/lib/api/errors";
 import { fetchTransfers } from "@/lib/api/send-money";
-import { STATUS, STATUS_PILLS } from "@/lib/data/transactions/status";
-import { downloadTransfersCsv, PILL_STATUS } from "@/lib/data/transactions/transfers";
+import { ATTENTION_STATUSES, downloadTransfersCsv, TRANSFER_PILLS, TransferPill } from "@/lib/data/transactions/transfers";
 import type { Transfer } from "@/lib/data/send-money/types";
 
 import { useTransfers } from "@/lib/hooks/transactions/useTransfers";
+import { useTransferCounts } from "@/lib/hooks/transactions/useTransferCounts";
 import styles from "@/components/transactions/styles/page.module.scss";
 import TransactionsTable from "@/components/transactions/tables/TransactionsTable";
 
-type Pill = (typeof STATUS_PILLS)[number];
+type Pill = TransferPill;
+
+// every status the cards and tabs count: the tabs' own, and the "Needs attention" ones
+const COUNTED = Array.from(new Set([...TRANSFER_PILLS.map((p) => p.status), ...ATTENTION_STATUSES]));
 
 // GET /send-money/transfers takes a status, page and limit only, so the
 // search box and the Filter panel (currency, dates) are off until it does.
@@ -37,24 +40,19 @@ function Transactions() {
   const [active, setActive] = useState(1);
   const [limit, setLimit] = useState<string | null>("10");
 
-  // Only the selected tab's list is called (GET /send-money/transfers?status=).
-  // Its total is kept for the tab and its card; tabs not opened yet show "–".
-  const status = pill ? PILL_STATUS[pill] : undefined;
-  const { transfers, total, transactions, pages, loading, error, revalidate } = useTransfers({ status, page: active, limit: Number(limit ?? 10) });
-  const [totals, setTotals] = useState<Partial<Record<Pill | "ALL", number>>>({});
-  const [thisMonth, setThisMonth] = useState<number | null>(null);
-  useEffect(() => {
-    if (loading || error) return;
-    const key = pill ?? "ALL";
-    const count = total ?? (active === 1 && transfers.length < Number(limit ?? 10) ? transfers.length : null);
-    if (count != null) setTotals((t) => ({ ...t, [key]: count }));
-    // "This month" is only known when the whole list is on this page
-    if (!pill && count != null && transfers.length >= count) {
-      const start = dayjs().startOf("month");
-      setThisMonth(transfers.filter((x) => !dayjs(x.createdAt).isBefore(start)).length);
-    }
-  }, [loading, error, pill, total, transfers, active, limit]);
-  const refresh = () => revalidate();
+  // The table: the selected tab's list (GET /send-money/transfers?status=, a page at a time)
+  const status = pill ? TRANSFER_PILLS.find((p) => p.key === pill)?.status : undefined;
+  const { transactions, pages, loading, error, revalidate } = useTransfers({ status, page: active, limit: Number(limit ?? 10) });
+  // The cards and tabs: every status's count, all loaded on arrival and on Refresh
+  const [countsKey, setCountsKey] = useState(0);
+  const { counts, thisMonth } = useTransferCounts(COUNTED, countsKey);
+  const refresh = () => {
+    revalidate();
+    setCountsKey((n) => n + 1);
+  };
+  const attention = ATTENTION_STATUSES.some((s) => counts[s] != null)
+    ? ATTENTION_STATUSES.reduce((sum, s) => sum + (counts[s] ?? 0), 0)
+    : undefined;
 
   // each pill calls the list with its status, from page 1
   const setStatus = (next: Pill | null) => {
@@ -100,16 +98,13 @@ function Transactions() {
     }
   };
 
-  const cards: { label: string; value?: number; note: string; attention?: boolean }[] = [
-    { label: "All transactions", value: totals.ALL, note: `This month: ${thisMonth ?? "–"}` },
-    { label: "Pending", value: totals.PENDING, note: "Awaiting payment" },
-    { label: "Processing", value: totals.PROCESSING, note: "In progress" },
-    {
-      label: "Needs attention",
-      value: totals.FAILED,
-      note: "Failed",
-      attention: true,
-    },
+  // Figma: All, Pending, Processing, Completed, Needs attention
+  const cards: { label: string; value?: number | null; note: string; attention?: boolean }[] = [
+    { label: "All transactions", value: counts.ALL, note: `This month: ${thisMonth ?? 0}` },
+    { label: "Pending", value: counts.AWAITING_PAYMENT, note: "Awaiting payment" },
+    { label: "Processing", value: counts.PROCESSING, note: "In progress" },
+    { label: "Completed", value: counts.COMPLETED, note: "Receipts ready" },
+    { label: "Needs attention", value: attention, note: "Failed · Action required · Expired", attention: true },
   ];
 
   const filtered = !!pill;
@@ -126,7 +121,7 @@ function Transactions() {
         {cards.map((c) => (
           <div key={c.label} className={styles.card} data-attention={c.attention || undefined}>
             <span className={styles.cardLabel}>{c.label}</span>
-            <span className={styles.cardValue}>{c.value != null ? c.value.toLocaleString() : "–"}</span>
+            <span className={styles.cardValue}>{(c.value ?? 0).toLocaleString()}</span>
             <span className={styles.cardLabel}>{c.note}</span>
           </div>
         ))}
@@ -143,19 +138,19 @@ function Transactions() {
             data-active={!pill || undefined}
             onClick={() => setStatus(null)}
           >
-            All <span className={styles.pillCount}>{totals.ALL ?? "–"}</span>
+            All <span className={styles.pillCount}>{counts.ALL ?? 0}</span>
           </button>
-          {STATUS_PILLS.map((s) => (
+          {TRANSFER_PILLS.map((p) => (
             <button
-              key={s}
+              key={p.key}
               type="button"
               role="tab"
-              aria-selected={pill === s}
+              aria-selected={pill === p.key}
               className={styles.pill}
-              data-active={pill === s || undefined}
-              onClick={() => setStatus(pill === s ? null : s)}
+              data-active={pill === p.key || undefined}
+              onClick={() => setStatus(pill === p.key ? null : p.key)}
             >
-              {STATUS[s].label} <span className={styles.pillCount}>{totals[s] ?? "–"}</span>
+              {p.label} <span className={styles.pillCount}>{counts[p.status] ?? 0}</span>
             </button>
           ))}
         </div>

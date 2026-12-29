@@ -9,7 +9,7 @@ import type { Transfer } from "@/lib/data/send-money/types";
 export const STATUS_POLL_MS = 20_000;
 
 /** Checking stops at these: COMPLETED is the last step; the others end the transfer. */
-const FINAL_STATUSES = ["COMPLETED", "FAILED", "CANCELLED", "REFUNDED"];
+export const FINAL_STATUSES = ["COMPLETED", "FAILED", "CANCELLED", "REFUNDED"];
 
 /**
  * While the Payment status screen is open: GET /send-money/transfers/:id now

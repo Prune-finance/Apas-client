@@ -36,7 +36,7 @@ export default function ChooseBankModal({
 }: {
   opened: boolean;
   onClose: () => void;
-  /** with the chosen bank: the page submits the transfer */
+  /** with the chosen bank: the page asks for the PIN, then submits the transfer */
   onContinue: (bank: CollectionBank) => void;
   /** the sending currency and draft: passed to GET /send-money/collection-banks */
   currency: string;

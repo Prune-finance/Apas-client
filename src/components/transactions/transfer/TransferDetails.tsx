@@ -2,6 +2,7 @@
 
 // Figma: Transaction details (15791:300513)
 
+import { FINAL_STATUSES } from "@/lib/hooks/send-money/useTransferStatus";
 import { useRef, useState } from "react";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { TransactionReceipt } from "@/ui/components/TransactionReceipt";
@@ -28,12 +29,16 @@ import type { Transfer } from "@/lib/data/send-money/types";
 import pageStyles from "@/components/transactions/styles/page.module.scss";
 import styles from "@/components/transactions/styles/transfer.module.scss";
 
-/** Label over value; "Not provided" (or "—" for what hasn't happened yet) in grey when there's none */
-function Fields({ fields, columns = 3, empty = "Not provided" }: { fields: Field[]; columns?: 1 | 3; empty?: string }) {
+// a word too long to wrap nicely (an IBAN, an ID): on phones its field gets the whole row
+const unbreakable = (value: string) => value.split(/\s+/).some((w) => w.length > 16);
+
+/** Label over value. Empty fields are left out, unless `empty` is given ("—" for what hasn't happened yet). */
+function Fields({ fields, columns = 3, empty }: { fields: Field[]; columns?: 1 | 3; empty?: string }) {
+  const shown = empty ? fields : fields.filter((f) => f.value);
   return (
     <dl className={styles.fields} data-columns={columns}>
-      {fields.map((f) => (
-        <div key={f.label} className={styles.field} data-wide={f.wide || undefined}>
+      {shown.map((f) => (
+        <div key={f.label} className={styles.field} data-wide={f.wide || undefined} data-long={unbreakable(f.value) || undefined}>
           <dt>{f.label}</dt>
           <dd data-empty={!f.value || undefined}>{f.value || empty}</dd>
         </div>
@@ -57,6 +62,9 @@ function Card({ title, action, children }: { title: string; action?: React.React
 export default function TransferDetails({ transfer, onUpdate }: { transfer: Transfer; onUpdate: (t: Transfer) => void }) {
   const { handleError, handleSuccess } = useNotification();
   const status = statusOf(transfer.status);
+  const finished = FINAL_STATUSES.includes(transfer.status.toUpperCase());
+  // a party card shows only when something in it was given
+  const parties = partiesOf(transfer).filter((p) => p.fields.some((f) => f.value));
   const amounts = amountsOf(transfer);
   const name = transfer.beneficiary?.accountName || "the beneficiary";
   const done = transfer.status.toUpperCase() === "COMPLETED";
@@ -118,20 +126,22 @@ export default function TransferDetails({ transfer, onUpdate }: { transfer: Tran
         </div>
       </section>
 
-      {/* Actions */}
-      <div className={styles.actions}>
-        <PrimaryBtn
-          text="Download receipt"
-          action={downloadReceipt}
-          loading={downloadingReceipt}
-          fw={500}
-          h={46}
-          px={32}
-          c="#344054"
-        />
-        <SecondaryBtn text="Repeat" link={repeatLink(transfer)} variant="filled" color="#f2f4f7" fw={500} h={48} px={32} className={styles.mutedBtn} />
-        <SecondaryBtn text="Share" action={share} variant="filled" color="#f2f4f7" fw={500} h={48} px={32} className={`${styles.mutedBtn} ${styles.shareBtn}`} />
-      </div>
+      {/* Actions: receipt, repeat and share only once the transfer has finished */}
+      {finished && (
+        <div className={styles.actions}>
+          <PrimaryBtn
+            text="Download receipt"
+            action={downloadReceipt}
+            loading={downloadingReceipt}
+            fw={500}
+            h={46}
+            px={32}
+            c="#344054"
+          />
+          <SecondaryBtn text="Repeat" link={repeatLink(transfer)} variant="filled" color="#f2f4f7" fw={500} h={48} px={32} className={styles.mutedBtn} />
+          <SecondaryBtn text="Share" action={share} variant="filled" color="#f2f4f7" fw={500} h={48} px={32} className={`${styles.mutedBtn} ${styles.shareBtn}`} />
+        </div>
+      )}
 
       <div className={styles.grid}>
         <div className={styles.main}>
@@ -152,13 +162,14 @@ export default function TransferDetails({ transfer, onUpdate }: { transfer: Tran
             <Fields fields={beneficiaryOf(transfer)} />
           </Card>
 
-          <div className={styles.parties}>
-            {partiesOf(transfer).map((p) => (
+          {parties.length > 0 && <div className={styles.parties} style={{ "--parties": parties.length } as React.CSSProperties}>
+            {parties.map((p) => (
               <Card key={p.title} title={p.title}>
-                <Fields fields={p.fields} columns={1} />
+                {/* alone, the card is full width: its fields go across like the Beneficiary's */}
+                <Fields fields={p.fields} columns={parties.length === 1 ? 3 : 1} />
               </Card>
             ))}
-          </div>
+          </div>}
         </div>
 
         <aside className={`${styles.card} ${styles.statusCard}`}>

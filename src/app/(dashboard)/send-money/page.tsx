@@ -6,10 +6,7 @@ import { useForm } from "@mantine/form";
 
 import { PrimaryBtn } from "@/ui/components/Buttons";
 import { Icon } from "@/components/send-money/Icon";
-import DocumentDetails, {
-  isDocumentComplete,
-  PaymentDocument,
-} from "@/components/send-money/DocumentDetails";
+import DocumentDetails, { isDocumentComplete, PaymentDocument } from "@/components/send-money/DocumentDetails";
 import useNotification from "@/lib/hooks/notification";
 // Bank check: POST /accounts/validate/dashboard (EUR IBAN, GBP account + sort code, USD SWIFT + account/IBAN)
 import { useBeneficiaryBank } from "@/lib/hooks/beneficiaries/useBeneficiaryBank";
@@ -36,6 +33,7 @@ import { useSendMoneyRate } from "@/lib/hooks/send-money/useSendMoneyRate";
 import { useTransferDraft } from "@/lib/hooks/send-money/useTransferDraft";
 import { useLinkedBeneficiary } from "@/lib/hooks/send-money/useLinkedBeneficiary";
 import { useTransferStatus } from "@/lib/hooks/send-money/useTransferStatus";
+import { useSendLimit } from "@/lib/hooks/send-money/useSendLimit";
 import { uploadSendMoneyDocument, deleteSendMoneyDocument } from "@/lib/api/send-money";
 import { parseError } from "@/lib/actions/auth";
 import ReviewAndPay, { ReviewData } from "@/components/send-money/ReviewAndPay";
@@ -216,12 +214,13 @@ function SendMoney() {
   // POST /send-money/transfers: the saved draft
   const { draft, setDraft, save: saveTransfer, clear: clearDraft } = useTransferDraft(documents, setDocuments);
   const [savingDraft, setSavingDraft] = useState(false);
-  // POST /send-money/transfers/:id/submit (bank + PIN); /virtual-account once that account expired
+  // POST /send-money/transfers/:id/submit (bank, then PIN); /virtual-account once that account expired
   const [submittingTransfer, setSubmittingTransfer] = useState(false);
   const submittingRef = useRef(false);
   const [bankError, setBankError] = useState<string | null>(null);
-  // the authorisation PIN, kept for the payment request once the API exists
-  const [authPin, setAuthPin] = useState<string | null>(null);
+  // the bank picked in Choose bank, submitted with the PIN; pinTry reopens the PIN modal fresh
+  const [chosenBank, setChosenBank] = useState<CollectionBank | null>(null);
+  const [pinTry, setPinTry] = useState(0);
   const [bankOpen, setBankOpen] = useState(false);
   const [depositBank, setDepositBank] = useState<CollectionBank | null>(null);
   const [proof, setProof] = useState<File | null>(null);
@@ -344,17 +343,17 @@ function SendMoney() {
   const receiveAmount =
     typedSide === "receive" ? Number(receiveInput) || 0 : quote?.receiveAmount ?? 0;
   const minReceive = minReceiveFor(receiveCurrency);
+  // GET /v2/settings/limits: per transfer, left today and this month, when "You send" is the limits' currency
+  const { limitError, reload: reloadLimits } = useSendLimit();
   const amountError = !amount
     ? submitted && rateReady
       ? "Enter the amount you want to send"
       : null
-    : !limits
-    ? null
-    : limits.min != null && amount < limits.min
+    : limits?.min != null && amount < limits.min
       ? `Minimum is ${money(limits.min)} ${sendCurrency}`
-      : limits.max != null && amount > limits.max
+      : limits?.max != null && amount > limits.max
         ? `Maximum is ${money(limits.max)} ${sendCurrency}`
-        : null;
+        : limitError(amount, sendCurrency);
   // the recipient must get at least the minimum for the "to" currency
   const receiveError =
     amount && minReceive != null && receiveAmount > 0 && receiveAmount < minReceive
@@ -554,10 +553,11 @@ function SendMoney() {
     }
   };
 
-  // Continue → save the draft → Authorise Transaction (PIN) → Choose bank
+  // Continue → save the draft → Choose bank → Authorise Transaction (PIN) → submit
+  const openBankChoice = () => (setBankError(null), setBankOpen(true));
   const handleContinue = async () => {
     if (savingDraft || !readyToSave()) return;
-    if (await saveDraft()) setAuthOpen(true);
+    if (await saveDraft()) openBankChoice();
   };
 
   const handleSaveForLater = async () => {
@@ -566,51 +566,49 @@ function SendMoney() {
     if (saved) handleSuccess("Draft saved", `Saved as ${saved.reference}. You can continue later.`);
   };
 
-  // PIN entered: choose the bank next. The PIN is checked by the submit.
-  const handleAuthorize = (pin: string) => {
-    setAuthPin(pin);
-    setAuthOpen(false);
-    setBankError(null);
-    setBankOpen(true);
+  // bank chosen: the PIN next
+  const handleBankChosen = (bank: CollectionBank) => {
+    setChosenBank(bank);
+    setBankOpen(false);
+    setAuthOpen(true);
   };
 
   /**
-   * Final submit with the chosen bank and the PIN: POST /transfers/:id/submit,
-   * or /virtual-account when the last account expired ("Generate new virtual
+   * PIN entered: POST /transfers/:id/submit with the chosen bank and the PIN, or
+   * /virtual-account when the last account expired ("Generate new virtual
    * account"), then on to Review and Pay with what the API returns.
    */
-  const handleBankContinue = async (bank: CollectionBank) => {
-    if (!draft || !authPin) {
-      // shouldn't happen: both come before this modal
-      setBankOpen(false);
-      setAuthOpen(true);
+  const handleAuthorize = async (pin: string) => {
+    if (!draft || !chosenBank) {
+      // shouldn't happen: both come before the PIN
+      setAuthOpen(false);
+      openBankChoice();
       return;
     }
     // one submit at a time: a second click before the button disables is ignored
     if (submittingRef.current) return;
     submittingRef.current = true;
     setSubmittingTransfer(true);
-    setBankError(null);
     try {
       const expired = accountExpired || draft.status === "PAYMENT_EXPIRED";
-      const transfer = await openPaymentAccount(draft.id, { collectionBankId: bank.id, pin: authPin }, { expired });
+      const transfer = await openPaymentAccount(draft.id, { collectionBankId: chosenBank.id, pin }, { expired });
       setDraft(transfer);
       setAccountExpired(false);
-      setDepositBank(bank);
-      setAuthPin(null);
-      setBankOpen(false);
+      setDepositBank(chosenBank);
+      setAuthOpen(false);
       setActive(1);
       window.scrollTo({ top: 0 });
     } catch (err) {
       const message = apiErrorMessage(err, "Couldn't submit the transfer");
-      if (/pin/i.test(message)) {
-        // wrong or locked PIN: back to the PIN modal (it shows attempts left)
-        setAuthPin(null);
-        setBankOpen(false);
+      if (/pin/i.test(message)) {
+        // wrong or locked PIN: the PIN modal again, fresh (it shows attempts left)
         handleError("Couldn't authorise the transfer", message);
-        setAuthOpen(true);
+        setPinTry((n) => n + 1);
       } else {
+        // anything else: back to Choose bank, which shows the message
+        setAuthOpen(false);
         setBankError(message);
+        setBankOpen(true);
       }
     } finally {
       submittingRef.current = false;
@@ -722,7 +720,8 @@ function SendMoney() {
   };
 
   const startOver = () => {
-    setAuthPin(null);
+    reloadLimits(); // the payment just made counts towards today's limit
+    setChosenBank(null);
     clearDraft();
     form.reset();
     setSendAmount("");
@@ -801,7 +800,7 @@ function SendMoney() {
         <ReviewAndPay
           key={draft?.updatedAt} // a new account restarts the countdown
           data={reviewData()}
-          onGenerateNewAccount={() => setAuthOpen(true)}
+          onGenerateNewAccount={openBankChoice}
           proof={proof}
           onProof={attachProof}
           proofUpload={proofUpload}
@@ -967,9 +966,11 @@ function SendMoney() {
       )}
 
       <AuthorizeModal
+        key={pinTry}
         opened={authOpen}
         onClose={() => setAuthOpen(false)}
         onAuthorize={handleAuthorize}
+        loading={submittingTransfer}
       />
 
       <SavedBeneficiariesModal
@@ -983,10 +984,9 @@ function SendMoney() {
       <ChooseBankModal
         opened={bankOpen}
         onClose={() => setBankOpen(false)}
-        onContinue={handleBankContinue}
+        onContinue={handleBankChosen}
         currency={sendCurrency ?? ""}
         transferId={draft?.id}
-        submitting={submittingTransfer}
         error={bankError}
       />
     </main>

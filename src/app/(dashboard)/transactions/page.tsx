@@ -4,7 +4,8 @@
 // by the shared Filter panel; everything else follows the design.
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Box, Loader, Skeleton } from "@mantine/core";
+import { Box, Loader } from "@mantine/core";
+import { useRouter } from "next/navigation";
 import { IconArrowUpRight, IconRefresh } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { SecondaryBtn } from "@/ui/components/Buttons";
@@ -17,13 +18,11 @@ import { useReceiptDownload } from "@/lib/hooks/receipt-download";
 import useNotification from "@/lib/hooks/notification";
 import { apiErrorMessage } from "@/lib/api/errors";
 import { fetchTransfers } from "@/lib/api/send-money";
-import Transaction from "@/lib/store/transaction";
-import { TransferDrawer } from "@/components/transactions/TransferDrawer";
 import { STATUS, STATUS_PILLS } from "@/lib/data/transactions/status";
 import { downloadTransfersCsv, PILL_STATUS } from "@/lib/data/transactions/transfers";
 import type { Transfer } from "@/lib/data/send-money/types";
 
-import { useTransferCounts, useTransfers } from "@/lib/hooks/transactions/useTransfers";
+import { useTransfers } from "@/lib/hooks/transactions/useTransfers";
 import styles from "@/components/transactions/styles/page.module.scss";
 import TransactionsTable from "@/components/transactions/tables/TransactionsTable";
 
@@ -37,15 +36,25 @@ function Transactions() {
   const [pill, setPill] = useState<Pill | null>(null);
   const [active, setActive] = useState(1);
   const [limit, setLimit] = useState<string | null>("10");
-  const [reload, setReload] = useState(0);
 
+  // Only the selected tab's list is called (GET /send-money/transfers?status=).
+  // Its total is kept for the tab and its card; tabs not opened yet show "–".
   const status = pill ? PILL_STATUS[pill] : undefined;
-  const { transactions, pages, loading, error, revalidate } = useTransfers({ status, page: active, limit: Number(limit ?? 10) });
-  const { counts, loading: countsLoading } = useTransferCounts(reload);
-  const refresh = () => {
-    revalidate();
-    setReload((n) => n + 1);
-  };
+  const { transfers, total, transactions, pages, loading, error, revalidate } = useTransfers({ status, page: active, limit: Number(limit ?? 10) });
+  const [totals, setTotals] = useState<Partial<Record<Pill | "ALL", number>>>({});
+  const [thisMonth, setThisMonth] = useState<number | null>(null);
+  useEffect(() => {
+    if (loading || error) return;
+    const key = pill ?? "ALL";
+    const count = total ?? (active === 1 && transfers.length < Number(limit ?? 10) ? transfers.length : null);
+    if (count != null) setTotals((t) => ({ ...t, [key]: count }));
+    // "This month" is only known when the whole list is on this page
+    if (!pill && count != null && transfers.length >= count) {
+      const start = dayjs().startOf("month");
+      setThisMonth(transfers.filter((x) => !dayjs(x.createdAt).isBefore(start)).length);
+    }
+  }, [loading, error, pill, total, transfers, active, limit]);
+  const refresh = () => revalidate();
 
   // each pill calls the list with its status, from page 1
   const setStatus = (next: Pill | null) => {
@@ -53,8 +62,9 @@ function Transactions() {
     setActive(1);
   };
 
-  // Row → the transaction drawer (same as before)
-  const { opened, close, data, open, setData } = Transaction();
+  // Row → its details page (GET /send-money/transfers/:id)
+  const router = useRouter();
+  const openTransfer = (t: TransactionType) => router.push(`/transactions/transfers/${t.id}`);
 
   // Receipt: drawn off-screen for the row, then saved as a PDF
   const [receiptFor, setReceiptFor] = useState<TransactionType | null>(null);
@@ -91,13 +101,13 @@ function Transactions() {
   };
 
   const cards: { label: string; value?: number; note: string; attention?: boolean }[] = [
-    { label: "All transactions", value: counts?.all, note: `This month: ${counts?.thisMonth ?? 0}` },
-    { label: "Pending", value: counts?.PENDING, note: "Awaiting payment" },
-    { label: "Processing", value: counts?.PROCESSING, note: "In progress" },
+    { label: "All transactions", value: totals.ALL, note: `This month: ${thisMonth ?? "–"}` },
+    { label: "Pending", value: totals.PENDING, note: "Awaiting payment" },
+    { label: "Processing", value: totals.PROCESSING, note: "In progress" },
     {
       label: "Needs attention",
-      value: counts?.needsAttention,
-      note: "Action required · Expired · Failed",
+      value: totals.FAILED,
+      note: "Failed",
       attention: true,
     },
   ];
@@ -116,11 +126,7 @@ function Transactions() {
         {cards.map((c) => (
           <div key={c.label} className={styles.card} data-attention={c.attention || undefined}>
             <span className={styles.cardLabel}>{c.label}</span>
-            {countsLoading && !counts ? (
-              <Skeleton h={29} w={56} />
-            ) : (
-              <span className={styles.cardValue}>{(c.value ?? 0).toLocaleString()}</span>
-            )}
+            <span className={styles.cardValue}>{c.value != null ? c.value.toLocaleString() : "–"}</span>
             <span className={styles.cardLabel}>{c.note}</span>
           </div>
         ))}
@@ -137,7 +143,7 @@ function Transactions() {
             data-active={!pill || undefined}
             onClick={() => setStatus(null)}
           >
-            All <span className={styles.pillCount}>{counts?.all ?? "–"}</span>
+            All <span className={styles.pillCount}>{totals.ALL ?? "–"}</span>
           </button>
           {STATUS_PILLS.map((s) => (
             <button
@@ -149,7 +155,7 @@ function Transactions() {
               data-active={pill === s || undefined}
               onClick={() => setStatus(pill === s ? null : s)}
             >
-              {STATUS[s].label} <span className={styles.pillCount}>{counts?.[s] ?? "–"}</span>
+              {STATUS[s].label} <span className={styles.pillCount}>{totals[s] ?? "–"}</span>
             </button>
           ))}
         </div>
@@ -165,7 +171,7 @@ function Transactions() {
       {error && !loading && <p className={styles.loadError} role="alert">{error}</p>}
 
       <div className={styles.tableWrap}>
-        <TransactionsTable transactions={transactions} loading={loading} filtered={filtered} setData={setData} open={open} receiptFor={receiptFor} setReceiptFor={setReceiptFor} />
+        <TransactionsTable transactions={transactions} loading={loading} filtered={filtered} setData={openTransfer} open={() => undefined} receiptFor={receiptFor} setReceiptFor={setReceiptFor} />
       </div>
 
       <div className={styles.pagination}>
@@ -181,8 +187,6 @@ function Transactions() {
         />
       </div>
 
-      {/* GET /send-money/transfers/:id for the row */}
-      <TransferDrawer row={data} opened={opened} close={close} />
 
       {/* the receipt being downloaded, off-screen */}
       {receiptFor && (

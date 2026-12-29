@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import dayjs from "dayjs";
 import { fetchTransfers, TransferStatus } from "@/lib/api/send-money";
 import { apiErrorMessage } from "@/lib/api/errors";
-import { ATTENTION_STATUSES, PILL_STATUS, transferToTransaction } from "@/lib/data/transactions/transfers";
+import { transferToTransaction } from "@/lib/data/transactions/transfers";
 import type { Transfer } from "@/lib/data/send-money/types";
 import type { TransactionType } from "@/lib/hooks/transactions.types";
 
@@ -42,59 +41,12 @@ export function useTransfers(params: { status?: TransferStatus; page: number; li
 
   return {
     transfers,
+    /** the API's count for this status (null when it sends none) */
+    total,
     transactions: transfers.map(transferToTransaction) as TransactionType[],
     pages,
     loading,
     error,
     revalidate: useCallback(() => setReload((n) => n + 1), []),
   };
-}
-
-export type TransferCounts = {
-  all: number;
-  thisMonth: number;
-  needsAttention: number;
-} & Record<keyof typeof PILL_STATUS, number>;
-
-const MONTH_SAMPLE = 100;
-
-/**
- * The cards' and pills' numbers: each is the list's total for one status
- * (limit=1). "This month" counts the latest 100, as the list has no date filter.
- */
-export function useTransferCounts(reload: number) {
-  const [counts, setCounts] = useState<TransferCounts | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    const total = (status?: TransferStatus) =>
-      fetchTransfers({ status, page: 1, limit: 1 })
-        .then((r) => r.total ?? r.transfers.length)
-        .catch(() => 0);
-    const pills = Object.keys(PILL_STATUS) as (keyof typeof PILL_STATUS)[];
-    const startOfMonth = dayjs().startOf("month");
-
-    Promise.all([
-      total(),
-      fetchTransfers({ page: 1, limit: MONTH_SAMPLE })
-        .then((r) => r.transfers.filter((t) => !dayjs(t.createdAt).isBefore(startOfMonth)).length)
-        .catch(() => 0),
-      Promise.all(pills.map((p) => total(PILL_STATUS[p]))),
-      Promise.all(ATTENTION_STATUSES.map((s) => (s === "FAILED" ? Promise.resolve(-1) : total(s)))),
-    ]).then(([all, thisMonth, perPill, attention]) => {
-      if (cancelled) return;
-      const per = Object.fromEntries(pills.map((p, i) => [p, perPill[i]])) as Record<keyof typeof PILL_STATUS, number>;
-      // FAILED is already counted for its pill
-      const needsAttention = attention.reduce((sum, n) => sum + (n < 0 ? per.FAILED : n), 0);
-      setCounts({ all, thisMonth, needsAttention, ...per });
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [reload]);
-
-  return { counts, loading };
 }

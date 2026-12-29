@@ -41,6 +41,9 @@ export function transferToTransaction(t: Transfer): TransactionType {
   const send = num(x.sendAmount ?? (t.fixedSide === "SEND" ? amount : NaN));
   const receive = num(x.receiveAmount ?? (t.fixedSide === "RECEIVE" ? amount : NaN));
 
+  // the list sends just beneficiaryName; GET /send-money/transfers/:id the whole beneficiary
+  const name = str(b.accountName) || str(x.beneficiaryName);
+
   return {
     ...x,
     id: t.id,
@@ -56,8 +59,8 @@ export function transferToTransaction(t: Transfer): TransactionType {
     sendAmount: Number.isNaN(send) ? null : send,
     receiveAmount: Number.isNaN(receive) ? null : receive,
     senderName: str(t.sender?.name),
-    recipientName: str(b.accountName),
-    beneficiaryName: str(b.accountName),
+    recipientName: name,
+    beneficiaryName: name,
     recipientIban: str(b.iban),
     recipientBic: str(b.swiftBic),
     beneficiaryAccountNumber: str(b.accountNumber) || str(b.iban),

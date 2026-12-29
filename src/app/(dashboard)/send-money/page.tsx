@@ -411,7 +411,7 @@ function SendMoney() {
   };
   const simulateDue = virtualAccountOf(draft)?.amount ?? figuresOf(draft)?.totalDebit ?? null;
   const simulateBox = (active === 1 ? !!virtualAccountOf(draft) : paymentState === "verifying" || paymentState === "action_required") && (
-    <SimulateDeposit key={draft?.updatedAt} transferId={draft?.id} amountDue={simulateDue} currency={virtualAccountOf(draft)?.currency ?? figuresOf(draft)?.currency ?? sendCurrency ?? ""} onDone={afterSimulate} />
+    <SimulateDeposit key={`simulate-${draft?.updatedAt}`} transferId={draft?.id} amountDue={simulateDue} currency={virtualAccountOf(draft)?.currency ?? figuresOf(draft)?.currency ?? sendCurrency ?? ""} onDone={afterSimulate} />
   );
 
   /** Opens a document and brings it into view: its red pill says what's wrong. */

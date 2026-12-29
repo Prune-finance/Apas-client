@@ -11,12 +11,15 @@ import { savedCurrency, savedName } from "@/lib/data/beneficiaries/savedBenefici
  * (once; a beneficiary in another currency than the one picked isn't filled).
  */
 export function useLinkedBeneficiary({
+  beneficiaryId,
   ready,
   receiveCurrency,
   waitForBanks,
   onFill,
   onError,
 }: {
+  /** the link's ?beneficiary= */
+  beneficiaryId: string | null;
   /** false while the page is still picking its currencies */
   ready: boolean;
   receiveCurrency: string | null;
@@ -25,14 +28,13 @@ export function useLinkedBeneficiary({
   onFill: (saved: SavedBeneficiary, currency: string) => void;
   onError: (message: string) => void;
 }) {
-  const linked = useRef<string | null | undefined>(undefined);
-  if (linked.current === undefined && typeof window !== "undefined")
-    linked.current = new URLSearchParams(window.location.search).get("beneficiary");
+  // the id already filled in, so it's done once per link
+  const done = useRef<string | null>(null);
 
   useEffect(() => {
-    const id = linked.current;
-    if (!id || !ready || waitForBanks) return;
-    linked.current = null;
+    const id = beneficiaryId;
+    if (!id || done.current === id || !ready || waitForBanks) return;
+    done.current = id;
     const currency = receiveCurrency;
     if (!currency) return;
     fetchSavedBeneficiary(id)
@@ -44,5 +46,5 @@ export function useLinkedBeneficiary({
       })
       .catch((err) => onError(apiErrorMessage(err, "We couldn't load that beneficiary")));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the currencies are in
-  }, [ready, receiveCurrency, waitForBanks]);
+  }, [beneficiaryId, ready, receiveCurrency, waitForBanks]);
 }

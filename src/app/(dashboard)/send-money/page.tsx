@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "@mantine/form";
 
 import { PrimaryBtn } from "@/ui/components/Buttons";
@@ -63,8 +63,10 @@ import styles from "@/components/send-money/styles/styles.module.scss";
 // Figma: Send Money (16007:180702) · full form (16007:181754)
 // · document states (16022:193369, 16022:192614) · bank choice (16007:183726)
 
-export default function SendMoney() {
+function SendMoney() {
   const router = useRouter();
+  // the link's ?from=&to=&amount=&beneficiary=, from the router (always the current URL)
+  const searchParams = useSearchParams();
   const [active, setActive] = useState(0);
 
   // filled with defaults on load (see "Preloaded currencies" below)
@@ -138,14 +140,11 @@ export default function SendMoney() {
   // receiving currency it pairs with. Anything the user picks meanwhile wins.
   const userPicked = useRef(false);
   const [preloading, setPreloading] = useState(true);
+  // the dashboard calculator links here with ?from=&to=&amount=
+  const wantFrom = searchParams.get("from")?.toUpperCase();
+  const wantTo = searchParams.get("to")?.toUpperCase();
   useEffect(() => {
     let cancelled = false;
-    // the dashboard calculator links here with ?from=&to=&amount=
-    const query = new URLSearchParams(window.location.search);
-    const wantFrom = query.get("from")?.toUpperCase();
-    const wantTo = query.get("to")?.toUpperCase();
-    const wantAmount = Number(query.get("amount"));
-    if (wantAmount > 0) setSendAmount(wantAmount);
     (async () => {
       const all = await loadCurrencies(null);
       // a currency from the link is used only if it's offered
@@ -166,7 +165,11 @@ export default function SendMoney() {
     return () => {
       cancelled = true;
     };
-  }, [loadCurrencies]);
+  }, [loadCurrencies, wantFrom, wantTo]);
+
+  // the dashboard calculator's amount (?amount=) fills "You send"
+  const linkAmount = Number(searchParams.get("amount"));
+  useEffect(() => void (linkAmount > 0 && (setTypedSide("send"), setSendAmount(linkAmount))), [linkAmount]);
 
   const pickSend = (code: string) => pick("from", code);
   const pickReceive = (code: string) => pick("to", code);
@@ -388,6 +391,7 @@ export default function SendMoney() {
     receiveCurrency,
     // NGN records may only name their bank: wait for the bank list to match it
     waitForBanks: receiveCurrency === "NGN" && !ngnBanks.banks.length && !ngnBanks.error,
+    beneficiaryId: searchParams.get("beneficiary"),
     onFill: fillFromSaved,
     onError: (msg) => handleError("Beneficiary not filled in", msg),
   });
@@ -987,4 +991,9 @@ export default function SendMoney() {
       />
     </main>
   );
+}
+
+// useSearchParams needs a Suspense boundary
+export default function SendMoneyPage() {
+  return <Suspense><SendMoney /></Suspense>;
 }

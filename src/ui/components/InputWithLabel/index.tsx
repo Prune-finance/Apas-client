@@ -5,6 +5,8 @@ import {
   Group,
   NumberInput,
   NumberInputProps,
+  PasswordInput,
+  PasswordInputProps,
   Radio,
   rem,
   Select,
@@ -20,6 +22,7 @@ import {
 import { useIsomorphicEffect } from "@mantine/hooks";
 import { useRef } from "react";
 import classes from "./input.module.scss";
+import passwordClasses from "./password.module.scss";
 
 /** The smallest a long value is shrunk to (px). */
 const FIT_MIN_FONT = 12;
@@ -109,6 +112,17 @@ export const TextInputWithInsideLabel = ({
     />
   );
 };
+
+/** A password field with the same floating label as TextInputWithInsideLabel. */
+export const PasswordInputWithInsideLabel = (props: PasswordInputProps) => (
+  <PasswordInput
+    {...props}
+    withAsterisk={showAsterisk(props, props.label)}
+    // a blank placeholder: the label stands in for it until something is typed
+    placeholder=" "
+    classNames={passwordClasses}
+  />
+);
 
 interface NumberInputWithInsideLabelProps extends NumberInputProps {}
 

@@ -1,20 +1,15 @@
 "use client";
 
-import { Checkbox, PasswordInput, Stack } from "@mantine/core";
+import { Checkbox, Stack } from "@mantine/core";
 import { useForm, zodResolver } from "@mantine/form";
 import { useState } from "react";
 
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
+import { PasswordInputWithInsideLabel } from "@/ui/components/InputWithLabel";
 import useNotification from "@/lib/hooks/notification";
 import { apiErrorMessage } from "@/lib/api/errors";
 import { changePassword } from "@/lib/api/settings";
 import { passwordChange, PasswordChangeType, validatePasswordChange } from "@/lib/schema";
-
-const passwordStyles = {
-  input: { height: 48, border: "1px solid var(--prune-text-gray-100)", borderRadius: 8 },
-  innerInput: { paddingLeft: 15, paddingRight: 15, fontSize: 14, color: "var(--prune-text-gray-700)", height: "100%" },
-  label: { marginBottom: 6, fontSize: 14, fontWeight: 500, color: "var(--prune-text-gray-700)" },
-};
 
 const RULES: [string, (p: string) => boolean][] = [
   ["8 characters", (p) => p.length >= 8],
@@ -60,24 +55,18 @@ export default function ChangePasswordForm({ onDone, onCancel }: { onDone: () =>
     <form onSubmit={form.onSubmit(submit)} noValidate>
       <Stack gap={24}>
         <Stack gap={16}>
-          <PasswordInput
-            styles={passwordStyles}
+          <PasswordInputWithInsideLabel
             label="Current password"
-            placeholder="Current password"
             autoComplete="current-password"
             {...form.getInputProps("oldPassword")}
           />
-          <PasswordInput
-            styles={passwordStyles}
+          <PasswordInputWithInsideLabel
             label="New password"
-            placeholder="New password"
             autoComplete="new-password"
             {...form.getInputProps("newPassword")}
           />
-          <PasswordInput
-            styles={passwordStyles}
+          <PasswordInputWithInsideLabel
             label="Confirm new password"
-            placeholder="Confirm new password"
             autoComplete="new-password"
             {...form.getInputProps("confirmPassword")}
           />

@@ -69,6 +69,8 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
   const [pin, setPin] = useState<PinStatus | null | undefined>(undefined);
   const [twoFactor, setTwoFactor] = useState<TwoFactorStatus | null>(null);
   const [changingApp, setChangingApp] = useState(false);
+  // the PIN modal's title follows its step ("Set transaction PIN", "Reset transaction PIN")
+  const [pinTitle, setPinTitle] = useState("Transaction PIN");
   // bumped after a password change, which signs the other devices out
   const [sessionsKey, setSessionsKey] = useState(0);
 
@@ -166,8 +168,8 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
         onClose={closeModal}
         centered
         radius={16}
-        size={modal === "password" ? 480 : 520}
-        title={modal === "password" ? "Change password" : "Transaction PIN"}
+        size={480}
+        title={modal === "password" ? "Change password" : pinTitle}
         styles={{ title: { fontSize: 18, fontWeight: 600, color: "var(--prune-text-gray-800)" } }}
       >
         {modal === "password" && (
@@ -186,7 +188,7 @@ export default function Security({ open: initial }: { open?: "password" | "pin" 
             }}
           />
         )}
-        {modal === "pin" && <TransactionPin />}
+        {modal === "pin" && <TransactionPin onHeading={setPinTitle} onClose={closeModal} />}
       </Modal>
     </div>
   );

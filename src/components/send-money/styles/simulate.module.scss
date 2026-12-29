@@ -1,0 +1,55 @@
+// "Simulate deposit": local and dev only, so it's marked as a test tool
+.box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 16px 24px;
+  border: 1px dashed #d0d5dd;
+  border-radius: 16px;
+  background: #fff;
+}
+.text {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.tag {
+  padding: 4px 8px;
+  border-radius: 1234px;
+  background: #fff9e6;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: #b26205;
+}
+.title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #344054;
+}
+.note {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #667085;
+}
+.controls {
+  display: flex;
+  flex: 1 1 320px;
+  align-items: flex-start;
+  gap: 12px;
+}
+.input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .box { padding: 16px; }
+  .controls { flex-direction: column; align-items: stretch; }
+}

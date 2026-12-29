@@ -162,16 +162,18 @@ export async function generateVirtualAccount(transferId: string, body: AccountBo
 }
 
 /**
- * POST /send-money/transfers/:id/simulate-deposit: pretends the deposit landed
- * (no real money moves on dev). Dev only: see canSimulateDeposit().
+ * POST /send-money/transfers/:id/simulate-deposit { amount: "1562500.00" }:
+ * records a test deposit of that amount (no real money moves). The whole amount
+ * moves it to IN_REVIEW; less leaves it ACTION_REQUIRED. localhost:3000 and the dev site only:
+ * see canSimulateDeposit(). Returns the transfer as it is after.
  */
-export async function simulateDeposit(transferId: string) {
-  const { data } = await postIdempotent<{ message: string; data?: Transfer }>(
+export async function simulateDeposit(transferId: string, amount: number) {
+  const { data } = await postIdempotent<{ message: string; data?: { simulated?: string; amount?: string; transfer?: Transfer } }>(
     sendMoneyApi,
     `/send-money/transfers/${transferId}/simulate-deposit`,
-    {},
+    { amount: amount.toFixed(2) },
   );
-  return data;
+  return { message: data.message, transfer: data.data?.transfer ?? null };
 }
 
 /** A 409's message, else null. */

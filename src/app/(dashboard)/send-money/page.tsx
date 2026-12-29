@@ -55,7 +55,8 @@ import {
   symbolOf,
   validateTransfer,
 } from "@/components/send-money/forms/transferForm";
-import { figuresOf, statusDataFor, virtualAccountOf } from "@/lib/data/send-money/review";
+import { figuresOf, paymentStateOf, statusDataFor, virtualAccountOf } from "@/lib/data/send-money/review";
+import SimulateDeposit from "@/components/send-money/SimulateDeposit";
 import dayjs from "dayjs";
 import User from "@/lib/store/user";
 import styles from "@/components/send-money/styles/styles.module.scss";
@@ -395,11 +396,23 @@ function SendMoney() {
     onError: (msg) => handleError("Beneficiary not filled in", msg),
   });
 
-  // Payment status: GET /send-money/transfers/:id every 15s while it's open (see the hook)
+  // Payment status: GET /send-money/transfers/:id every 20s while it's open (see the hook)
   useTransferStatus(active === 2 ? draft?.id : null, (t, state) => {
     setDraft(t);
     if (state) setPaymentState(state);
-  }, (msg) => handleError("Deposit not simulated", msg));
+  });
+
+  // Local and dev only: "Simulate deposit" (POST /simulate-deposit). From Review
+  // and Pay it goes on to the status screen with the transfer it returns.
+  const afterSimulate = (t: Transfer) => {
+    setDraft(t);
+    setPaymentState(paymentStateOf(t.status) ?? "verifying");
+    if (active === 1) (setSubmittedAt(dayjs()), setActive(2), window.scrollTo({ top: 0 }));
+  };
+  const simulateDue = virtualAccountOf(draft)?.amount ?? figuresOf(draft)?.totalDebit ?? null;
+  const simulateBox = (active === 1 ? !!virtualAccountOf(draft) : paymentState === "verifying" || paymentState === "action_required") && (
+    <SimulateDeposit key={draft?.updatedAt} transferId={draft?.id} amountDue={simulateDue} currency={virtualAccountOf(draft)?.currency ?? figuresOf(draft)?.currency ?? sendCurrency ?? ""} onDone={afterSimulate} />
+  );
 
   /** Opens a document and brings it into view: its red pill says what's wrong. */
   const showDocument = (id: string) => {
@@ -763,6 +776,7 @@ function SendMoney() {
       </div>
 
       {active === 2 ? (
+        <>
         <PaymentStatus
           state={paymentState}
           data={statusData()}
@@ -780,7 +794,10 @@ function SendMoney() {
             </>
           }
         />
+        {simulateBox}
+        </>
       ) : active === 1 ? (
+        <>
         <ReviewAndPay
           key={draft?.updatedAt} // a new account restarts the countdown
           data={reviewData()}
@@ -793,6 +810,8 @@ function SendMoney() {
           onEdit={() => setActive(0)}
           onExpiredChange={setAccountExpired}
         />
+        {simulateBox}
+        </>
       ) : (
       <div className={styles.row}>
         <div className={`${styles.leftCol} ${styles.formCol}`}>

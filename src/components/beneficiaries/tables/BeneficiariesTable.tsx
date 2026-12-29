@@ -13,8 +13,7 @@ import {
   accountOf,
   amountText,
   bankOf,
-  categoryOf,
-  categoryTone,
+  // categoryOf, categoryTone: the Category column is hidden for now
   lastPaymentOf,
   paidAtText,
   typeLabel,
@@ -28,9 +27,10 @@ import slashIcon from "@/assets/icons/beneficiaries/slash-circle-01.svg";
 import paymentsIcon from "@/assets/icons/beneficiaries/switch-vertical-02.svg";
 import styles from "@/components/beneficiaries/styles/list.module.scss";
 
-const TABLE_HEAD = ["Beneficiary", "Bank account", "Type", "Category", "Currency", "Last payment", "Action"];
+// Category is hidden for now: put "Category" back after "Type" (and its 93px width) with the cell below
+const TABLE_HEAD = ["Beneficiary", "Bank account", "Type", /* "Category", */ "Currency", "Last payment", "Action"];
 // Figma (936px): Category and Currency are 93px; the rest share what's left
-const COLUMN_WIDTHS = [undefined, undefined, undefined, 93, 93, undefined, undefined];
+const COLUMN_WIDTHS = [undefined, undefined, undefined, /* 93, */ 93, undefined, undefined];
 
 /**
  * Saved beneficiaries (Figma 16422:248000). A name opens their details; Send
@@ -51,7 +51,7 @@ export default function BeneficiariesTable({ rows, loading, filtered, setViewing
     const currency = savedCurrency(b);
     const bank = bankOf(b);
     const account = accountOf(b);
-    const category = categoryOf(b);
+    // const category = categoryOf(b);
     const paid = lastPaymentOf(b, currency);
     return (
       <TableTr key={b.id} data-active={menuFor === b.id || undefined}>
@@ -72,6 +72,7 @@ export default function BeneficiariesTable({ rows, loading, filtered, setViewing
             {typeLabel(b)}
           </span>
         </TableTd>
+        {/* Category, hidden for now
         <TableTd>
           {category ? (
             <span className={styles.categoryBadge} data-tone={categoryTone(category)}>
@@ -81,6 +82,7 @@ export default function BeneficiariesTable({ rows, loading, filtered, setViewing
             "—"
           )}
         </TableTd>
+        */}
         <TableTd>
           <span className={styles.currency}>
             {/* the currency's flag: the beneficiary's countryCode is where they are */}

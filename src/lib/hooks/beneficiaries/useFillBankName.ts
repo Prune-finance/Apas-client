@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { BankCheckState } from "@/lib/data/beneficiaries/types";
 
-/** A bank found from the details fills in the bank name (still editable). */
+/** A bank found from the details fills in the bank name (then locked: see bankFieldExtras). */
 export function useFillBankName(
   check: BankCheckState,
   current: string,

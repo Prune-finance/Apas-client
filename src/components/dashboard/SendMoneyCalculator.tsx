@@ -9,7 +9,6 @@ import { useCurrencyLists } from "@/lib/hooks/send-money/useCurrencyLists";
 import { useSendMoneyRate } from "@/lib/hooks/send-money/useSendMoneyRate";
 import { convert } from "@/lib/data/send-money/currency";
 import { PillCurrency } from "@/lib/data/send-money/types";
-import { formatNumber } from "@/lib/utils";
 import { useFitText } from "@/lib/hooks/useFitText";
 import swapIcon from "@/assets/icons/dashboard/swap.svg";
 import chevronDown from "@/assets/icons/dashboard/chevron-down.svg";
@@ -65,14 +64,9 @@ function CurrencyPill({ value, items, loading, onOpen, onPick, label }: PillProp
   );
 }
 
-const money = (value: number, code: string | null) => {
-  if (!code) return formatNumber(value, false);
-  try {
-    return formatNumber(value, true, code);
-  } catch {
-    return `${code} ${formatNumber(value, false)}`;
-  }
-};
+// shown like the typed "You send" amount: plain digits, no symbol or separators
+const plainAmount = (value: number) =>
+  new Intl.NumberFormat("en-US", { useGrouping: false, maximumFractionDigits: 2 }).format(value);
 
 /**
  * Quick quote with the live Send Money rates. "Send" opens the Send Money page
@@ -183,7 +177,7 @@ export function SendMoneyCalculator({ canSend }: { canSend: boolean }) {
             <div className={styles.amountField}>
               <label>You Receive</label>
               <span ref={receiveFit} className={styles.amountValue}>
-                {loading && !direction ? <Loader size="xs" /> : money(receiveValue, to)}
+                {loading && !direction ? <Loader size="xs" /> : plainAmount(receiveValue)}
               </span>
             </div>
             <CurrencyPill

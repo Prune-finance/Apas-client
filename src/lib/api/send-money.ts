@@ -112,20 +112,58 @@ export type TransferStatus =
 
 const toCount = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN);
 
+/** The list's tabs: GET /send-money/transfers?group= (each covers one or more statuses) */
+export type TransferGroup = "SAVED" | "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED" | "CANCELLED";
+
+export type TransferListParams = {
+  group?: TransferGroup;
+  status?: TransferStatus;
+  search?: string;
+  /** a currency code, e.g. EUR */
+  currency?: string;
+  /** YYYY-MM-DD */
+  from?: string;
+  /** YYYY-MM-DD */
+  to?: string;
+  page: number;
+  limit: number;
+};
+
 /**
- * GET /send-money/transfers?status=&page=&limit= (one status at a time, limit
- * 1 to 100). `total` is the meta's count when the API sends one, else null.
+ * GET /send-money/transfers?group=&status=&search=&currency=&from=&to=&page=&limit=
+ * (limit 1 to 100). Empty filters are left off. `total` is the meta's count
+ * when the API sends one, else null.
  */
-export async function fetchTransfers(params: { status?: TransferStatus; page: number; limit: number }) {
-  const { data } = await sendMoneyApi.get<Record<string, unknown>>("/send-money/transfers", {
-    params: { ...(params.status ? { status: params.status } : {}), page: params.page, limit: params.limit },
-  });
+export async function fetchTransfers(params: TransferListParams) {
+  const query = Object.fromEntries(
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ""),
+  );
+  const { data } = await sendMoneyApi.get<Record<string, unknown>>("/send-money/transfers", { params: query });
   const body = data as Record<string, unknown>;
   const inner = body.data as Record<string, unknown> | unknown[] | undefined;
   const transfers = (Array.isArray(inner) ? inner : (inner?.items ?? inner?.data ?? inner?.transfers ?? [])) as Transfer[];
   const meta = (body.meta ?? body.pagination ?? (Array.isArray(inner) ? null : inner?.meta) ?? {}) as Record<string, unknown>;
   const total = [meta.total, meta.totalItems, meta.count, meta.totalCount].map(toCount).find((n) => !Number.isNaN(n));
   return { transfers: Array.isArray(transfers) ? transfers : [], total: total ?? null };
+}
+
+const SUMMARY_KEYS = ["all", "thisMonth", "saved", "pending", "processing", "completed", "failed", "cancelled"] as const;
+export type TransferSummary = Record<(typeof SUMMARY_KEYS)[number], number | null>;
+
+/**
+ * GET /send-money/transfers/summary: the Transactions page's card and tab
+ * numbers. A number the API leaves out is null.
+ */
+export async function fetchTransferSummary(): Promise<TransferSummary> {
+  const { data } = await sendMoneyApi.get<Record<string, unknown>>("/send-money/transfers/summary");
+  const inner = data?.data;
+  const body = (inner && typeof inner === "object" && !Array.isArray(inner) ? inner : data) as Record<string, unknown>;
+  return Object.fromEntries(
+    SUMMARY_KEYS.map((k) => {
+      const n = toCount(body[k]);
+      return [k, Number.isNaN(n) ? null : n];
+    }),
+  ) as TransferSummary;
 }
 
 // The actions below need an Idempotency-Key (400 without it). Call each once

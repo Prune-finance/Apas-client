@@ -5,10 +5,13 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Box, Loader } from "@mantine/core";
-import { useRouter } from "next/navigation";
-import { IconArrowUpRight, IconRefresh } from "@tabler/icons-react";
+import { useForm } from "@mantine/form";
+import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
+import { useRouter, useSearchParams } from "next/navigation";
+import { IconArrowUpRight, IconListTree, IconRefresh } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { SecondaryBtn } from "@/ui/components/Buttons";
+import { SearchInput } from "@/ui/components/Inputs";
 
 import PaginationComponent from "@/ui/components/Pagination/UserPagination";
 import { TransactionReceipt } from "@/ui/components/TransactionReceipt";
@@ -18,43 +21,66 @@ import { useReceiptDownload } from "@/lib/hooks/receipt-download";
 import useNotification from "@/lib/hooks/notification";
 import { apiErrorMessage } from "@/lib/api/errors";
 import { fetchTransfers } from "@/lib/api/send-money";
-import { ATTENTION_STATUSES, downloadTransfersCsv, TRANSFER_PILLS, TransferPill } from "@/lib/data/transactions/transfers";
+import { downloadTransfersCsv, TRANSFER_PILLS, TransferPill } from "@/lib/data/transactions/transfers";
 import type { Transfer } from "@/lib/data/send-money/types";
 
 import { useTransfers } from "@/lib/hooks/transactions/useTransfers";
-import { useTransferCounts } from "@/lib/hooks/transactions/useTransferCounts";
+import { useTransferSummary } from "@/lib/hooks/transactions/useTransferSummary";
 import styles from "@/components/transactions/styles/page.module.scss";
 import TransactionsTable from "@/components/transactions/tables/TransactionsTable";
+import TransactionsFilter, {
+  emptyTransferFilters,
+  FILTER_PANEL_ID,
+  TransferFilters,
+} from "@/components/transactions/forms/TransactionsFilter";
 
 type Pill = TransferPill;
 
-// every status the cards and tabs count: the tabs' own, and the "Needs attention" ones
-const COUNTED = Array.from(new Set([...TRANSFER_PILLS.map((p) => p.status), ...ATTENTION_STATUSES]));
+const day = (d: Date | null) => (d ? dayjs(d).format("YYYY-MM-DD") : undefined);
 
-// GET /send-money/transfers takes a status, page and limit only, so the
-// search box and the Filter panel (currency, dates) are off until it does.
 function Transactions() {
   const { handleError } = useNotification();
+  const searchParams = useSearchParams();
 
   const [pill, setPill] = useState<Pill | null>(null);
   const [active, setActive] = useState(1);
   const [limit, setLimit] = useState<string | null>("10");
 
-  // The table: the selected tab's list (GET /send-money/transfers?status=, a page at a time)
-  const status = pill ? TRANSFER_PILLS.find((p) => p.key === pill)?.status : undefined;
-  const { transactions, pages, loading, error, revalidate } = useTransfers({ status, page: active, limit: Number(limit ?? 10) });
-  // The cards and tabs: every status's count, all loaded on arrival and on Refresh
-  const [countsKey, setCountsKey] = useState(0);
-  const { counts, thisMonth } = useTransferCounts(COUNTED, countsKey);
+  // Search, and the Filter panel's currency and dates (?currency=EUR from the dashboard starts filtered on it)
+  const [search, setSearch] = useState("");
+  const [debouncedSearch] = useDebouncedValue(search, 500);
+  const start: TransferFilters = { ...emptyTransferFilters, currency: searchParams.get("currency")?.toUpperCase() || null };
+  const [filtersOpened, { toggle: toggleFilters }] = useDisclosure(false);
+  const filterForm = useForm<TransferFilters>({ initialValues: start });
+  const [applied, setApplied] = useState<TransferFilters>(start);
+  const [from, to] = applied.createdAt;
+  const activeFilterCount = [applied.currency, from || to].filter(Boolean).length;
+  const applyFilters = (next: TransferFilters) => {
+    filterForm.setValues(next);
+    setApplied(next);
+    setActive(1);
+  };
+  // a new search starts from page 1
+  useEffect(() => setActive(1), [debouncedSearch]);
+
+  // The table: GET /send-money/transfers?group= for the selected tab, with the filters, a page at a time
+  const listFilters = {
+    group: pill ?? undefined,
+    search: debouncedSearch.trim() || undefined,
+    currency: applied.currency ?? undefined,
+    from: day(from),
+    to: day(to),
+  };
+  const { transactions, pages, loading, error, revalidate } = useTransfers({ ...listFilters, page: active, limit: Number(limit ?? 10) });
+  // The cards and tabs: GET /send-money/transfers/summary, on arrival and on Refresh
+  const [summaryKey, setSummaryKey] = useState(0);
+  const summary = useTransferSummary(summaryKey);
   const refresh = () => {
     revalidate();
-    setCountsKey((n) => n + 1);
+    setSummaryKey((n) => n + 1);
   };
-  const attention = ATTENTION_STATUSES.some((s) => counts[s] != null)
-    ? ATTENTION_STATUSES.reduce((sum, s) => sum + (counts[s] ?? 0), 0)
-    : undefined;
 
-  // each pill calls the list with its status, from page 1
+  // each pill calls the list with its group, from page 1
   const setStatus = (next: Pill | null) => {
     setPill(next);
     setActive(1);
@@ -79,14 +105,14 @@ function Transactions() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per receipt asked for
   }, [receiptFor]);
 
-  // Export CSV: every transfer for the selected pill, 100 a page
+  // Export CSV: every transfer for the selected tab and filters, 100 a page
   const [exporting, setExporting] = useState(false);
   const exportCsv = async () => {
     setExporting(true);
     try {
       const all: Transfer[] = [];
       for (let page = 1; page <= 50; page++) {
-        const { transfers, total } = await fetchTransfers({ status, page, limit: 100 });
+        const { transfers, total } = await fetchTransfers({ ...listFilters, page, limit: 100 });
         all.push(...transfers);
         if (transfers.length < 100 || (total != null && all.length >= total)) break;
       }
@@ -100,19 +126,19 @@ function Transactions() {
 
   // Figma: All, Pending, Processing, Completed, Needs attention
   const cards: { label: string; value?: number | null; note: string; attention?: boolean }[] = [
-    { label: "All transactions", value: counts.ALL, note: `This month: ${thisMonth ?? 0}` },
-    { label: "Pending", value: counts.AWAITING_PAYMENT, note: "Awaiting payment" },
-    { label: "Processing", value: counts.PROCESSING, note: "In progress" },
-    { label: "Completed", value: counts.COMPLETED, note: "Receipts ready" },
-    { label: "Needs attention", value: attention, note: "Failed · Action required · Expired", attention: true },
+    { label: "All transactions", value: summary?.all, note: `This month: ${summary?.thisMonth ?? 0}` },
+    { label: "Pending", value: summary?.pending, note: "Awaiting payment" },
+    { label: "Processing", value: summary?.processing, note: "In progress" },
+    { label: "Completed", value: summary?.completed, note: "Receipts ready" },
+    // "Needs attention" is the failed number
+    { label: "Needs attention", value: summary?.failed, note: "Failed transfers", attention: true },
   ];
 
-  const filtered = !!pill;
+  const filtered = !!pill || activeFilterCount > 0 || !!listFilters.search;
 
   return (
     <main className={styles.page}>
       <div className={styles.heading}>
-        <span className={styles.crumb}>Transactions</span>
         <h1 className={styles.title}>Transactions</h1>
       </div>
 
@@ -127,7 +153,7 @@ function Transactions() {
         ))}
       </div>
 
-      {/* Status pills + Refresh and Export CSV (search and Filter return when the endpoint takes them) */}
+      {/* Status pills + Export CSV */}
       <div className={styles.pillRow}>
         <div className={styles.pills} role="tablist" aria-label="Status">
           <button
@@ -138,7 +164,7 @@ function Transactions() {
             data-active={!pill || undefined}
             onClick={() => setStatus(null)}
           >
-            All <span className={styles.pillCount}>{counts.ALL ?? 0}</span>
+            All <span className={styles.pillCount}>{summary?.all ?? 0}</span>
           </button>
           {TRANSFER_PILLS.map((p) => (
             <button
@@ -150,18 +176,52 @@ function Transactions() {
               data-active={pill === p.key || undefined}
               onClick={() => setStatus(pill === p.key ? null : p.key)}
             >
-              {p.label} <span className={styles.pillCount}>{counts[p.status] ?? 0}</span>
+              {p.label} <span className={styles.pillCount}>{summary?.[p.summary] ?? 0}</span>
             </button>
           ))}
         </div>
+        <button type="button" className={styles.exportBtn} onClick={exportCsv} disabled={exporting}>
+          {exporting ? <Loader size={18} color="#344054" /> : <IconArrowUpRight size={22} stroke={1.75} />}
+          Export CSV
+        </button>
+      </div>
+
+      {/* Search + the shared Filter panel */}
+      <div className={styles.toolbar}>
+        <SearchInput aria-label="Search transactions" placeholder="Search" search={search} setSearch={setSearch} />
         <div className={styles.toolbarActions}>
+          <SecondaryBtn
+            text="Filter"
+            action={toggleFilters}
+            icon={IconListTree}
+            indicator={activeFilterCount}
+            fw={600}
+            fz={12}
+            aria-expanded={filtersOpened}
+            aria-controls={FILTER_PANEL_ID}
+          />
           <SecondaryBtn text="Refresh" icon={IconRefresh} fw={600} fz={12} action={refresh} loading={loading} />
-          <button type="button" className={styles.exportBtn} onClick={exportCsv} disabled={exporting}>
-            {exporting ? <Loader size={18} color="#344054" /> : <IconArrowUpRight size={22} stroke={1.75} />}
-            Export CSV
-          </button>
+          {activeFilterCount > 0 && (
+            <button type="button" className={styles.clearBtn} onClick={() => applyFilters(emptyTransferFilters)}>
+              Clear Filter
+            </button>
+          )}
         </div>
       </div>
+
+      <TransactionsFilter
+        opened={filtersOpened}
+        toggle={toggleFilters}
+        form={filterForm}
+        onApply={(values) => {
+          setApplied(values);
+          setActive(1);
+        }}
+        onClear={() => {
+          setApplied(emptyTransferFilters);
+          setActive(1);
+        }}
+      />
 
       {error && !loading && <p className={styles.loadError} role="alert">{error}</p>}
 

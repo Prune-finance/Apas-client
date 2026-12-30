@@ -478,7 +478,16 @@ export function UserNavbar() {
           />
         </div>
 
-        <Menu position="top-start" width={220} withinPortal shadow="md" radius={8}>
+        {/* the account menu: as wide as the card it opens from, your name and email on top */}
+        <Menu
+          position="top-start"
+          width="target"
+          offset={8}
+          withinPortal
+          shadow="md"
+          radius={12}
+          classNames={{ dropdown: styles.userMenu, item: styles.userMenuItem, divider: styles.userMenuDivider }}
+        >
           <Menu.Target>
             <UnstyledButton className={styles.userCard} aria-label="Account menu">
               {/* the profile picture (Settings → My Profile); the initials until it loads, or if it can't */}
@@ -499,7 +508,21 @@ export function UserNavbar() {
             </UnstyledButton>
           </Menu.Target>
           <Menu.Dropdown>
-            {user?.email && <Menu.Label>{user.email}</Menu.Label>}
+            <div className={styles.userMenuHead}>
+              <span className={styles.userMenuName}>{userName}</span>
+              {user?.email && user.email !== userName && (
+                <span className={styles.userMenuEmail}>
+                  {/* a long email breaks before the @ first */}
+                  {user.email.split("@")[0]}
+                  {user.email.includes("@") && (
+                    <>
+                      <wbr />@{user.email.split("@").slice(1).join("@")}
+                    </>
+                  )}
+                </span>
+              )}
+            </div>
+            <Menu.Divider />
             <Menu.Item component={Link} href="/settings" leftSection={<IconSettings size={16} />}>
               Settings
             </Menu.Item>
@@ -513,7 +536,7 @@ export function UserNavbar() {
               API Documentation
             </Menu.Item>
             <Menu.Divider />
-            <Menu.Item color="red" leftSection={<IconLogout size={16} />} onClick={open}>
+            <Menu.Item data-danger leftSection={<IconLogout size={16} />} onClick={open}>
               Log out
             </Menu.Item>
           </Menu.Dropdown>

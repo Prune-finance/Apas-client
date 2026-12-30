@@ -399,6 +399,58 @@
   white-space: nowrap;
 }
 
+// the account menu (opens over the user card)
+.userMenu {
+  min-width: 240px;
+  padding: 8px;
+  border: 1px solid #eaecf0;
+}
+.userMenuHead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 12px 10px;
+}
+.userMenuName {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #344054;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+// the whole email, wrapping where it must (they can be long)
+.userMenuEmail {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #667085;
+  overflow-wrap: anywhere;
+}
+.userMenuDivider {
+  margin: 4px 0;
+  border-color: #eaecf0;
+}
+.userMenuItem {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #344054;
+
+  :global(.mantine-Menu-itemSection) { color: #667085; }
+
+  &[data-hovered] { background: #f2f4f7; }
+
+  &[data-danger] {
+    color: #d92d20;
+
+    :global(.mantine-Menu-itemSection) { color: #d92d20; }
+    &[data-hovered] { background: #fef3f2; }
+  }
+}
+
 // short screens: less air so everything fits
 @media (max-height: 760px) {
   .side { gap: 16px; padding-block: 16px; }

@@ -139,7 +139,6 @@ function Transactions() {
   return (
     <main className={styles.page}>
       <div className={styles.heading}>
-        <span className={styles.crumb}>Transactions</span>
         <h1 className={styles.title}>Transactions</h1>
       </div>
 

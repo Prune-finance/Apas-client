@@ -186,12 +186,13 @@ export function currenciesIn(transactions: TransactionType[]) {
     .map(([c]) => c);
 }
 
-/** Short axis label: £0, £250K, £1M. */
+/** Short axis label: £0, £250k, ₦1m, $1m (the plain symbol, not "NGN" or "US$"). */
 export function compactAmount(value: number, currency: string) {
   try {
     return new Intl.NumberFormat("en-GB", {
       style: "currency",
       currency,
+      currencyDisplay: "narrowSymbol",
       notation: "compact",
       maximumFractionDigits: 1,
     }).format(value);

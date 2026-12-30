@@ -21,6 +21,13 @@
   line-height: 1;
   color: #667085;
 }
+// the details page's crumb links back to the list
+a.crumb {
+  width: fit-content;
+  text-decoration: none;
+
+  &:hover { color: #344054; text-decoration: underline; }
+}
 .title {
   margin: 0;
   font-size: 24px;

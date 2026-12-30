@@ -28,6 +28,9 @@ const TABLE_HEAD = ["Member", "Role", "Status", "Last active", "Action"];
 // Member gets the most room: an email can be long
 const COLUMN_WIDTHS = ["36%", "15%", "15%", "18%", "16%"];
 
+// shown with a capital first letter ("Marcia.cole12@mailinator.com"); the data is left as sent
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 // two letters for the avatar: from the name, else the email's first part
 // ("marcia.cole13@…" → "MC"), as on the Transactions table
 const initials = (name: string | null, email: string) =>
@@ -110,10 +113,10 @@ export default function TeamTable({
             <MemberAvatar key={u.avatarUrl ?? ""} member={u} />
             <span className={styles.memberText}>
               <span className={styles.memberName}>
-                <strong>{name}</strong>
+                <strong>{capitalize(name)}</strong>
                 {isMe && <span className={styles.you}>You</span>}
               </span>
-              {name !== u.email && <span>{u.email}</span>}
+              {name !== u.email && <span>{capitalize(u.email)}</span>}
             </span>
           </span>
         </TableTd>

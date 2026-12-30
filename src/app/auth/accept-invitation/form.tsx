@@ -17,8 +17,11 @@ import eyeIcon from "@/assets/icons/team/eye.svg";
 import checkCircle from "@/assets/icons/team/check-circle.svg";
 import styles from "@/components/team/styles/accept.module.scss";
 
+// the API's rule: 8+ characters, an uppercase and a lowercase letter, a number and a special character
 const CHECKS = [
   { label: "At least 8 characters", test: (p: string) => p.length >= 8 },
+  { label: "An uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
+  { label: "A lowercase letter", test: (p: string) => /[a-z]/.test(p) },
   { label: "A number", test: (p: string) => /\d/.test(p) },
   { label: "A symbol", test: (p: string) => /[^A-Za-z0-9\s]/.test(p) },
 ];
@@ -87,12 +90,11 @@ export default function AcceptInvitationForm({
       // account made but nothing to continue with here: sign in finishes it
       setError(null);
     } catch (err) {
-      setError(
+      const message =
         parseError(err) ||
-          (err instanceof Error
-            ? err.message
-            : "Something went wrong. Try again."),
-      );
+        (err instanceof Error ? err.message : "Something went wrong. Try again.");
+      // the API's messages can carry line breaks and indents: show them as one line
+      setError(message.replace(/\s+/g, " ").trim());
       setSending(false);
     }
   };

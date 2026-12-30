@@ -6,10 +6,11 @@ import { TableComponent } from "@/ui/components/Table";
 import EmptyTable from "@/ui/components/EmptyTable";
 import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
 import { money, toRow } from "@/lib/data/transactions/transactionRow";
+import { hasReceipt } from "@/lib/data/transactions/transfers";
 import styles from "@/components/transactions/styles/page.module.scss";
 import type { TransactionType } from "@/lib/hooks/transactions";
 
-/** Transactions; a row opens its details, the last column downloads its receipt. */
+/** Transactions; a row opens its details, the last column downloads its receipt (when it has one). */
 export default function TransactionsTable({ transactions, loading, filtered, setData, open, receiptFor, setReceiptFor }: {
   transactions: TransactionType[];
   loading: boolean;
@@ -34,7 +35,7 @@ export default function TransactionsTable({ transactions, loading, filtered, set
           <div className={styles.person}>
             <span className={styles.avatar} aria-hidden="true">{initials(r.name)}</span>
             <span className={styles.personText}>
-              <span className={styles.personName}>{r.name}</span>
+              <span className={styles.personName}>{capitalize(r.name)}</span>
               {r.account && <span className={styles.sub}>{r.account}</span>}
             </span>
           </div>
@@ -68,17 +69,20 @@ export default function TransactionsTable({ transactions, loading, filtered, set
           <span className={styles.status} data-tone={r.status.tone}>{r.status.label}</span>
         </TableTd>
         <TableTd>
-          <UnstyledButton
-            className={styles.receiptBtn}
-            aria-label={`Download the receipt for ${r.name}`}
-            disabled={!!receiptFor}
-            onClick={(e) => {
-              e.stopPropagation();
-              setReceiptFor(t);
-            }}
-          >
-            {receiptFor?.id === t.id ? <Loader size={18} color="#97ad05" /> : <IconDownload size={22} stroke={1.75} />}
-          </UnstyledButton>
+          {/* a receipt only once the transfer is in review, cancelled, completed or failed */}
+          {hasReceipt(t.status) && (
+            <UnstyledButton
+              className={styles.receiptBtn}
+              aria-label={`Download the receipt for ${capitalize(r.name)}`}
+              disabled={!!receiptFor}
+              onClick={(e) => {
+                e.stopPropagation();
+                setReceiptFor(t);
+              }}
+            >
+              {receiptFor?.id === t.id ? <Loader size={18} color="#97ad05" /> : <IconDownload size={22} stroke={1.75} />}
+            </UnstyledButton>
+          )}
         </TableTd>
       </TableTr>
     );
@@ -102,6 +106,9 @@ export default function TransactionsTable({ transactions, loading, filtered, set
     </>
   );
 }
+
+/** "marcia cole" → "Marcia Cole": each word's first letter up, the rest left as sent */
+const capitalize = (name: string) => name.replace(/(^|[\s'-])([^\s'-])/g, (_, sep: string, c: string) => sep + c.toUpperCase());
 
 const TABLE_HEAD = ["Beneficiary", "Date", "Amount", "Status", "Receipt"];
 const COLUMN_WIDTHS = ["30%", "18%", "26%", "16%", "10%"];

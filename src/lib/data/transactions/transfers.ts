@@ -18,6 +18,11 @@ export const TRANSFER_PILLS = [
 ] as const satisfies readonly { key: TransferGroup; label: string; summary: keyof TransferSummary }[];
 export type TransferPill = (typeof TRANSFER_PILLS)[number]["key"];
 
+/** The statuses whose receipt can be downloaded from the list; the rest show no button */
+export const RECEIPT_STATUSES: TransferStatus[] = ["IN_REVIEW", "CANCELLED", "COMPLETED", "FAILED"];
+export const hasReceipt = (status?: string | null) =>
+  RECEIPT_STATUSES.includes((status ?? "").toUpperCase() as TransferStatus);
+
 /** Labels and tones for the transfer statuses the old list didn't have */
 export const TRANSFER_STATUS: Partial<Record<TransferStatus, { label: string; tone: Tone }>> = {
   DRAFT: { label: "Draft", tone: "neutral" },

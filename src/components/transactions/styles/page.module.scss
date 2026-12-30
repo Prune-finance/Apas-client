@@ -325,7 +325,7 @@
   .cards { grid-template-columns: 1fr; }
   .pills { gap: 8px; }
   .exportBtn { width: 100%; }
-  // Refresh and Export CSV share the row
+  // Filter, Refresh and Clear share the row
   .toolbarActions { width: 100%; }
   .toolbarActions > * { flex: 1 1 0; }
 }

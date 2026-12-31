@@ -122,7 +122,8 @@ export const CURRENCY_SPECS: Record<string, CurrencySpec> = {
   // USD: one way to pay (no payment method to pick).
   // - "SWIFT/BIC or Routing Number" is required: letters and numbers are sent as
   //   swiftBic, digits only as routingNumber (see bankCodeKey)
-  // - account number and IBAN are each optional, but one of them is needed
+  // - account number and IBAN are each optional, but one of them is needed;
+  //   once the SWIFT/BIC is filled, the IBAN is optional and the account number is needed
   USD: {
     addressRequired: true,
     fullDetails: true,
@@ -144,6 +145,12 @@ export const CURRENCY_SPECS: Record<string, CurrencySpec> = {
         oneOf: {
           keys: ["accountNumber", "iban"],
           message: "Enter an account number or IBAN",
+          // with a SWIFT/BIC or routing number, the IBAN isn't needed: the account number is
+          whenFilled: {
+            key: "swiftBic",
+            require: "accountNumber",
+            message: "Account number is required",
+          },
         },
       },
     ],

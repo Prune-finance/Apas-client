@@ -19,12 +19,14 @@ export function useFitText<T extends HTMLElement = HTMLInputElement>(
   useIsomorphicEffect(() => {
     const el = ref.current;
     if (!el || !enabled) return;
+    // "important": the inputs' own size is set with !important (floating-label
+    // styles), which a plain inline size can't beat
     const fit = () => {
-      el.style.fontSize = "";
+      el.style.removeProperty("font-size");
       let size = parseFloat(getComputedStyle(el).fontSize) || 14;
       while (el.scrollWidth > el.clientWidth && size > min) {
         size -= 1;
-        el.style.fontSize = `${size}px`;
+        el.style.setProperty("font-size", `${size}px`, "important");
       }
     };
     fit();

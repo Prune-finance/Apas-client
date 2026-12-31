@@ -101,6 +101,35 @@
 
   &:hover { background: #eaecf0; }
 }
+// Cancel on a draft (Figma 15791:309075)
+.dangerBtn {
+  border: 1px solid #ff9175;
+  background: transparent;
+  color: #db340b;
+
+  &:hover { background: #fff4f0; color: #db340b; }
+}
+// Draft: "Not sent yet…" (Figma 15791:309070)
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 32px;
+  padding: 12px 16px;
+  border: 1px solid #ffd84d;
+  border-radius: 8px;
+  background: #fff9e6;
+
+  img { flex-shrink: 0; width: 20px; height: 20px; }
+  p {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #b26205;
+  }
+}
 .shareBtn {
   box-shadow: 0 0 1px 0 rgba(20, 20, 20, 0.12), 0 1px 8px 0 rgba(20, 20, 20, 0.08);
 }
@@ -249,7 +278,7 @@
   // Download receipt on its own row, Repeat and Share side by side
   .actions > * { flex: 1 1 0; }
   .actions > :first-child { flex-basis: 100%; }
-  .grid, .actions { margin-top: 24px; }
+  .grid, .actions, .notice { margin-top: 24px; }
   .card { padding: 16px; }
   .fields,
   .parties .fields[data-columns="1"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }

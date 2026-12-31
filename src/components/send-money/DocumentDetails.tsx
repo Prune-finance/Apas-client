@@ -19,7 +19,10 @@ export const DOCUMENT_TYPES = ["Invoice", "Contract", "Purchase order", "Proform
 
 export type PaymentDocument = {
   id: string;
-  file: File;
+  /** null for a file already on the draft being edited: see `stored` */
+  file: File | null;
+  /** a file already on the draft (it can't be uploaded again from here) */
+  stored?: { name: string; size: number };
   type: string | null;
   number: string;
   /** Save → POST /send-money/documents: idle (not saved yet) → saving → saved, or failed */
@@ -29,6 +32,31 @@ export type PaymentDocument = {
   /** the type and number the stored copy was saved with */
   savedAs: { type: string; number: string } | null;
   uploadError?: string;
+};
+
+export const documentName = (doc: PaymentDocument) => doc.file?.name ?? doc.stored?.name ?? "Document";
+export const documentSize = (doc: PaymentDocument) => doc.file?.size ?? doc.stored?.size ?? 0;
+
+/** A file already on the draft, as a document on the form (its type and number can still change). */
+export const storedDocument = (d: {
+  id: string;
+  kind: string | null;
+  number: string | null;
+  fileName: string;
+  size: number;
+}): PaymentDocument => {
+  const type = d.kind ?? null;
+  const number = d.number ?? "";
+  return {
+    id: `stored-${d.id}`,
+    file: null,
+    stored: { name: d.fileName, size: d.size },
+    type,
+    number,
+    upload: "uploaded",
+    documentId: d.id,
+    savedAs: type ? { type, number } : null,
+  };
 };
 
 export const isDocumentFilled = (doc: PaymentDocument) => !!doc.type && !!doc.number.trim();
@@ -127,9 +155,20 @@ export default function DocumentDetails({
     const type = doc.type!;
     const number = doc.number.trim();
     const previous = doc.documentId;
+    if (!doc.file) {
+      // already on the draft: its new type and number go with the draft's changes
+      if (!doc.documentId) {
+        update(doc.id, { upload: "failed", uploadError: "Remove this file and upload it again" });
+        return;
+      }
+      update(doc.id, { upload: "uploaded", savedAs: { type, number }, number, uploadError: undefined });
+      if (expandedId === doc.id) onExpand(null);
+      return;
+    }
+    const file = doc.file;
     update(doc.id, { upload: "uploading", uploadError: undefined });
     try {
-      const saved = await uploadSendMoneyDocument(doc.file, "SUPPORTING", {
+      const saved = await uploadSendMoneyDocument(file, "SUPPORTING", {
         kind: documentKind(type),
         number,
       });
@@ -161,12 +200,13 @@ export default function DocumentDetails({
     onAdding(false);
   };
 
-  // take it off the list at once; if the API had stored it, delete it there too
+  // take it off the list at once; if the API had stored it, delete it there too.
+  // A file already on the draft is left alone: saving the draft takes it off.
   const remove = (id: string) => {
     const doc = documents.find((d) => d.id === id);
     onChange((docs) => docs.filter((d) => d.id !== id));
     if (expandedId === id) onExpand(null);
-    if (doc?.documentId)
+    if (doc?.documentId && !doc.stored)
       deleteSendMoneyDocument(doc.documentId).catch((err) =>
         handleError("Couldn't remove the document", parseError(err))
       );
@@ -229,16 +269,16 @@ export default function DocumentDetails({
               className={styles.docEntryHead}
               onClick={() => onExpand(open ? null : doc.id)}
               aria-expanded={open}
-              aria-label={`${doc.file.name}: ${open ? "collapse" : "expand"}`}
+              aria-label={`${documentName(doc)}: ${open ? "collapse" : "expand"}`}
             >
               <span className={styles.fileMain}>
-                <FileIcon name={doc.file.name} />
+                <FileIcon name={documentName(doc)} />
                 <span className={styles.fileText}>
-                  <span className={styles.fileName} title={doc.file.name}>{doc.file.name}</span>
+                  <span className={styles.fileName} title={documentName(doc)}>{documentName(doc)}</span>
                   {saving ? (
                     <span className={styles.fileMeta}>
                       <Loader size={12} color="#97ad05" />
-                      {fileSize(doc.file.size)} · Saving…
+                      {fileSize(documentSize(doc))} · Saving…
                     </span>
                   ) : status ? (
                     <span className={styles.docPill} role={doc.upload === "failed" ? "alert" : undefined}>

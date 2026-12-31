@@ -321,6 +321,9 @@ a.crumb {
 
   &:hover:not(:disabled) { background: #eaecf0; }
   &:disabled { cursor: default; opacity: 0.5; }
+  // a draft's delete
+  &[data-danger] { color: #d92d20; }
+  &[data-danger]:hover:not(:disabled) { background: #fef3f2; }
 }
 
 .pagination { margin-top: 8px; }

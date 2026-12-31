@@ -21,6 +21,12 @@ export const isFileAlreadyUsed = (err: unknown) =>
   err.response?.status === 400 &&
   /already used on another transfer/i.test(apiErrorMessage(err, ""));
 
+/** 400 "We couldn't find one of the files. Upload it again" */
+export const isFileMissing = (err: unknown) =>
+  isAxiosError(err) &&
+  err.response?.status === 400 &&
+  /couldn.t find one of the files|upload it again/i.test(apiErrorMessage(err, ""));
+
 /**
  * POST /send-money/transfers. An uploaded file belongs to one transfer only, so
  * files already sent with an earlier one (e.g. the draft was saved, then the
@@ -47,8 +53,11 @@ export async function createTransfer({
     Promise.all(
       docs.map(async (doc) => {
         if (!needed(doc)) return doc;
+        // a file from an earlier draft has no copy here to upload again
+        if (!doc.file) throw new DocumentProblem("Remove this file and upload it again", [doc.id]);
+        const file = doc.file;
         try {
-          const { id } = await uploadSendMoneyDocument(doc.file, "SUPPORTING", {
+          const { id } = await uploadSendMoneyDocument(file, "SUPPORTING", {
             kind: doc.type!.trim(),
             number: doc.number.trim(),
           });

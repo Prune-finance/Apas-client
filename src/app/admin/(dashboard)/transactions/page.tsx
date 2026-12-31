@@ -12,6 +12,7 @@ import { BusinessAccountTransactions } from "@/components/admin/transactions/tab
 import { IssuedAccountTransactions } from "@/components/admin/transactions/tabs/issued";
 import { PayoutAccountTransactions } from "@/components/admin/transactions/tabs/payout";
 import { AllAccountTransactions } from "@/components/admin/transactions/tabs/all";
+import { CustomerTransfers } from "@/components/admin/transactions/tabs/customer-transfers";
 
 function TransactionForAccount() {
   const searchParams = useSearchParams();
@@ -85,7 +86,8 @@ function TransactionForAccount() {
             customStatusOption={customStatusOption}
           />
 
-          
+          {/* customers' send-money transfers (GET /admin/send-money/transfers) */}
+          <CustomerTransfers key={tabKey(tabs[4].value)} panelValue={tabs[4].value} />
         </TabsComponent>
 
         {data && (
@@ -105,7 +107,8 @@ const tabs = [
   { value: "all-transactions", title: "All Transactions" },
   { value: "business-accounts", title: "Business Accounts" },
   { value: "issued-accounts", title: "Issued Accounts" },
-  { value: "payout-accounts", title: "Payout Accounts" }
+  { value: "payout-accounts", title: "Payout Accounts" },
+  { value: "customer-transfers", title: "Customer Transfers" },
 ];
 
 const searchProps = ["senderIban", "recipientIban", "recipientBankAddress"];

@@ -4,9 +4,13 @@
 
 import { FINAL_STATUSES } from "@/lib/hooks/send-money/useTransferStatus";
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PrimaryBtn, SecondaryBtn } from "@/ui/components/Buttons";
 import { TransactionReceipt } from "@/ui/components/TransactionReceipt";
 import { Timeline } from "@/components/send-money/PaymentStatus";
+import { Icon } from "@/components/send-money/Icon";
+import AuthorizeTransfer from "@/components/send-money/AuthorizeTransfer";
+import DiscardDraftModal from "@/components/transactions/DiscardDraftModal";
 import { saveBeneficiary } from "@/lib/api/beneficiaries";
 import { apiErrorMessage } from "@/lib/api/errors";
 import useNotification from "@/lib/hooks/notification";
@@ -68,6 +72,17 @@ export default function TransferDetails({ transfer, onUpdate }: { transfer: Tran
   const amounts = amountsOf(transfer);
   const name = transfer.beneficiary?.accountName || "the beneficiary";
   const done = transfer.status.toUpperCase() === "COMPLETED";
+  // a draft can be authorised, edited or discarded (Figma 15791:309071)
+  const isDraft = transfer.status.toUpperCase() === "DRAFT";
+  const router = useRouter();
+  const [authorizing, setAuthorizing] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  // authorised: on to Review and Pay on Send Money, with the account to pay into
+  const authorized = (t: Transfer) => {
+    setAuthorizing(false);
+    onUpdate(t);
+    router.push(`/send-money?transfer=${t.id}`);
+  };
 
   // Download receipt: the shared receipt, drawn off-screen and saved as a PDF
   const asTransaction = transferToTransaction(transfer);
@@ -126,6 +141,23 @@ export default function TransferDetails({ transfer, onUpdate }: { transfer: Tran
         </div>
       </section>
 
+      {/* Draft: not sent yet (Figma 15791:309070) */}
+      {isDraft && (
+        <div className={styles.notice} role="note">
+          <Icon name="alert-warning" />
+          <p>Not sent yet and no funds debited. Authorise before the window closes at 23:59 today or it will be cancelled.</p>
+        </div>
+      )}
+
+      {/* Draft actions: Authorise now (Choose bank → PIN), Edit on Send Money, Cancel discards it */}
+      {isDraft && (
+        <div className={styles.actions}>
+          <PrimaryBtn text="Authorise now" action={() => setAuthorizing(true)} fw={500} h={46} px={32} c="#344054" />
+          <SecondaryBtn text="Edit" link={`/send-money?transfer=${transfer.id}`} variant="filled" color="#f2f4f7" fw={500} h={48} px={32} className={styles.mutedBtn} />
+          <SecondaryBtn text="Cancel" action={() => setDiscarding(true)} variant="outline" color="#ff9175" c="#db340b" fw={500} h={48} px={32} className={styles.dangerBtn} />
+        </div>
+      )}
+
       {/* Actions: receipt, repeat and share only once the transfer has finished */}
       {finished && (
         <div className={styles.actions}>
@@ -182,6 +214,23 @@ export default function TransferDetails({ transfer, onUpdate }: { transfer: Tran
           <Timeline steps={timelineOf(transfer)} />
         </aside>
       </div>
+
+      {isDraft && (
+        <>
+          <AuthorizeTransfer
+            opened={authorizing}
+            onClose={() => setAuthorizing(false)}
+            transfer={transfer}
+            currency={transfer.sourceCurrency}
+            onAuthorized={authorized}
+          />
+          <DiscardDraftModal
+            draft={discarding ? transfer : null}
+            onClose={() => setDiscarding(false)}
+            onDiscarded={() => router.push("/transactions")}
+          />
+        </>
+      )}
 
       {/* the receipt, off-screen, for the download */}
       <div className={styles.offscreen} aria-hidden="true">

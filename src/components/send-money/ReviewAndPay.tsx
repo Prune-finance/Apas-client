@@ -7,7 +7,7 @@ import { Dropzone, MIME_TYPES } from "@mantine/dropzone";
 import dayjs from "dayjs";
 import { Icon } from "./Icon";
 import { rejectionMessage, UPLOAD_MAX_BYTES } from "@/lib/data/send-money/documents";
-import { FileIcon, fileSize, PaymentDocument } from "./DocumentDetails";
+import { documentName, documentSize, FileIcon, fileSize, PaymentDocument } from "./DocumentDetails";
 import styles from "@/components/send-money/styles/styles.module.scss";
 
 // Figma: Pay and Verify (16007:181134) · with proof uploaded (16022:194805)
@@ -95,14 +95,14 @@ function Caption({ label, value }: { label: string; value: string }) {
 }
 
 function FileStatus({
-  file,
+  name,
   meta,
   actions,
   onToggle,
   open,
   state = "uploaded",
 }: {
-  file: File;
+  name: string;
   meta: string;
   actions?: ReactNode;
   onToggle?: () => void;
@@ -112,9 +112,9 @@ function FileStatus({
   return (
     <div className={styles.fileRow}>
       <UnstyledButton className={styles.fileMain} onClick={onToggle} aria-expanded={onToggle ? !!open : undefined}>
-        <FileIcon name={file.name} />
+        <FileIcon name={name} />
         <span className={styles.fileText}>
-          <span className={styles.fileName}>{file.name}</span>
+          <span className={styles.fileName}>{name}</span>
           <span className={styles.fileMeta} data-failed={state === "failed" || undefined}>
             {state === "uploading" ? (
               <Loader size={12} color="#97ad05" />
@@ -291,7 +291,7 @@ export default function ReviewAndPay({
           <h2 id="proof-title" className={styles.cardTitle}>Proof of Payment</h2>
           {proof ? (
             <FileStatus
-              file={proof}
+              name={proof.name}
               state={proofUpload}
               meta={
                 proofUpload === "uploading"
@@ -396,23 +396,26 @@ export default function ReviewAndPay({
             return (
               <div key={doc.id} className={styles.docItem}>
                 <FileStatus
-                  file={doc.file}
+                  name={documentName(doc)}
                   open={open}
                   onToggle={() => setOpenDoc(open ? null : doc.id)}
-                  meta={open ? `${fileSize(doc.file.size)} · Uploaded` : `${doc.type}, ${doc.number}`}
+                  meta={open ? `${fileSize(documentSize(doc))} · Uploaded` : `${doc.type}, ${doc.number}`}
                   actions={
                     open ? (
                       <span className={styles.fileActions}>
-                        <UnstyledButton onClick={() => preview(doc.file)} aria-label={`View ${doc.file.name}`}>
-                          <Icon name="eye" />
-                        </UnstyledButton>
+                        {/* a file already on the draft has no copy here to open */}
+                        {doc.file && (
+                          <UnstyledButton onClick={() => doc.file && preview(doc.file)} aria-label={`View ${documentName(doc)}`}>
+                            <Icon name="eye" />
+                          </UnstyledButton>
+                        )}
                         {/* Removing a document happens on the details step */}
-                        <UnstyledButton onClick={onEdit} aria-label={`Change ${doc.file.name}`}>
+                        <UnstyledButton onClick={onEdit} aria-label={`Change ${documentName(doc)}`}>
                           <Icon name="trash-sm" />
                         </UnstyledButton>
                       </span>
                     ) : (
-                      <UnstyledButton className={styles.fileAction} onClick={() => setOpenDoc(doc.id)} aria-label={`Show ${doc.file.name}`}>
+                      <UnstyledButton className={styles.fileAction} onClick={() => setOpenDoc(doc.id)} aria-label={`Show ${documentName(doc)}`}>
                         <Icon name="chevron-down-lg" />
                       </UnstyledButton>
                     )

@@ -41,8 +41,9 @@ export type TransactionRow = {
   account: string;
   date: string;
   time: string;
-  from: { amount: number; currency: string } | null;
-  to: { amount: number; currency: string } | null;
+  /** amount null: not priced yet (a draft), so only the currency is shown */
+  from: { amount: number | null; currency: string } | null;
+  to: { amount: number | null; currency: string } | null;
   status: ReturnType<typeof statusOf>;
   raw: TransactionType;
 };
@@ -92,14 +93,16 @@ export function toRow(t: TransactionType): TransactionRow {
     currency: str(t.currencyType) || str(t.currency),
   };
 
-  const from =
-    sourceCurrency && !Number.isNaN(sourceAmount)
-      ? { amount: sourceAmount, currency: sourceCurrency }
-      : single;
-  const to =
-    targetCurrency && !Number.isNaN(targetAmount)
-      ? { amount: targetAmount, currency: targetCurrency }
-      : null;
+  // a draft has only the side the sender typed (sendAmount/receiveAmount come
+  // once it's priced): the other side still shows, as its currency alone
+  const sendSide = Number.isNaN(sourceAmount) ? num(x.fixedSide === "SEND" ? x.amount : NaN) : sourceAmount;
+  const receiveSide = Number.isNaN(targetAmount) ? num(x.fixedSide === "RECEIVE" ? x.amount : NaN) : targetAmount;
+  const from = sourceCurrency
+    ? { amount: Number.isNaN(sendSide) ? null : sendSide, currency: sourceCurrency }
+    : single;
+  const to = targetCurrency
+    ? { amount: Number.isNaN(receiveSide) ? null : receiveSide, currency: targetCurrency }
+    : null;
 
   const at = dayjs(t.createdAt);
   return {

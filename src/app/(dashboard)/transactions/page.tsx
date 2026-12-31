@@ -28,6 +28,7 @@ import { useTransfers } from "@/lib/hooks/transactions/useTransfers";
 import { useTransferSummary } from "@/lib/hooks/transactions/useTransferSummary";
 import styles from "@/components/transactions/styles/page.module.scss";
 import TransactionsTable from "@/components/transactions/tables/TransactionsTable";
+import DiscardDraftModal from "@/components/transactions/DiscardDraftModal";
 import TransactionsFilter, {
   emptyTransferFilters,
   FILTER_PANEL_ID,
@@ -79,6 +80,9 @@ function Transactions() {
     revalidate();
     setSummaryKey((n) => n + 1);
   };
+
+  // a draft's delete: DELETE /send-money/transfers/:id, then the list and counts again
+  const [toDiscard, setToDiscard] = useState<TransactionType | null>(null);
 
   // each pill calls the list with its group, from page 1
   const setStatus = (next: Pill | null) => {
@@ -226,7 +230,7 @@ function Transactions() {
       {error && !loading && <p className={styles.loadError} role="alert">{error}</p>}
 
       <div className={styles.tableWrap}>
-        <TransactionsTable transactions={transactions} loading={loading} filtered={filtered} setData={openTransfer} open={() => undefined} receiptFor={receiptFor} setReceiptFor={setReceiptFor} />
+        <TransactionsTable transactions={transactions} loading={loading} filtered={filtered} setData={openTransfer} open={() => undefined} receiptFor={receiptFor} setReceiptFor={setReceiptFor} onDiscard={setToDiscard} />
       </div>
 
       <div className={styles.pagination}>
@@ -255,6 +259,14 @@ function Transactions() {
           />
         </Box>
       )}
+      <DiscardDraftModal
+        draft={toDiscard && { id: toDiscard.id, reference: toDiscard.reference || "This draft" }}
+        onClose={() => setToDiscard(null)}
+        onDiscarded={() => {
+          setToDiscard(null);
+          refresh();
+        }}
+      />
     </main>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader, TableTd, TableTr, UnstyledButton } from "@mantine/core";
-import { IconArrowRight, IconDownload } from "@tabler/icons-react";
+import { IconArrowRight, IconDownload, IconTrash } from "@tabler/icons-react";
 import { TableComponent } from "@/ui/components/Table";
 import EmptyTable from "@/ui/components/EmptyTable";
 import CountryFlag, { currencyFlagCode } from "@/ui/components/CountryFlag";
@@ -10,8 +10,11 @@ import { hasReceipt } from "@/lib/data/transactions/transfers";
 import styles from "@/components/transactions/styles/page.module.scss";
 import type { TransactionType } from "@/lib/hooks/transactions";
 
-/** Transactions; a row opens its details, the last column downloads its receipt (when it has one). */
-export default function TransactionsTable({ transactions, loading, filtered, setData, open, receiptFor, setReceiptFor }: {
+/**
+ * Transactions; a row opens its details. The last column downloads its receipt
+ * (when it has one), or, for a draft, discards it.
+ */
+export default function TransactionsTable({ transactions, loading, filtered, setData, open, receiptFor, setReceiptFor, onDiscard }: {
   transactions: TransactionType[];
   loading: boolean;
   filtered: boolean;
@@ -19,6 +22,8 @@ export default function TransactionsTable({ transactions, loading, filtered, set
   open: () => void;
   receiptFor: TransactionType | null;
   setReceiptFor: (t: TransactionType | null) => void;
+  /** a draft's delete button (only a DRAFT can be discarded) */
+  onDiscard: (t: TransactionType) => void;
 }) {
   const rows = transactions.map((t) => {
     const r = toRow(t);
@@ -51,7 +56,7 @@ export default function TransactionsTable({ transactions, loading, filtered, set
             {r.from && (
               <span className={styles.money}>
                 <CountryFlag code={currencyFlagCode(r.from.currency)} size={16} round />
-                {money(r.from.amount, r.from.currency)}
+                {r.from.amount == null ? r.from.currency : money(r.from.amount, r.from.currency)}
               </span>
             )}
             {r.to && (
@@ -59,7 +64,7 @@ export default function TransactionsTable({ transactions, loading, filtered, set
                 <IconArrowRight size={16} color="#344054" aria-label="to" />
                 <span className={styles.money}>
                   <CountryFlag code={currencyFlagCode(r.to.currency)} size={16} round />
-                  {money(r.to.amount, r.to.currency)}
+                  {r.to.amount == null ? r.to.currency : money(r.to.amount, r.to.currency)}
                 </span>
               </>
             )}
@@ -81,6 +86,19 @@ export default function TransactionsTable({ transactions, loading, filtered, set
               }}
             >
               {receiptFor?.id === t.id ? <Loader size={18} color="#97ad05" /> : <IconDownload size={22} stroke={1.75} />}
+            </UnstyledButton>
+          )}
+          {String(t.status).toUpperCase() === "DRAFT" && (
+            <UnstyledButton
+              className={styles.receiptBtn}
+              data-danger
+              aria-label={`Delete the draft to ${capitalize(r.name)}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDiscard(t);
+              }}
+            >
+              <IconTrash size={22} stroke={1.75} />
             </UnstyledButton>
           )}
         </TableTd>

@@ -96,6 +96,27 @@ export async function fetchTransfer(transferId: string) {
   return data.data;
 }
 
+/**
+ * PATCH /send-money/transfers/:id: a draft's changes only, e.g.
+ * { amount: "700.00", fixedSide: "RECEIVE" } or { intermediaryBank: null }.
+ * Returns the draft as it is after.
+ */
+export async function updateTransferDraft(transferId: string, changes: Partial<TransferRequest>) {
+  const { data } = await sendMoneyApi.patch<{ message: string; data: Transfer }>(
+    `/send-money/transfers/${transferId}`,
+    changes,
+  );
+  return data.data;
+}
+
+/** DELETE /send-money/transfers/:id: discards a draft (only a DRAFT can be). */
+export async function discardTransferDraft(transferId: string) {
+  const { data } = await sendMoneyApi.delete<{ message: string; data: { id: string } }>(
+    `/send-money/transfers/${transferId}`,
+  );
+  return data.message || "Draft discarded";
+}
+
 /** One of the API's transfer statuses, for GET /send-money/transfers?status= */
 export type TransferStatus =
   | "DRAFT"

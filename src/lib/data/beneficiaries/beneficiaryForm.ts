@@ -131,8 +131,13 @@ export function validateBeneficiary(
     if (error) at(`account.${f.key}`, error);
   });
   // e.g. USD: account number or IBAN (either will do, but not neither)
-  if (method.oneOf && method.oneOf.keys.every((k) => !v.account[k].trim()))
-    method.oneOf.keys.forEach((k) => at(`account.${k}`, method.oneOf!.message));
+  // (USD: once the SWIFT/BIC is filled, the IBAN is optional and the account number is needed)
+  const oneOf = method.oneOf;
+  if (oneOf?.whenFilled && v.account[oneOf.whenFilled.key].trim()) {
+    const { require, message } = oneOf.whenFilled;
+    if (!v.account[require].trim()) at(`account.${require}`, message);
+  } else if (oneOf && oneOf.keys.every((k) => !v.account[k].trim()))
+    oneOf.keys.forEach((k) => at(`account.${k}`, oneOf.message));
 
   if (specFor(currency).addressRequired) {
     ADDRESS_REQUIRED.forEach((k) => {

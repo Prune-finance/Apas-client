@@ -4,9 +4,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "@mantine/form";
 
-import { PrimaryBtn } from "@/ui/components/Buttons";
 import { Icon } from "@/components/send-money/Icon";
-import DocumentDetails, { isDocumentComplete, PaymentDocument } from "@/components/send-money/DocumentDetails";
+import DocumentDetails, { isDocumentComplete, PaymentDocument, storedDocument } from "@/components/send-money/DocumentDetails";
 import useNotification from "@/lib/hooks/notification";
 // Bank check: POST /accounts/validate/dashboard (EUR IBAN, GBP account + sort code, USD SWIFT + account/IBAN)
 import { useBeneficiaryBank } from "@/lib/hooks/beneficiaries/useBeneficiaryBank";
@@ -19,13 +18,15 @@ import { useNgnBanks } from "@/lib/hooks/beneficiaries/useNgnBanks";
 import { apiErrorMessage } from "@/lib/api/errors";
 import { DocumentProblem } from "@/lib/api/transfer-draft";
 import { CollectionBank, SenderProfile, Transfer } from "@/lib/data/send-money/types";
-import { fetchSenderProfile, openPaymentAccount } from "@/lib/api/send-money";
-import ChooseBankModal from "@/components/send-money/ChooseBankModal";
+import { fetchSenderProfile } from "@/lib/api/send-money";
+import AuthorizeTransfer from "@/components/send-money/AuthorizeTransfer";
+import SendMoneyFooter from "@/components/send-money/SendMoneyFooter";
+import { useResumeTransfer } from "@/lib/hooks/send-money/useResumeTransfer";
+import { beneficiaryFormOf, hasExtras, resumeStep, resumeValues } from "@/lib/data/send-money/resumeTransfer";
 import SavedBeneficiariesModal from "@/components/send-money/SavedBeneficiariesModal";
 import { SavedBeneficiary } from "@/lib/data/beneficiaries/types";
 import { fetchSavedBeneficiary } from "@/lib/api/beneficiaries";
 import { savedToForm } from "@/lib/data/beneficiaries/savedBeneficiary";
-import AuthorizeModal from "@/components/send-money/AuthorizeModal";
 import { convert, minReceiveFor, quoteFor } from "@/lib/data/send-money/currency";
 import { CurrencyAnchor } from "@/lib/data/send-money/types";
 import { useCurrencyLists } from "@/lib/hooks/send-money/useCurrencyLists";
@@ -37,9 +38,9 @@ import { useSendLimit } from "@/lib/hooks/send-money/useSendLimit";
 import { uploadSendMoneyDocument, deleteSendMoneyDocument } from "@/lib/api/send-money";
 import { parseError } from "@/lib/actions/auth";
 import ReviewAndPay, { ReviewData } from "@/components/send-money/ReviewAndPay";
-import PaymentStatus, { openEvidencePicker, PaymentState, StatusData } from "@/components/send-money/PaymentStatus";
+import PaymentStatus, { PaymentState, StatusData } from "@/components/send-money/PaymentStatus";
 import Steps from "@/components/send-money/Steps";
-import { ChecklistItem, MobileFooter, MobileTopBar } from "@/components/send-money/MobileChrome";
+import { ChecklistItem, MobileTopBar } from "@/components/send-money/MobileChrome";
 import AmountCard from "@/components/send-money/forms/AmountCard";
 import BeneficiaryDetailsCard, { BeneficiaryUnavailableCard } from "@/components/send-money/forms/BeneficiaryDetailsCard";
 import MoreDetailsCard from "@/components/send-money/forms/MoreDetailsCard";
@@ -67,6 +68,8 @@ function SendMoney() {
   // the link's ?from=&to=&amount=&beneficiary=, from the router (always the current URL)
   const searchParams = useSearchParams();
   const [active, setActive] = useState(0);
+  // ?transfer=<id>: a saved transfer opened again (a draft to edit, or one to pay)
+  const resumeId = searchParams.get("transfer");
 
   // filled with defaults on load (see "Preloaded currencies" below)
   const [sendCurrency, setSendCurrency] = useState<string | null>(null);
@@ -143,6 +146,8 @@ function SendMoney() {
   const wantFrom = searchParams.get("from")?.toUpperCase();
   const wantTo = searchParams.get("to")?.toUpperCase();
   useEffect(() => {
+    // a saved transfer brings its own currencies (see useResumeTransfer below)
+    if (resumeId) return;
     let cancelled = false;
     (async () => {
       const all = await loadCurrencies(null);
@@ -164,7 +169,7 @@ function SendMoney() {
     return () => {
       cancelled = true;
     };
-  }, [loadCurrencies, wantFrom, wantTo]);
+  }, [loadCurrencies, wantFrom, wantTo, resumeId]);
 
   // the dashboard calculator's amount (?amount=) fills "You send"
   const linkAmount = Number(searchParams.get("amount"));
@@ -210,18 +215,11 @@ function SendMoney() {
   const [expandedDoc, setExpandedDoc] = useState<string | null>(null);
   const [addingDoc, setAddingDoc] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
   // POST /send-money/transfers: the saved draft
   const { draft, setDraft, save: saveTransfer, clear: clearDraft } = useTransferDraft(documents, setDocuments);
   const [savingDraft, setSavingDraft] = useState(false);
-  // POST /send-money/transfers/:id/submit (bank, then PIN); /virtual-account once that account expired
-  const [submittingTransfer, setSubmittingTransfer] = useState(false);
-  const submittingRef = useRef(false);
-  const [bankError, setBankError] = useState<string | null>(null);
-  // the bank picked in Choose bank, submitted with the PIN; pinTry reopens the PIN modal fresh
-  const [chosenBank, setChosenBank] = useState<CollectionBank | null>(null);
-  const [pinTry, setPinTry] = useState(0);
-  const [bankOpen, setBankOpen] = useState(false);
+  // Choose bank → PIN → POST /transfers/:id/submit (/virtual-account once that account expired)
+  const [authorizing, setAuthorizing] = useState(false);
   const [depositBank, setDepositBank] = useState<CollectionBank | null>(null);
   const [proof, setProof] = useState<File | null>(null);
   // proof of payment upload (POST /send-money/documents, purpose PROOF_OF_PAYMENT)
@@ -251,6 +249,8 @@ function SendMoney() {
       .then((p) => {
         if (cancelled) return;
         setSenderProfile(p);
+        // a saved transfer keeps the sender it was saved with
+        if (resumeId) return;
         const current = form.getValues().sender;
         // only fill what hasn't been typed yet
         const fill = { name: p.name, ...p.addressParts } as Record<string, string>;
@@ -296,6 +296,21 @@ function SendMoney() {
       .forEach((k) => form.clearFieldError(k));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the currency changes
   }, [receiveCurrency]);
+
+  // a saved transfer's beneficiary: after the reset above, once its "to" currency
+  // is picked (NGN: once the bank list can match its bank)
+  const pendingBeneficiary = useRef<Transfer | null>(null);
+  useEffect(() => {
+    const t = pendingBeneficiary.current;
+    if (!t || receiveCurrency !== t.targetCurrency) return;
+    if (receiveCurrency === "NGN" && !ngnBanks.banks.length && !ngnBanks.error) return;
+    pendingBeneficiary.current = null;
+    const values = beneficiaryFormOf(t, ngnBanks.banks);
+    form.setFieldValue("beneficiary", values);
+    // left as it was, it isn't saved again
+    setPickedBeneficiary({ id: t.beneficiary.savedBeneficiaryId ?? "", values: JSON.stringify(values) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the currency or the bank list arrives
+  }, [receiveCurrency, ngnBanks.banks, ngnBanks.error]);
 
   // POST /beneficiaries: the id saved last time, and what was saved, so the
   // same beneficiary isn't saved twice
@@ -523,14 +538,14 @@ function SendMoney() {
         },
       });
       const beneficiarySignature = JSON.stringify(beneficiaryBody);
-      // a saved beneficiary picked and left as it was: no need to save it again
-      let beneficiaryId =
-        pickedBeneficiary?.values === JSON.stringify(v.beneficiary)
-          ? pickedBeneficiary.id
-          : savedBeneficiary?.signature === beneficiarySignature
-            ? savedBeneficiary.id
-            : null;
-      if (!beneficiaryId) {
+      // a saved beneficiary picked (or a saved transfer's) left as it was: no need to save it again
+      const unchanged = pickedBeneficiary?.values === JSON.stringify(v.beneficiary);
+      let beneficiaryId = unchanged
+        ? pickedBeneficiary!.id || null
+        : savedBeneficiary?.signature === beneficiarySignature
+          ? savedBeneficiary.id
+          : null;
+      if (!beneficiaryId && !unchanged) {
         try {
           beneficiaryId = await saveBeneficiary(beneficiaryBody);
         } catch (err) {
@@ -554,7 +569,7 @@ function SendMoney() {
   };
 
   // Continue → save the draft → Choose bank → Authorise Transaction (PIN) → submit
-  const openBankChoice = () => (setBankError(null), setBankOpen(true));
+  const openBankChoice = () => setAuthorizing(true);
   const handleContinue = async () => {
     if (savingDraft || !readyToSave()) return;
     if (await saveDraft()) openBankChoice();
@@ -566,55 +581,48 @@ function SendMoney() {
     if (saved) handleSuccess("Draft saved", `Saved as ${saved.reference}. You can continue later.`);
   };
 
-  // bank chosen: the PIN next
-  const handleBankChosen = (bank: CollectionBank) => {
-    setChosenBank(bank);
-    setBankOpen(false);
-    setAuthOpen(true);
+  // authorised: on to Review and Pay with what the API returns
+  const handleAuthorized = (transfer: Transfer, bank: CollectionBank) => {
+    setDraft(transfer);
+    setAccountExpired(false);
+    setDepositBank(bank);
+    setAuthorizing(false);
+    setActive(1);
+    window.scrollTo({ top: 0 });
   };
 
-  /**
-   * PIN entered: POST /transfers/:id/submit with the chosen bank and the PIN, or
-   * /virtual-account when the last account expired ("Generate new virtual
-   * account"), then on to Review and Pay with what the API returns.
-   */
-  const handleAuthorize = async (pin: string) => {
-    if (!draft || !chosenBank) {
-      // shouldn't happen: both come before the PIN
-      setAuthOpen(false);
-      openBankChoice();
-      return;
-    }
-    // one submit at a time: a second click before the button disables is ignored
-    if (submittingRef.current) return;
-    submittingRef.current = true;
-    setSubmittingTransfer(true);
-    try {
-      const expired = accountExpired || draft.status === "PAYMENT_EXPIRED";
-      const transfer = await openPaymentAccount(draft.id, { collectionBankId: chosenBank.id, pin }, { expired });
-      setDraft(transfer);
-      setAccountExpired(false);
-      setDepositBank(chosenBank);
-      setAuthOpen(false);
-      setActive(1);
-      window.scrollTo({ top: 0 });
-    } catch (err) {
-      const message = apiErrorMessage(err, "Couldn't submit the transfer");
-      if (/pin/i.test(message)) {
-        // wrong or locked PIN: the PIN modal again, fresh (it shows attempts left)
-        handleError("Couldn't authorise the transfer", message);
-        setPinTry((n) => n + 1);
-      } else {
-        // anything else: back to Choose bank, which shows the message
-        setAuthOpen(false);
-        setBankError(message);
-        setBankOpen(true);
+  // ?transfer=<id>: the saved transfer fills the form; a draft opens on the
+  // form (saving sends PATCH with what changed), an authorised one on Review and Pay
+  const resume = useResumeTransfer(
+    resumeId,
+    (t) => {
+      const step = resumeStep(t.status);
+      if (step == null) {
+        router.replace(`/transactions/transfers/${t.id}`);
+        return;
       }
-    } finally {
-      submittingRef.current = false;
-      setSubmittingTransfer(false);
-    }
-  };
+      userPicked.current = true;
+      const from = { side: "from" as const, code: t.sourceCurrency };
+      setSendCurrency(t.sourceCurrency);
+      setReceiveCurrency(t.targetCurrency);
+      setAnchor(from);
+      loadCurrencies(from);
+      setTypedSide(t.fixedSide === "RECEIVE" ? "receive" : "send");
+      if (t.fixedSide === "RECEIVE") setReceiveInput(Number(t.amount) || "");
+      else setSendAmount(Number(t.amount) || "");
+      pendingBeneficiary.current = t;
+      form.setValues(resumeValues(t, form.getValues()));
+      setMoreDetails(hasExtras(t));
+      setDocuments((t.documents ?? []).filter((d) => d.purpose !== "PROOF_OF_PAYMENT").map(storedDocument));
+      setDraft(t);
+      setPreloading(false);
+      setActive(step);
+    },
+    (message) => {
+      handleError("Couldn't open the transfer", message);
+      router.replace("/send-money");
+    },
+  );
 
   // Everything the "Review and Pay" step shows, from what was entered
   const reviewData = (): ReviewData => {
@@ -721,7 +729,7 @@ function SendMoney() {
 
   const startOver = () => {
     reloadLimits(); // the payment just made counts towards today's limit
-    setChosenBank(null);
+    if (resumeId) router.replace("/send-money");
     clearDraft();
     form.reset();
     setSendAmount("");
@@ -880,97 +888,27 @@ function SendMoney() {
       </div>
       )}
 
-      {/* Footer */}
-      {active === 2 ? (
-        <div className={styles.footer}>
-          <div className={styles.footerLeft}>
-            {/* The receipt comes from the API once the payment completes */}
-            <button type="button" className={styles.greyPill} disabled={paymentState !== "completed"}>
-              <Icon name="download" />
-              Download receipt
-            </button>
-            <button type="button" className={styles.greyPill} onClick={() => router.push("/transactions")}>
-              View transaction details
-            </button>
-          </div>
-          {paymentState === "action_required" ? (
-            <PrimaryBtn text="Re-upload evidence" h={40} miw={201} fz={16} fw={500} action={openEvidencePicker} />
-          ) : (
-            <PrimaryBtn text="Send another payment" h={40} miw={201} fz={16} fw={500} action={startOver} />
-          )}
-        </div>
-      ) : (
-      <div className={styles.footer}>
-        <div className={styles.footerLeft}>
-          <button type="button" className={`${styles.pillBtn} ${styles.cancelBtn}`} onClick={() => router.back()}>
-            Cancel
-          </button>
-          {/* POST /send-money/transfers saves it as a draft */}
-          <button
-            type="button"
-            className={`${styles.pillBtn} ${styles.laterBtn}`}
-            onClick={handleSaveForLater}
-            disabled={savingDraft || active !== 0 || (!!receiveCurrency && !beneficiarySupported)}
-          >
-            {savingDraft ? "Saving…" : "Save and continue later"}
-          </button>
-        </div>
-        {active === 1 ? (
-          // Submitting needs the payment API; enabled once proof of payment is attached
-          // and the one-time account hasn't expired
-          <PrimaryBtn
-            text="Submit payment"
-            h={40}
-            miw={159}
-            fz={16}
-            fw={500}
-            disabled={!proof || proofUpload !== "uploaded" || accountExpired}
-            action={submitPayment}
-          />
-        ) : (
-          <PrimaryBtn
-            text="Continue"
-            h={40}
-            w={126}
-            fz={16}
-            fw={500}
-            action={handleContinue}
-            disabled={!!receiveCurrency && !beneficiarySupported}
-            loading={savingDraft}
-          />
-        )}
-      </div>
-      )}
+      <SendMoneyFooter
+        active={active}
+        paymentState={paymentState}
+        checklist={checklist}
+        saving={savingDraft || resume.loading}
+        blocked={!!receiveCurrency && !beneficiarySupported}
+        onSaveForLater={handleSaveForLater}
+        onContinue={handleContinue}
+        proofReady={!!proof && proofUpload === "uploaded"}
+        accountExpired={accountExpired}
+        onSubmitPayment={submitPayment}
+        onStartOver={startOver}
+      />
 
-      {active === 0 ? (
-        <MobileFooter
-          items={checklist}
-          label="Review transfer"
-          onClick={handleContinue}
-          ready={checklist.every((c) => c.state === "done")}
-          loading={savingDraft}
-          disabled={!!receiveCurrency && !beneficiarySupported}
-        />
-      ) : active === 1 ? (
-        <MobileFooter
-          items={[{ label: "Proof of payment", state: proof && proofUpload === "uploaded" ? "done" : "todo" }]}
-          label="Submit for verification"
-          onClick={submitPayment}
-          disabled={!proof || proofUpload !== "uploaded" || accountExpired}
-        />
-      ) : (
-        <MobileFooter
-          label={paymentState === "action_required" ? "Re-upload evidence" : "Send another payment"}
-          onClick={paymentState === "action_required" ? openEvidencePicker : startOver}
-        />
-      )}
-
-      <AuthorizeModal
-        key={pinTry}
-        opened={authOpen}
-        onClose={() => setAuthOpen(false)}
-        onAuthorize={handleAuthorize}
-        loading={submittingTransfer}
+      <AuthorizeTransfer
+        opened={authorizing}
+        onClose={() => setAuthorizing(false)}
+        transfer={draft}
+        currency={sendCurrency ?? ""}
+        expired={accountExpired}
+        onAuthorized={handleAuthorized}
       />
 
       <SavedBeneficiariesModal
@@ -979,15 +917,6 @@ function SendMoney() {
         onPick={applySavedBeneficiary}
         currency={receiveCurrency ?? ""}
         picking={pickingSaved}
-      />
-
-      <ChooseBankModal
-        opened={bankOpen}
-        onClose={() => setBankOpen(false)}
-        onContinue={handleBankChosen}
-        currency={sendCurrency ?? ""}
-        transferId={draft?.id}
-        error={bankError}
       />
     </main>
   );

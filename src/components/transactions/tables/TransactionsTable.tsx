@@ -51,7 +51,7 @@ export default function TransactionsTable({ transactions, loading, filtered, set
             {r.from && (
               <span className={styles.money}>
                 <CountryFlag code={currencyFlagCode(r.from.currency)} size={16} round />
-                {money(r.from.amount, r.from.currency)}
+                {r.from.amount == null ? r.from.currency : money(r.from.amount, r.from.currency)}
               </span>
             )}
             {r.to && (
@@ -59,7 +59,7 @@ export default function TransactionsTable({ transactions, loading, filtered, set
                 <IconArrowRight size={16} color="#344054" aria-label="to" />
                 <span className={styles.money}>
                   <CountryFlag code={currencyFlagCode(r.to.currency)} size={16} round />
-                  {money(r.to.amount, r.to.currency)}
+                  {r.to.amount == null ? r.to.currency : money(r.to.amount, r.to.currency)}
                 </span>
               </>
             )}

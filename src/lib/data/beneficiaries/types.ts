@@ -102,7 +102,12 @@ export type PaymentMethod = {
   label: string;
   fields: AccountField[];
   /** at least one of these (optional) fields must be filled, e.g. USD account number or IBAN */
-  oneOf?: { keys: AccountKey[]; message: string };
+  oneOf?: {
+    keys: AccountKey[];
+    message: string;
+    /** once `key` is filled, only `require` is needed (e.g. USD: SWIFT given, IBAN is optional) */
+    whenFilled?: { key: AccountKey; require: AccountKey; message: string };
+  };
 };
 
 export type CurrencySpec = {
